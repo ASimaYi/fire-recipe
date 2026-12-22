@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <radialGradient id="tableBg" cx="50%" cy="45%" r="72%">
+      <stop offset="0%" stop-color="#3A241B" />
+      <stop offset="65%" stop-color="#22140F" />
+      <stop offset="100%" stop-color="#140B08" />
+    </radialGradient>
+    <radialGradient id="warmSpot" cx="48%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#E87A3D" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="skilletRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6A5B54" />
+      <stop offset="45%" stop-color="#2A221F" />
+      <stop offset="100%" stop-color="#4B3E38" />
+    </linearGradient>
+    <radialGradient id="skilletWell" cx="44%" cy="38%" r="58%">
+      <stop offset="0%" stop-color="#352B27" />
+      <stop offset="75%" stop-color="#1A1412" />
+      <stop offset="100%" stop-color="#100C0B" />
+    </radialGradient>
+    <linearGradient id="copperAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD0AD" />
+      <stop offset="50%" stop-color="#C85A32" />
+      <stop offset="100%" stop-color="#6E2B13" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#tableBg)" />
+  <rect width="800" height="500" fill="url(#warmSpot)" />
+
+  <!-- Cast Iron Handle -->
+  <path d="M525 250 L685 188 C705 180, 718 204, 698 214 L535 278 Z" fill="#1F1816" stroke="#53453F" stroke-width="3" />
+  <circle cx="684" cy="202" r="7" fill="#140B08" />
+
+  <!-- 3D Cast Iron Skillet Shadow & Body -->
+  <ellipse cx="388" cy="266" rx="176" ry="170" fill="#090403" opacity="0.65" />
+  <circle cx="380" cy="250" r="168" fill="url(#skilletWell)" stroke="url(#skilletRim)" stroke-width="14" />
+  <circle cx="380" cy="250" r="144" fill="none" stroke="#4D3F39" stroke-width="2" opacity="0.55" />
+
+  <!-- Glowing Culinary Copper Ring & Herb Accents -->
+  <circle cx="380" cy="250" r="56" fill="none" stroke="url(#copperAccent)" stroke-width="3.5" opacity="0.65" />
+  <path d="M350 260 C362 232, 398 232, 410 260" fill="none" stroke="#7BA687" stroke-width="6" stroke-linecap="round" />
+  <path d="M362 246 C376 226, 392 228, 402 248" fill="none" stroke="#9CC4A6" stroke-width="4" stroke-linecap="round" />
+</svg>
