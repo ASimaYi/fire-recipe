@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <!-- Deep warm mahogany hearth base -->
+    <radialGradient id="hearthBase" cx="50%" cy="38%" r="74%">
+      <stop offset="0%" stop-color="#562614" />
+      <stop offset="48%" stop-color="#27120B" />
+      <stop offset="100%" stop-color="#0E0705" />
+    </radialGradient>
+
+    <!-- Warm golden-amber radiant halo -->
+    <radialGradient id="ignitingHalo" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#FFD06E" stop-opacity="0.72" />
+      <stop offset="35%" stop-color="#FF7A28" stop-opacity="0.45" />
+      <stop offset="68%" stop-color="#C8380F" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Beveled copper-gold icon border -->
+    <linearGradient id="edgeRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE4BC" stop-opacity="0.78" />
+      <stop offset="30%" stop-color="#E88248" stop-opacity="0.4" />
+      <stop offset="70%" stop-color="#752C12" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#FFC796" stop-opacity="0.4" />
+    </linearGradient>
+
+    <!-- Outer Igniting Flame -->
+    <linearGradient id="outerFire" x1="48%" y1="100%" x2="52%" y2="0%">
+      <stop offset="0%" stop-color="#A81D08" />
+      <stop offset="28%" stop-color="#E34514" />
+      <stop offset="62%" stop-color="#FF8924" />
+      <stop offset="88%" stop-color="#FFC84F" />
+      <stop offset="100%" stop-color="#FFF0A8" />
+    </linearGradient>
+
+    <!-- Secondary Crimson Curl -->
+    <linearGradient id="curlFire" x1="20%" y1="100%" x2="80%" y2="0%">
+      <stop offset="0%" stop-color="#8C1404" />
+      <stop offset="50%" stop-color="#E8561A" />
+      <stop offset="100%" stop-color="#FFB84D" />
+    </linearGradient>
+
+    <!-- Middle Golden Flame -->
+    <linearGradient id="midFire" x1="50%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#FF5F14" />
+      <stop offset="45%" stop-color="#FFA92E" />
+      <stop offset="85%" stop-color="#FFE78C" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+
+    <!-- White-hot incandescent flame heart -->
+    <radialGradient id="whiteCore" cx="50%" cy="72%" r="52%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="42%" stop-color="#FFF7CC" />
+      <stop offset="78%" stop-color="#FFBB45" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#FF6D1F" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Cozy hammered rose-copper cocotte body -->
+    <linearGradient id="copperVessel" x1="8%" y1="18%" x2="94%" y2="88%">
+      <stop offset="0%" stop-color="#FFE0C2" />
+      <stop offset="18%" stop-color="#EE9460" />
+      <stop offset="46%" stop-color="#C45828" />
+      <stop offset="74%" stop-color="#6B250F" />
+      <stop offset="100%" stop-color="#B84F22" />
+    </linearGradient>
+
+    <!-- Firelight warm bounce on front of pot -->
+    <radialGradient id="potBounce" cx="50%" cy="22%" r="62%">
+      <stop offset="0%" stop-color="#FFD48A" stop-opacity="0.65" />
+      <stop offset="45%" stop-color="#FF7828" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Machined bronze rim -->
+    <linearGradient id="bronzeRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#632610" />
+      <stop offset="22%" stop-color="#FFE2C2" />
+      <stop offset="50%" stop-color="#D46B39" />
+      <stop offset="78%" stop-color="#FFE8CE" />
+      <stop offset="100%" stop-color="#4A1B0A" />
+    </linearGradient>
+
+    <!-- Brushed antique brass handles -->
+    <linearGradient id="brassLoop" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0CB" />
+      <stop offset="42%" stop-color="#D98B45" />
+      <stop offset="100%" stop-color="#52230E" />
+    </linearGradient>
+
+    <!-- Wood ember shelf reflection under pot -->
+    <linearGradient id="hearthShelf" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2B140C" stop-opacity="0" />
+      <stop offset="30%" stop-color="#8C3E1C" stop-opacity="0.5" />
+      <stop offset="50%" stop-color="#FFAA4D" stop-opacity="0.68" />
+      <stop offset="70%" stop-color="#8C3E1C" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#2B140C" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="warmGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="7.5" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <filter id="softShadow" x="-25%" y="-20%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#050201" flood-opacity="0.72" />
+    </filter>
+  </defs>
+
+  <!-- 1. Rounded luxury squircle icon base -->
+  <rect x="4" y="4" width="248" height="248" rx="58" fill="url(#hearthBase)" />
+
+  <!-- 2. Radiant firelight atmosphere -->
+  <circle cx="128" cy="120" r="112" fill="url(#ignitingHalo)" />
+
+  <!-- 3. Subtle hearth shelf & contact reflection -->
+  <ellipse cx="128" cy="216" rx="84" ry="12" fill="url(#hearthShelf)" opacity="0.55" />
+  <ellipse cx="128" cy="213" rx="64" ry="11" fill="#050201" opacity="0.76" />
+
+  <!-- 4. Cozy Multi-Layered Igniting Flames & Rising Embers -->
+  <g filter="url(#warmGlow)">
+    <!-- Left swirling flame wisp -->
+    <path
+      d="M94 152 C74 134, 70 108, 86 84 C88 99, 98 106, 102 98 C100 120, 108 138, 94 152 Z"
+      fill="url(#curlFire)"
+      opacity="0.92"
+    />
+    <!-- Right dancing flame wisp -->
+    <path
+      d="M158 153 C182 135, 190 106, 174 78 C170 95, 160 102, 154 94 C152 117, 146 136, 158 153 Z"
+      fill="url(#curlFire)"
+      opacity="0.94"
+    />
+
+    <!-- Tall main sculpted 3D flame -->
+    <path
+      d="M127 24
+         C137 49, 169 74, 168 114
+         C167 146, 149 164, 128 164
+         C103 164, 86 144, 88 111
+         C89 88, 102 74, 109 62
+         C106 79, 115 88, 120 80
+         C115 60, 120 42, 127 24 Z"
+      fill="url(#outerFire)"
+    />
+
+    <!-- Luminous inner golden tongue -->
+    <path
+      d="M130 58
+         C140 78, 155 98, 152 124
+         C149 145, 138 158, 128 158
+         C113 158, 103 144, 105 123
+         C107 103, 121 83, 130 58 Z"
+      fill="url(#midFire)"
+    />
+
+    <!-- Incandescent white-hot center -->
+    <ellipse cx="128" cy="136" rx="20" ry="24" fill="url(#whiteCore)" />
+
+    <!-- Specular silk curve inside flame -->
+    <path
+      d="M133 42 C145 62, 158 83, 159 109 C155 88, 143 70, 132 52 Z"
+      fill="#FFFFFF"
+      opacity="0.6"
+    />
+
+    <!-- Glowing floating ember sparks -->
+    <circle cx="88" cy="60" r="3.4" fill="#FFE082" opacity="0.95" />
+    <circle cx="171" cy="56" r="2.8" fill="#FFC561" opacity="0.92" />
+    <circle cx="146" cy="33" r="2.1" fill="#FFF3BD" opacity="0.95" />
+    <circle cx="109" cy="40" r="1.8" fill="#FFB347" opacity="0.88" />
+    <circle cx="182" cy="96" r="1.9" fill="#FF9D3B" opacity="0.8" />
+    <circle cx="72" cy="108" r="2.1" fill="#FFD175" opacity="0.78" />
+  </g>
+
+  <!-- 5. Realistic Cozy Rose-Copper Cocotte / Skillet -->
+  <g filter="url(#softShadow)">
+    <!-- Antique brass side handles -->
+    <path
+      d="M65 156 C41 153, 39 178, 63 181"
+      fill="none"
+      stroke="url(#brassLoop)"
+      stroke-width="8"
+      stroke-linecap="round"
+    />
+    <path
+      d="M191 156 C215 153, 217 178, 193 181"
+      fill="none"
+      stroke="url(#brassLoop)"
+      stroke-width="8"
+      stroke-linecap="round"
+    />
+
+    <!-- Inner dark seasoned interior with warm glow -->
+    <ellipse cx="128" cy="152" rx="66" ry="15" fill="#210C06" />
+    <ellipse cx="128" cy="152" rx="58" ry="11" fill="#FF8433" opacity="0.46" />
+
+    <!-- Main rounded copper belly -->
+    <path
+      d="M62 152
+         C62 194, 86 211, 128 211
+         C170 211, 194 194, 194 152
+         C176 164, 80 164, 62 152 Z"
+      fill="url(#copperVessel)"
+    />
+
+    <!-- Warm fire bounce reflection on belly -->
+    <path
+      d="M62 152
+         C62 194, 86 211, 128 211
+         C170 211, 194 194, 194 152
+         C176 164, 80 164, 62 152 Z"
+      fill="url(#potBounce)"
+    />
+
+    <!-- Crisp studio highlight arc -->
+    <path
+      d="M78 167 C81 187, 96 199, 117 203 C101 195, 92 183, 91 169 Z"
+      fill="#FFF5EA"
+      opacity="0.54"
+    />
+
+    <!-- Tiny brass rivets for handcrafted realism -->
+    <circle cx="67" cy="167" r="2.2" fill="#FFE6BD" opacity="0.88" />
+    <circle cx="189" cy="167" r="2.2" fill="#FFE6BD" opacity="0.88" />
+
+    <!-- Machined bronze lip rim -->
+    <ellipse
+      cx="128"
+      cy="152"
+      rx="66"
+      ry="14.5"
+      fill="none"
+      stroke="url(#bronzeRim)"
+      stroke-width="5.5"
+    />
+  </g>
+
+  <!-- 6. Subtle glass bezel highlight -->
+  <rect x="5.5" y="5.5" width="245" height="245" rx="56.5" fill="none" stroke="url(#edgeRim)" stroke-width="2.5" />
+</svg>
