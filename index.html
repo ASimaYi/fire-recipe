@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FireRecipe — Ignite Every Dish. Master Every Step.</title>
+
+  <!-- Prevent theme flash before app.js runs -->
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem("fireRecipe_settings_v1") || "{}");
+        var mode = saved.theme || "system";
+        var resolved =
+          mode === "system"
+            ? window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light"
+            : mode;
+        document.documentElement.setAttribute("data-theme", resolved);
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=7" />
+  <link rel="stylesheet" href="styles.css?v=9" />
+</head>
+<body>
+  <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="aura aura-1"></div>
+    <div class="aura aura-2"></div>
+    <div class="aura aura-3"></div>
+    <canvas id="ambient-fire-canvas" class="ambient-fire-canvas"></canvas>
+  </div>
+
+  <!-- =========================================================
+       3D INTERACTIVE AD-STYLE INTRO SCENE
+       Flying 3D kitchen ingredients swirl from space & assemble
+       into a sizzling hot dish. Tap/click anywhere to skip!
+       ========================================================= -->
+  <div id="intro-splash" class="intro-splash" role="dialog" aria-label="FireRecipe 3D Introduction — tap anywhere to skip">
+    <canvas id="intro-3d-canvas" class="intro-3d-canvas" aria-hidden="true"></canvas>
+
+    <div class="intro-hud">
+      <div id="intro-phase-logo" class="intro-phase-logo">
+        <img src="assets/logo-3d.svg?v=7" alt="FireRecipe" class="intro-logo-3d" width="94" height="94" />
+        <h1 class="intro-wordmark">FireRecipe</h1>
+        <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
+      </div>
+    </div>
+
+    <div class="intro-skip-hint">Tap or click anywhere to skip</div>
+  </div>
+
+  <!-- =========================================================
+       FLOATING APPLE LIQUID GLASS TOP MENU BAR
+       Left: Brand | Center: Search Bar | Right: View, + New, Settings
+       ========================================================= -->
+  <header class="top-glass-header">
+    <div class="container">
+      <div class="glass-menubar liquid-glass">
+        <!-- Brand -->
+        <div class="brand" id="brand-replay-btn" title="Replay 3D intro">
+          <div class="brand-icon-3d">
+            <img src="assets/logo-3d.svg?v=7" alt="FireRecipe emblem" width="44" height="44" />
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title">FireRecipe</h1>
+            <p class="brand-slogan">Ignite Every Dish. Master Every Step.</p>
+          </div>
+        </div>
+
+        <!-- Center Integrated Search Bar (Desktop) -->
+        <div class="menubar-search-wrap" id="menubar-search-wrap">
+          <div class="search-bar liquid-glass-inset">
+            <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Search dishes, ingredients, or tags..."
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Right Menu Actions (View Dropdown + New Recipe + Settings) -->
+        <div class="menubar-right">
+          <!-- Single Liquid Glass View Dropdown -->
+          <div class="view-dropdown" id="view-dropdown">
+            <button
+              type="button"
+              id="view-dropdown-btn"
+              class="glass-btn view-trigger-btn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              title="Change layout view"
+            >
+              <span id="view-trigger-icon" class="icon-svg" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+                  <rect x="2" y="3" width="7" height="14" rx="2"></rect>
+                  <rect x="11" y="3" width="7" height="14" rx="2"></rect>
+                </svg>
+              </span>
+              <span id="view-trigger-label" class="view-trigger-label">Gallery</span>
+              <svg class="chevron-svg" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <polyline points="5 7.5 10 12.5 15 7.5"></polyline>
+              </svg>
+            </button>
+
+            <div id="view-dropdown-menu" class="glass-popover liquid-glass-strong hidden" role="menu" aria-label="View layout options">
+              <button type="button" class="popover-item active" data-view="big" role="menuitemradio" aria-checked="true">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="3" width="7" height="14" rx="2"></rect>
+                  <rect x="11" y="3" width="7" height="14" rx="2"></rect>
+                </svg>
+                <span class="popover-item-text">
+                  <strong>Gallery</strong>
+                  <small>Big photos &amp; nutrition</small>
+                </span>
+                <span class="best-pill">Best</span>
+              </button>
+
+              <button type="button" class="popover-item" data-view="small" role="menuitemradio" aria-checked="false">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="2" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="7.75" y="2" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="13.5" y="2" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="2" y="7.75" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="7.75" y="7.75" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="13.5" y="7.75" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="2" y="13.5" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="7.75" y="13.5" width="4.5" height="4.5" rx="1"></rect>
+                  <rect x="13.5" y="13.5" width="4.5" height="4.5" rx="1"></rect>
+                </svg>
+                <span class="popover-item-text">
+                  <strong>Compact</strong>
+                  <small>Small cards side-by-side</small>
+                </span>
+              </button>
+
+              <button type="button" class="popover-item" data-view="list" role="menuitemradio" aria-checked="false">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="3" width="16" height="3.2" rx="1.2"></rect>
+                  <rect x="2" y="8.4" width="16" height="3.2" rx="1.2"></rect>
+                  <rect x="2" y="13.8" width="16" height="3.2" rx="1.2"></rect>
+                </svg>
+                <span class="popover-item-text">
+                  <strong>List</strong>
+                  <small>Quick horizontal rows</small>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <button id="add-recipe-btn" class="glass-btn glass-btn-accent desktop-only-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>New</span>
+          </button>
+
+          <button id="settings-btn" class="glass-btn glass-icon-only desktop-only-btn" type="button" aria-label="Open settings" title="Settings &amp; Export">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTENT AREA
+       Swipeable Liquid Glass categories + recipe card grid
+       ========================================================= -->
+  <main class="container main-content">
+    <section class="controls-section" aria-label="Filter recipes">
+      <div class="category-bar-row">
+        <div class="category-scroll-wrap">
+          <div id="category-pills" class="category-pills" role="tablist" aria-label="Recipe categories">
+            <!-- Rendered by app.js with crisp SVG icons -->
+          </div>
+        </div>
+        <p id="recipe-count" class="recipe-count">3 dishes</p>
+      </div>
+    </section>
+
+    <section aria-label="Saved recipes">
+      <div id="recipe-grid" class="recipe-grid view-big">
+        <!-- Rendered by app.js -->
+      </div>
+
+      <div id="empty-state" class="empty-state liquid-glass hidden">
+        <img src="assets/logo-3d.svg?v=6" alt="" class="empty-artwork" width="72" height="72" />
+        <h2>No matching dishes found</h2>
+        <p>Try clearing your search filter or choosing another category.</p>
+        <button id="reset-filters-btn" class="glass-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span>Show All Dishes</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PHONE FLOATING SEARCH POPOVER (Hovers directly above Search dock button!)
+       ========================================================= -->
+  <div id="mobile-search-popover" class="mobile-search-popover liquid-glass-strong hidden" role="dialog" aria-label="Search recipes">
+    <div class="popover-search-inner">
+      <svg class="popover-search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+      </svg>
+      <input
+        type="search"
+        id="mobile-search-input"
+        placeholder="Search dishes, ingredients..."
+        autocomplete="off"
+      />
+      <button type="button" id="close-mobile-search-btn" class="mobile-search-close" aria-label="Close search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PHONE FLOATING APPLE LIQUID GLASS MENU BAR (BOTTOM DOCK)
+       Zero emojis — pure crisp SVG icons!
+       Layout: Dishes (hot food plate) | Favorites | [Search] | New | Settings
+       ========================================================= -->
+  <nav class="mobile-glass-dock liquid-glass-strong" aria-label="Mobile menu bar">
+    <button type="button" class="dock-item active" data-dock="all">
+      <!-- Hot Food Plate with rising steam SVG -->
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 6.5c0-1.1.8-1.4.8-2.5"></path>
+        <path d="M12 5.5c0-1.1.8-1.4.8-2.5"></path>
+        <path d="M16 6.5c0-1.1.8-1.4.8-2.5"></path>
+        <path d="M5 16a7 7 0 0 1 14 0"></path>
+        <path d="M3 16h18"></path>
+        <path d="M5.5 19.5h13"></path>
+      </svg>
+      <span class="dock-label">Dishes</span>
+    </button>
+
+    <button type="button" class="dock-item" data-dock="favorites">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+      </svg>
+      <span class="dock-label">Favorites</span>
+    </button>
+
+    <!-- CENTER FOCAL BUTTON: Search -->
+    <button type="button" class="dock-item dock-item-primary" data-dock="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+      </svg>
+      <span class="dock-label">Search</span>
+    </button>
+
+    <!-- + New Recipe (moved to slot 4 where Backup used to be) -->
+    <button type="button" class="dock-item" data-dock="add">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="12" y1="8" x2="12" y2="16"></line>
+        <line x1="8" y1="12" x2="16" y2="12"></line>
+      </svg>
+      <span class="dock-label">New</span>
+    </button>
+
+    <button type="button" class="dock-item" data-dock="settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span class="dock-label">Settings</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       RECIPE DETAIL MODAL (Liquid Glass Sheet)
+       ========================================================= -->
+  <div id="recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-recipe-title">
+    <div class="modal-card liquid-glass-modal">
+      <button id="close-modal-btn" class="modal-close-btn liquid-glass" type="button" aria-label="Close recipe details">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       RECIPE EDITOR MODAL
+       - World Cookbook Auto-Fill Dropdown on Dish Name
+       - Smart Searchable Ingredient Autocomplete Dropdown
+       - Auto-Calculated Nutrition Per Serving
+       ========================================================= -->
+  <div id="editor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title">
+    <div class="modal-card editor-card liquid-glass-modal">
+      <div class="settings-header">
+        <div>
+          <h2 id="editor-modal-title" class="settings-title">New Recipe</h2>
+          <p class="settings-subtitle">Search the World Cookbook to auto-fill, or craft your own metric dish</p>
+        </div>
+        <button id="close-editor-btn" class="modal-close-btn settings-close-static liquid-glass" type="button" aria-label="Close recipe editor">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="recipe-form" class="editor-form" novalidate>
+        <input type="hidden" id="edit-recipe-id" value="" />
+
+        <!-- 1. Dish Basics + World Cookbook Library Auto-Fill -->
+        <div class="editor-section liquid-glass">
+          <div class="editor-section-head">
+            <div class="setting-group-title">Dish Basics &amp; World Cookbook Search</div>
+            <span class="subtle-badge">Global Library Connected</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group span-2 autocomplete-wrap">
+              <label class="field-label" for="recipe-title-input">Dish Name * (Type any world dish like Pad Thai, Carbonara, Curry to auto-fill!)</label>
+              <input
+                type="text"
+                id="recipe-title-input"
+                class="glass-input"
+                placeholder="Search world dishes or type your own dish name..."
+                autocomplete="off"
+                required
+              />
+              <!-- World Dish Suggestions Dropdown -->
+              <div id="dish-suggestions" class="smart-dropdown liquid-glass-strong hidden" role="listbox" aria-label="World cookbook suggestions"></div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="recipe-category-input">Category</label>
+              <select id="recipe-category-input" class="glass-input">
+                <option value="Dinner">Dinner</option>
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dessert">Dessert</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="recipe-tags-input">Tags (comma separated)</label>
+              <input
+                type="text"
+                id="recipe-tags-input"
+                class="glass-input"
+                placeholder="Quick, High-Protein, Italian"
+              />
+            </div>
+
+            <div class="field-group span-2">
+              <label class="field-label" for="recipe-desc-input">Short Description</label>
+              <textarea
+                id="recipe-desc-input"
+                class="glass-input glass-textarea"
+                rows="2"
+                placeholder="A quick appetizing summary of this dish..."
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field-group">
+              <label class="field-label" for="recipe-prep-input">Prep (mins)</label>
+              <input type="number" id="recipe-prep-input" class="glass-input" min="0" max="600" value="10" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="recipe-cook-input">Cook (mins)</label>
+              <input type="number" id="recipe-cook-input" class="glass-input" min="0" max="1440" value="20" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="recipe-servings-input">Base Servings</label>
+              <input type="number" id="recipe-servings-input" class="glass-input" min="1" max="40" value="2" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Dish Photo (Device Upload with Auto-Compression or URL) -->
+        <div class="editor-section liquid-glass">
+          <div class="setting-group-title">Dish Photo (Optional)</div>
+          <div class="photo-editor-grid">
+            <div class="photo-preview-frame">
+              <img id="editor-photo-preview" src="assets/default-dish.svg" alt="Dish photo preview" />
+              <button type="button" id="clear-photo-btn" class="clear-photo-btn hidden" title="Remove photo" aria-label="Remove photo">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="photo-controls">
+              <label class="glass-btn upload-photo-label" for="photo-file-input">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <span>Upload Photo (Auto-Compressed)</span>
+              </label>
+              <input type="file" id="photo-file-input" accept="image/*" class="sr-only" />
+              <div class="field-group">
+                <label class="field-label" for="photo-url-input">Or paste an image web link</label>
+                <input
+                  type="url"
+                  id="photo-url-input"
+                  class="glass-input"
+                  placeholder="https://example.com/my-dish.jpg"
+                />
+              </div>
+              <p id="photo-status-hint" class="field-hint">Uploaded photos are automatically resized &amp; compressed for fast local storage.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Dynamic Metric Ingredients Builder (With Smart Ingredient Search Dropdown) -->
+        <div class="editor-section liquid-glass">
+          <div class="editor-section-head">
+            <div class="setting-group-title">Metric Ingredients * (Smart Search)</div>
+            <button type="button" id="add-ingredient-row-btn" class="glass-btn glass-btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Add Ingredient</span>
+            </button>
+          </div>
+          <div id="ingredients-builder" class="dynamic-rows">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+
+        <!-- 4. Auto-Calculated Nutrition Per Serving -->
+        <div class="editor-section liquid-glass">
+          <div class="editor-section-head">
+            <div class="setting-group-title">Nutrition Per Serving (Auto-Calculated)</div>
+            <button type="button" id="auto-calc-nutrition-btn" class="glass-btn glass-btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span>Recalculate</span>
+            </button>
+          </div>
+          <p id="nutrition-calc-status" class="field-hint">Automatically estimated from your metric ingredients divided by servings. You can still fine-tune any number.</p>
+          <div class="nutrition-inputs-grid">
+            <div class="field-group">
+              <label class="field-label" for="nutri-kcal-input">kcal</label>
+              <input type="number" id="nutri-kcal-input" class="glass-input" min="0" placeholder="Auto" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="nutri-protein-input">Protein (g)</label>
+              <input type="number" id="nutri-protein-input" class="glass-input" min="0" placeholder="Auto" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="nutri-fat-input">Fat (g)</label>
+              <input type="number" id="nutri-fat-input" class="glass-input" min="0" placeholder="Auto" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="nutri-carbs-input">Carbs (g)</label>
+              <input type="number" id="nutri-carbs-input" class="glass-input" min="0" placeholder="Auto" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="nutri-sugar-input">Sugar (g)</label>
+              <input type="number" id="nutri-sugar-input" class="glass-input" min="0" placeholder="Auto" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Dynamic Cooking Steps Builder -->
+        <div class="editor-section liquid-glass">
+          <div class="editor-section-head">
+            <div class="setting-group-title">Cooking Steps &amp; Timers *</div>
+            <button type="button" id="add-step-row-btn" class="glass-btn glass-btn-sm">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Add Step</span>
+            </button>
+          </div>
+          <div id="steps-builder" class="dynamic-rows">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+
+        <p id="editor-error-msg" class="editor-error hidden" role="alert"></p>
+
+        <div class="editor-footer">
+          <button type="button" id="cancel-editor-btn" class="glass-btn">Cancel</button>
+          <button type="submit" id="save-recipe-btn" class="glass-btn glass-btn-accent">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Save Recipe</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SETTINGS MODAL (Includes Appearance, Cards, Assistant & Backup/PDF Export!)
+       ========================================================= -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card settings-card liquid-glass-modal">
+      <div class="settings-header">
+        <div>
+          <h2 id="settings-title" class="settings-title">Kitchen Settings</h2>
+          <p class="settings-subtitle">Appearance, card layout, assistant, and cookbook export</p>
+        </div>
+        <button id="close-settings-btn" class="modal-close-btn settings-close-static liquid-glass" type="button" aria-label="Close settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="settings-body">
+        <!-- 1. Theme / Appearance -->
+        <div class="settings-group liquid-glass">
+          <div class="setting-group-title">Appearance &amp; Theme</div>
+          <p class="setting-hint">Follow your device's dark/light mode automatically, or choose a fixed glass theme.</p>
+          <div class="theme-segmented" id="theme-segmented" role="radiogroup" aria-label="Color theme">
+            <button type="button" class="seg-btn active" data-theme-choice="system">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+              <span>Auto</span>
+            </button>
+            <button type="button" class="seg-btn" data-theme-choice="light">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
+              <span>Light</span>
+            </button>
+            <button type="button" class="seg-btn" data-theme-choice="dark">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+              <span>Dark</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Recipe Card Display Convenience -->
+        <div class="settings-group liquid-glass">
+          <div class="setting-group-title">Cozy Atmosphere &amp; Cards</div>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Cozy Hearth Fire Background</strong>
+              <small>Calm, low-opacity glowing fire behind glass surfaces</small>
+            </span>
+            <input type="checkbox" id="toggle-ambient-fire" class="glass-switch" checked />
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Show Nutrition Table on Cards</strong>
+              <small>Display kcal, protein, fat, carbs &amp; sugar per serving</small>
+            </span>
+            <input type="checkbox" id="toggle-card-nutrition" class="glass-switch" checked />
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Show Scaled Ingredients Preview</strong>
+              <small>Preview top metric ingredients live when adjusting servings</small>
+            </span>
+            <input type="checkbox" id="toggle-card-ingredients" class="glass-switch" checked />
+          </label>
+        </div>
+
+        <!-- 3. Kitchen & Cook Mode Assistant Convenience -->
+        <div class="settings-group liquid-glass">
+          <div class="setting-group-title">Cooking Assistant Convenience</div>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Keep Screen Awake</strong>
+              <small>Prevent screen from dimming while cooking</small>
+            </span>
+            <input type="checkbox" id="toggle-wake-lock" class="glass-switch" checked />
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Auto Read-Aloud Steps</strong>
+              <small>Speak each step automatically in Guiding Cook Mode</small>
+            </span>
+            <input type="checkbox" id="toggle-voice-auto" class="glass-switch" />
+          </label>
+
+          <div class="setting-row">
+            <span class="setting-info">
+              <strong>Timer Chime Sound</strong>
+              <small>Play gentle kitchen bell when a timer finishes</small>
+            </span>
+            <div class="setting-inline-actions">
+              <button type="button" id="test-chime-btn" class="glass-btn glass-btn-sm">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                <span>Test</span>
+              </button>
+              <input type="checkbox" id="toggle-timer-sound" class="glass-switch" checked />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Cookbook Export & Backup (Searchable Dish Picker + PDF / JSON) -->
+        <div class="settings-group liquid-glass">
+          <div class="setting-group-title">Cookbook Export &amp; Backup</div>
+          <p id="backup-stats-text" class="setting-hint">3 recipes saved locally.</p>
+
+          <div class="export-picker-box">
+            <div class="export-picker-head">
+              <input
+                type="search"
+                id="export-search-input"
+                class="glass-input export-search-input"
+                placeholder="Search dishes to export..."
+                autocomplete="off"
+              />
+              <button type="button" id="export-select-all-btn" class="glass-btn glass-btn-sm">All</button>
+              <button type="button" id="export-select-none-btn" class="glass-btn glass-btn-sm">None</button>
+            </div>
+            <div id="export-dish-list" class="export-dish-list">
+              <!-- Checkboxes populated dynamically by app.js -->
+            </div>
+          </div>
+
+          <div class="export-actions-grid">
+            <button type="button" id="export-pdf-btn" class="glass-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+              <span id="export-pdf-label">Export PDF</span>
+            </button>
+            <button type="button" id="export-json-btn" class="glass-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span id="export-json-label">Export (.json)</span>
+            </button>
+          </div>
+
+          <div class="backup-import-row">
+            <label class="glass-btn glass-btn-sm upload-photo-label" for="import-json-input">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span>Import Backup (.json)</span>
+            </label>
+            <input type="file" id="import-json-input" accept="application/json,.json" class="sr-only" />
+            <button type="button" id="restore-starters-btn" class="glass-btn glass-btn-sm">
+              Restore Starters
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       RETRO COZY KITCHEN RADIO WIDGET (Hover Corner + Expandable)
+       Plays your 5 curated hours-long YouTube cozy kitchen stations
+       with a vintage analog dial & live phosphor sound visualizer!
+       ========================================================= -->
+  <aside id="cozy-radio" class="cozy-radio collapsed" aria-label="Cozy Kitchen Radio">
+    <!-- Hidden YouTube IFrame Player Container -->
+    <div id="yt-radio-host" class="yt-radio-host" aria-hidden="true"></div>
+
+    <!-- Collapsed Miniature Retro Radio Button -->
+    <button type="button" id="radio-mini-btn" class="radio-mini" title="Open Cozy Kitchen Radio">
+      <span class="radio-antenna" aria-hidden="true"></span>
+      <span class="radio-mini-body">
+        <span class="radio-mini-grille" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="radio-mini-dial">
+          <span id="radio-led" class="radio-led"></span>
+          <span class="radio-mini-freq" id="radio-mini-freq">88.5</span>
+        </span>
+      </span>
+    </button>
+
+    <!-- Expanded Vintage Analog Radio Panel -->
+    <div id="radio-expanded" class="radio-expanded hidden">
+      <div class="radio-wood-frame">
+        <div class="radio-top-strip">
+          <div class="radio-brand-plate">
+            <span id="radio-power-led" class="radio-led"></span>
+            <span>FIRERADIO FM</span>
+          </div>
+          <button type="button" id="radio-collapse-btn" class="radio-close-btn" aria-label="Minimize radio">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Backlit Analog Frequency Scale & Sliding Needle -->
+        <div class="radio-dial-window">
+          <div class="radio-scale-marks">
+            <span>88</span><span>92</span><span>96</span><span>100</span><span>104</span><span>108</span>
+          </div>
+          <div id="radio-needle" class="radio-needle"></div>
+          <div class="radio-now-playing">
+            <strong id="radio-station-name">Hearth Jazz</strong>
+            <small id="radio-station-sub">Warm Cooking Jazz • CH 1</small>
+          </div>
+        </div>
+
+        <!-- Live Retro Phosphor Sound Visualizer -->
+        <canvas id="radio-visualizer" class="radio-visualizer" width="268" height="44" aria-hidden="true"></canvas>
+
+        <!-- Transport Controls & Volume Dial -->
+        <div class="radio-controls-row">
+          <button type="button" id="radio-prev-btn" class="radio-knob-btn" aria-label="Previous station" title="Previous station">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><rect x="5" y="4" width="2.5" height="16" rx="1"></rect></svg>
+          </button>
+
+          <button type="button" id="radio-play-btn" class="radio-play-btn" aria-label="Play or pause radio">
+            <svg id="radio-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          </button>
+
+          <button type="button" id="radio-next-btn" class="radio-knob-btn" aria-label="Next station" title="Next station">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><rect x="16.5" y="4" width="2.5" height="16" rx="1"></rect></svg>
+          </button>
+
+          <div class="radio-volume-wrap">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <input type="range" id="radio-volume-slider" class="radio-volume-slider" min="0" max="100" value="65" aria-label="Radio volume" />
+          </div>
+        </div>
+
+        <!-- 5 Curated Cozy Kitchen Stations -->
+        <div id="radio-station-list" class="radio-station-list" role="radiogroup" aria-label="Cozy radio stations"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=9" defer></script>
+</body>
+</html>
