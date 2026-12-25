@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=17" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=17" />
-  <link rel="manifest" href="manifest.json?v=17" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=19" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=19" />
+  <link rel="manifest" href="manifest.json?v=19" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=17" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +55,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=17" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=19" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +72,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=17" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=19" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -225,7 +225,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=17" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=19" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -679,7 +679,7 @@
           <!-- Signed-Out View -->
           <div id="account-signed-out-view" class="account-signed-out">
             <p class="setting-hint" id="account-signed-out-hint">
-              Sign in with Email or Google to back up and sync your recipes, favorites, settings, and library choices across devices.
+              Sign in with Email to back up and sync your recipes, favorites, settings, and library choices across devices.
             </p>
             <button type="button" id="open-auth-btn" class="glass-btn glass-btn-accent account-primary-btn">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
@@ -1044,7 +1044,8 @@
           <button type="button" id="auth-tab-signup" class="seg-btn" role="tab" aria-selected="false" data-auth-mode="signup">Create Account</button>
         </div>
 
-        <button type="button" id="google-signin-btn" class="glass-btn google-signin-btn">
+        <!-- Google Sign-In kept ready as an upcoming feature (remove "hidden" to enable) -->
+        <button type="button" id="google-signin-btn" class="glass-btn google-signin-btn hidden">
           <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
@@ -1054,7 +1055,7 @@
           <span>Continue with Google</span>
         </button>
 
-        <div class="auth-divider"><span>or with email</span></div>
+        <div class="auth-divider hidden"><span>or with email</span></div>
 
         <form id="auth-form" class="auth-form" novalidate>
           <label class="auth-field hidden" id="auth-name-wrap">
@@ -1142,7 +1143,7 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script type="module" src="firebase-sync.js?v=17"></script>
-  <script src="app.js?v=17" defer></script>
+  <script type="module" src="firebase-sync.js?v=19"></script>
+  <script src="app.js?v=19" defer></script>
 </body>
 </html>
