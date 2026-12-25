@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=20";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=21";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -136,20 +136,82 @@ async function init(onUserChange) {
   });
 }
 
+async function ensurePendingUserProfile(user) {
+  const inst = await ensureInitialized();
+  if (!inst || !user?.uid) return null;
+  const { doc, getDoc, setDoc, serverTimestamp } = inst.fsMod;
+  const ref = doc(inst.db, "users", user.uid);
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    return existing.data();
+  }
+  const newProfile = {
+    email: user.email || "",
+    displayName: user.displayName || (user.email ? user.email.split("@")[0] : "Chef"),
+    photoURL: user.photoURL || "",
+    approvalStatus: "pending",
+    requestedAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+  await setDoc(ref, newProfile);
+  return { ...newProfile, approvalStatus: "pending" };
+}
+
+async function fetchAllUsersForAdmin() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, getDocs } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "users"));
+  const users = [];
+  snap.forEach((docSnap) => {
+    const d = docSnap.data() || {};
+    users.push({
+      uid: docSnap.id,
+      email: d.email || "",
+      displayName: d.displayName || (d.email ? d.email.split("@")[0] : "Chef"),
+      approvalStatus: d.approvalStatus || "approved",
+      requestedAtMs: toMillis(d.requestedAt) || toMillis(d.updatedAt)
+    });
+  });
+  // Pending first, then newest request
+  const rank = { pending: 0, rejected: 1, approved: 2 };
+  users.sort((a, b) => {
+    const rDiff = (rank[a.approvalStatus] ?? 2) - (rank[b.approvalStatus] ?? 2);
+    if (rDiff !== 0) return rDiff;
+    return (b.requestedAtMs || 0) - (a.requestedAtMs || 0);
+  });
+  return users;
+}
+
+async function setUserApprovalStatus(targetUid, status, adminUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !targetUid) throw new Error("Firebase is not connected.");
+  const { doc, updateDoc, serverTimestamp } = inst.fsMod;
+  await updateDoc(doc(inst.db, "users", String(targetUid)), {
+    approvalStatus: status,
+    reviewedAt: serverTimestamp(),
+    reviewedBy: String(adminUid || ""),
+    updatedAt: serverTimestamp()
+  });
+}
+
 async function signUpWithEmail(email, password, displayName) {
   const inst = await ensureInitialized();
   if (!inst) throw new Error("Firebase is not configured yet. Follow FIREBASE_SETUP.md to connect your project.");
   try {
     const cred = await inst.authMod.createUserWithEmailAndPassword(inst.auth, email.trim(), password);
-    if (displayName && displayName.trim()) {
-      await inst.authMod.updateProfile(cred.user, { displayName: displayName.trim() });
+    const cleanName = (displayName && displayName.trim()) || email.split("@")[0];
+    if (cleanName) {
+      await inst.authMod.updateProfile(cred.user, { displayName: cleanName });
     }
-    return {
+    const safeUser = {
       uid: cred.user.uid,
       email: cred.user.email || "",
-      displayName: (displayName && displayName.trim()) || cred.user.displayName || email.split("@")[0],
+      displayName: cleanName,
       photoURL: cred.user.photoURL || ""
     };
+    await ensurePendingUserProfile(safeUser);
+    return safeUser;
   } catch (err) {
     throw new Error(mapAuthError(err));
   }
@@ -545,6 +607,9 @@ window.FireRecipeCloud = {
   isConfigured: isFirebaseConfigured,
   init,
   checkIsAdmin,
+  ensurePendingUserProfile,
+  fetchAllUsersForAdmin,
+  setUserApprovalStatus,
   signUpWithEmail,
   signInWithEmail,
   signInWithGoogle,
