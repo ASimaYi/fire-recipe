@@ -142,35 +142,31 @@ body {
 .aura {
   position: absolute;
   border-radius: 50%;
-  filter: blur(85px);
-  will-change: transform;
+  /* Pure soft radial gradient — eliminates heavy 85px blur GPU storm! */
 }
 
 .aura-1 {
-  width: 520px;
-  height: 520px;
-  top: -140px;
-  left: -100px;
-  background: var(--aura-1);
-  animation: driftAura 16s ease-in-out infinite alternate;
+  width: 680px;
+  height: 680px;
+  top: -220px;
+  left: -180px;
+  background: radial-gradient(circle, var(--aura-1) 0%, transparent 68%);
 }
 
 .aura-2 {
-  width: 480px;
-  height: 480px;
-  top: 18%;
-  right: -130px;
-  background: var(--aura-2);
-  animation: driftAura 20s ease-in-out infinite alternate-reverse;
+  width: 640px;
+  height: 640px;
+  top: 12%;
+  right: -210px;
+  background: radial-gradient(circle, var(--aura-2) 0%, transparent 68%);
 }
 
 .aura-3 {
-  width: 540px;
-  height: 540px;
-  bottom: -180px;
-  left: 26%;
-  background: var(--aura-3);
-  animation: driftAura 18s ease-in-out infinite alternate;
+  width: 720px;
+  height: 720px;
+  bottom: -260px;
+  left: 20%;
+  background: radial-gradient(circle, var(--aura-3) 0%, transparent 68%);
 }
 
 @keyframes driftAura {
@@ -187,8 +183,8 @@ body {
    ========================================================= */
 .liquid-glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(190%);
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0.5px var(--glass-highlight-top),
@@ -198,8 +194,8 @@ body {
 
 .liquid-glass-strong {
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(34px) saturate(200%);
-  -webkit-backdrop-filter: blur(34px) saturate(200%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1.5px 1px var(--glass-highlight-top),
@@ -209,8 +205,8 @@ body {
 
 .liquid-glass-modal {
   background: var(--glass-bg-modal);
-  backdrop-filter: blur(38px) saturate(200%);
-  -webkit-backdrop-filter: blur(38px) saturate(200%);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
   border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1.5px 1px var(--glass-highlight-top),
@@ -4765,4 +4761,174 @@ textarea,
   .community-save-btn {
     min-height: 40px;
   }
+}
+
+/* =========================================================
+   V22: DESKTOP COOK BUTTON, URGENT ALARM OVERLAY & PERF TUNING
+   ========================================================= */
+.desktop-cook-btn {
+  position: relative;
+}
+
+.desktop-cook-btn.has-active-cook {
+  border-color: rgba(239, 116, 72, 0.5);
+  box-shadow: 0 0 14px rgba(239, 116, 72, 0.28);
+}
+
+.desktop-cook-btn.has-done-timer {
+  background: linear-gradient(135deg, #d93f2b, #b62816);
+  color: #ffffff;
+  border-color: transparent;
+  animation: badgeAlertPulse 0.7s ease-in-out infinite alternate;
+}
+
+.desktop-cook-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--accent-terracotta);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.desktop-cook-btn.has-done-timer .desktop-cook-badge {
+  background: #ffffff;
+  color: #b62816;
+}
+
+.walkthrough-alerts-btn {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 2px;
+  background: var(--accent-terracotta-soft);
+  border-color: rgba(239, 116, 72, 0.4);
+  color: var(--accent-terracotta);
+}
+
+/* Full-attention Urgent Timer Alarm Overlay */
+.timer-alarm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  background: rgba(18, 6, 4, 0.74);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: alarmBackdropFlash 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes alarmBackdropFlash {
+  from {
+    background: rgba(18, 6, 4, 0.72);
+  }
+  to {
+    background: rgba(145, 28, 16, 0.72);
+  }
+}
+
+.timer-alarm-card {
+  width: min(400px, calc(100vw - 28px));
+  padding: 26px 22px 22px;
+  border-radius: 26px;
+  background: linear-gradient(160deg, #3a140d 0%, #1d0906 100%);
+  border: 2.5px solid #ff7d4d;
+  box-shadow:
+    0 0 0 4px rgba(255, 110, 64, 0.25),
+    0 24px 70px rgba(0, 0, 0, 0.72);
+  color: #fff4ec;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.timer-alarm-bell {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6c37, #c72814);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 28px rgba(255, 108, 55, 0.65);
+  animation: alarmBellShake 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes alarmBellShake {
+  0% { transform: rotate(-14deg) scale(1); }
+  100% { transform: rotate(14deg) scale(1.08); }
+}
+
+.timer-alarm-kicker {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffab82;
+}
+
+.timer-alarm-heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.55rem;
+  color: #ffffff;
+}
+
+.timer-alarm-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timer-alarm-row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 160, 118, 0.28);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff4ec;
+}
+
+.timer-alarm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.alarm-snooze-btn {
+  min-height: 50px;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 0.95rem;
+}
+
+.alarm-stop-btn {
+  min-height: 50px;
+  background: linear-gradient(135deg, #ff5d32, #c72814);
+  border-color: transparent;
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(255, 93, 50, 0.45);
+}
+
+/* Lighten nested backdrop-filter inside cards so mobile GPU stays cool */
+.glass-btn,
+.card-category-tag,
+.fav-btn,
+.mobile-glass-dock {
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
 }
