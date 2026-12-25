@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=25";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=26";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -169,6 +169,7 @@ async function fetchAllUsersForAdmin() {
       uid: docSnap.id,
       email: d.email || "",
       displayName: d.displayName || (d.email ? d.email.split("@")[0] : "Chef"),
+      photoURL: d.photoURL || "",
       approvalStatus: d.approvalStatus || "approved",
       requestedAtMs: toMillis(d.requestedAt) || toMillis(d.updatedAt)
     });
@@ -695,6 +696,161 @@ async function updateAppConfig(patch) {
   );
 }
 
+async function updateUserDisplayName(user, newName, oldName = "") {
+  const inst = await ensureInitialized();
+  if (!inst || !user?.uid) throw new Error("Firebase is not connected.");
+  const clean = String(newName || "").trim().slice(0, 60);
+  if (!clean) throw new Error("Name cannot be empty.");
+  if (inst.auth.currentUser) {
+    await inst.authMod.updateProfile(inst.auth.currentUser, { displayName: clean });
+  }
+  const { doc, setDoc, collection, addDoc, serverTimestamp } = inst.fsMod;
+  await setDoc(doc(inst.db, "users", user.uid), { displayName: clean, updatedAt: serverTimestamp() }, { merge: true });
+  try {
+    await addDoc(collection(inst.db, "adminNotifications"), {
+      type: "name_change",
+      uid: user.uid,
+      email: String(user.email || "").slice(0, 254),
+      oldName: String(oldName || user.displayName || "").slice(0, 120),
+      newName: clean,
+      read: false,
+      createdAt: serverTimestamp()
+    });
+  } catch (_) {}
+  return clean;
+}
+
+async function updateUserPhotoURL(user, photoDataUrl) {
+  const inst = await ensureInitialized();
+  if (!inst || !user?.uid) throw new Error("Firebase is not connected.");
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  // Overwrites photoURL in place so previous selfie is automatically replaced (zero wasted space!)
+  await setDoc(
+    doc(inst.db, "users", user.uid),
+    { photoURL: String(photoDataUrl || ""), updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
+async function adminUpdateUserDisplayName(targetUid, newName) {
+  const inst = await ensureInitialized();
+  if (!inst || !targetUid) throw new Error("Invalid user.");
+  const { doc, updateDoc, serverTimestamp } = inst.fsMod;
+  await updateDoc(doc(inst.db, "users", String(targetUid)), {
+    displayName: String(newName || "").trim().slice(0, 60),
+    updatedAt: serverTimestamp()
+  });
+}
+
+async function adminDeleteUserProfile(targetUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !targetUid) throw new Error("Invalid user.");
+  const { doc, deleteDoc } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "users", String(targetUid)));
+}
+
+async function fetchAdminNotifications() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, query, orderBy, limit, getDocs } = inst.fsMod;
+  const snap = await getDocs(
+    query(collection(inst.db, "adminNotifications"), orderBy("createdAt", "desc"), limit(30))
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAtMs: toMillis(d.data().createdAt) }));
+}
+
+async function deleteAdminNotification(id) {
+  const inst = await ensureInitialized();
+  if (!inst || !id) return;
+  await inst.fsMod.deleteDoc(inst.fsMod.doc(inst.db, "adminNotifications", String(id)));
+}
+
+/* Worldchat (Real-Time 24h auto-expiring messages + quick reactions) */
+function subscribeWorldChat(onUpdate, onError) {
+  let unsub = () => {};
+  ensureInitialized()
+    .then((inst) => {
+      if (!inst) {
+        onError?.("Firebase not connected.");
+        return;
+      }
+      const { collection, query, orderBy, limit, onSnapshot } = inst.fsMod;
+      const q = query(collection(inst.db, "worldChat"), orderBy("createdAt", "desc"), limit(80));
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const now = Date.now();
+          const msgs = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const expMs = toMillis(d.expiresAt);
+            // Hide messages expired past 24 hours immediately
+            if (expMs && expMs <= now) return;
+            msgs.push({
+              id: docSnap.id,
+              uid: d.uid || "",
+              authorName: d.authorName || "Chef",
+              authorPhotoURL: d.authorPhotoURL || "",
+              text: d.text || "",
+              reactions: d.reactions && typeof d.reactions === "object" ? d.reactions : {},
+              createdAtMs: toMillis(d.createdAt) || now,
+              expiresAtMs: expMs
+            });
+          });
+          msgs.reverse(); // Oldest -> newest like real game Worldchat
+          onUpdate(msgs);
+        },
+        (err) => onError?.(err?.message || "Couldn't load Worldchat.")
+      );
+    })
+    .catch((err) => onError?.(err?.message || "Couldn't connect Worldchat."));
+  return () => unsub();
+}
+
+async function sendWorldChatMessage(user, text, avatarOverride = "") {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!user?.uid) throw new Error("Sign in to chat in Worldchat.");
+  const clean = String(text || "").trim().slice(0, 400);
+  if (!clean) throw new Error("Type a message first.");
+  const { collection, addDoc, serverTimestamp, Timestamp } = inst.fsMod;
+  const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
+  await addDoc(collection(inst.db, "worldChat"), {
+    uid: user.uid,
+    authorName: String(user.displayName || "Chef").slice(0, 80),
+    authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 120000),
+    text: clean,
+    reactions: {},
+    createdAt: serverTimestamp(),
+    expiresAt
+  });
+}
+
+async function deleteWorldChatMessage(msgId) {
+  const inst = await ensureInitialized();
+  if (!inst || !msgId) return;
+  await inst.fsMod.deleteDoc(inst.fsMod.doc(inst.db, "worldChat", String(msgId)));
+}
+
+async function toggleWorldChatReaction(msgId, emoji, uid) {
+  const inst = await ensureInitialized();
+  if (!inst || !msgId || !uid) return;
+  const { doc, runTransaction } = inst.fsMod;
+  const ref = doc(inst.db, "worldChat", String(msgId));
+  await runTransaction(inst.db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const reactions = { ...(snap.data().reactions || {}) };
+    const list = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : [];
+    const idx = list.indexOf(uid);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(uid);
+    if (list.length) reactions[emoji] = list.slice(0, 200);
+    else delete reactions[emoji];
+    tx.update(ref, { reactions });
+  });
+}
+
 window.FireRecipeCloud = {
   isConfigured: isFirebaseConfigured,
   init,
@@ -702,6 +858,16 @@ window.FireRecipeCloud = {
   ensurePendingUserProfile,
   fetchAllUsersForAdmin,
   setUserApprovalStatus,
+  updateUserDisplayName,
+  updateUserPhotoURL,
+  adminUpdateUserDisplayName,
+  adminDeleteUserProfile,
+  fetchAdminNotifications,
+  deleteAdminNotification,
+  subscribeWorldChat,
+  sendWorldChatMessage,
+  deleteWorldChatMessage,
+  toggleWorldChatReaction,
   signUpWithEmail,
   signInWithEmail,
   signInWithGoogle,
