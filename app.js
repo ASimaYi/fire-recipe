@@ -370,6 +370,7 @@ const VIEW_META = {
 
 const DEFAULT_SETTINGS = {
   theme: "system",
+  lang: "en",
   ambientFire: true,
   showCardNutrition: true,
   showCardIngredients: true,
@@ -2657,6 +2658,7 @@ function renderCategories() {
   const container = document.getElementById("category-pills");
   container.innerHTML = CATEGORIES.map((cat) => {
     const isActive = state.activeCategory === cat.id;
+    const displayLabel = typeof trCat === "function" ? trCat(cat.label) : cat.label;
     return `
       <button
         type="button"
@@ -2666,7 +2668,7 @@ function renderCategories() {
         aria-selected="${isActive ? "true" : "false"}"
       >
         ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
-        <span>${escapeHtml(cat.label)}</span>
+        <span>${escapeHtml(displayLabel)}</span>
       </button>
     `;
   }).join("");
@@ -2792,10 +2794,13 @@ function renderRecipeGrid() {
   emptyEl.classList.add("hidden");
 
   gridEl.innerHTML = filtered
-    .map((recipe) => {
+    .map((recipe, cardIdx) => {
       const totalMins = (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0);
       const timerCount = (recipe.steps || []).filter((s) => s.timerMinutes > 0).length;
       const photoSrc = recipe.photo || DEFAULT_COVER;
+      const dispTitle = trDish(recipe.title);
+      const dispDesc = trDish(recipe.description || "");
+      const dispCat = trCat(recipe.category || "Dish");
 
       const currentServings = getEffectiveServings(recipe);
       const scaleFactor = currentServings / (recipe.servings || 1);
@@ -2812,7 +2817,7 @@ function renderRecipeGrid() {
         const chips = previewIngs
           .map((ing) => {
             const metricQty = formatMetricQuantity(ing.amount, ing.unit, scaleFactor);
-            const shortName = ing.name.split("(")[0].split(",")[0].trim();
+            const shortName = trDish(ing.name.split("(")[0].split(",")[0].trim());
             return `<span class="ing-chip"><strong>${escapeHtml(metricQty)}</strong> ${escapeHtml(shortName)}</span>`;
           })
           .join("");
@@ -2820,10 +2825,13 @@ function renderRecipeGrid() {
         ingPreviewSection = `
           <div class="card-ing-preview" aria-label="Scaled key ingredients">
             ${chips}
-            ${extraCount > 0 ? `<span class="ing-chip-more">+${extraCount} more</span>` : ""}
+            ${extraCount > 0 ? `<span class="ing-chip-more">+${extraCount}</span>` : ""}
           </div>
         `;
       }
+
+      const servLbl = currentServings === 1 ? t("servingSingular", "serving") : t("servingPlural", "servings");
+      const timerLbl = timerCount === 1 ? t("timer", "timer") : t("timers", "timers");
 
       return `
         <article
@@ -2831,10 +2839,10 @@ function renderRecipeGrid() {
           data-recipe-id="${escapeHtml(recipe.id)}"
           tabindex="0"
           role="button"
-          aria-label="Open ${escapeHtml(recipe.title)}"
+          aria-label="Open ${escapeHtml(dispTitle)}"
         >
           <div class="card-cover">
-            <span class="card-category-tag">${escapeHtml(recipe.category || "Dish")}</span>
+            <span class="card-category-tag">${escapeHtml(dispCat)}</span>
             <button
               type="button"
               class="fav-btn ${recipe.favorite ? "is-fav" : ""}"
@@ -2846,15 +2854,17 @@ function renderRecipeGrid() {
             </button>
             <img
               src="${escapeHtml(photoSrc)}"
-              alt="${escapeHtml(recipe.title)}"
-              loading="lazy"
+              alt="${escapeHtml(dispTitle)}"
+              loading="${cardIdx === 0 ? "eager" : "lazy"}"
+              decoding="async"
+              ${cardIdx === 0 ? 'fetchpriority="high"' : ""}
               onerror="this.onerror=null;this.src='assets/default-dish.svg';"
             />
           </div>
 
           <div class="card-body">
-            <h2 class="card-title">${escapeHtml(recipe.title)}</h2>
-            <p class="card-desc">${escapeHtml(recipe.description || "")}</p>
+            <h2 class="card-title">${escapeHtml(dispTitle)}</h2>
+            <p class="card-desc">${escapeHtml(dispDesc)}</p>
 
             ${nutritionHtml}
             ${ingPreviewSection}
@@ -2875,7 +2885,7 @@ function renderRecipeGrid() {
                     aria-label="Decrease servings"
                   >−</button>
                   <span class="card-servings-text">
-                    ${currentServings} ${currentServings === 1 ? "serving" : "servings"}
+                    ${currentServings} ${escapeHtml(servLbl)}
                   </span>
                   <button
                     type="button"
@@ -2889,7 +2899,7 @@ function renderRecipeGrid() {
 
               ${
                 timerCount > 0
-                  ? `<span class="timer-pill">${ICONS.timer} ${timerCount} ${timerCount === 1 ? "timer" : "timers"}</span>`
+                  ? `<span class="timer-pill">${ICONS.timer} ${timerCount} ${escapeHtml(timerLbl)}</span>`
                   : ""
               }
             </div>
@@ -3305,6 +3315,11 @@ function createStepRowEl(step = {}, index = 0) {
 }
 
 function openEditorModal(recipeToEdit = null) {
+  // Lazy-load global ingredients catalog on first Editor open (saves startup network & CPU!)
+  if (!window.__ingredientsCatalogLoaded) {
+    window.__ingredientsCatalogLoaded = true;
+    loadGlobalIngredientsCatalog();
+  }
   closeViewDropdown();
   closeLibraryDropdown();
   isTransitioningOverlay = true;
@@ -4086,21 +4101,23 @@ function getRadioAudio() {
 function renderRadioPresets() {
   const container = document.getElementById("radio-station-list");
   if (!container) return;
+  const ytPanel = document.getElementById("radio-youtube-panel");
+  const ytOpen = Boolean(ytPanel && !ytPanel.classList.contains("hidden"));
   const stationBtns = RADIO_STATIONS.map(
     (st, i) => `
-    <button type="button" class="radio-preset-btn ${!radioState.hearthMode && i === radioState.idx ? "active" : ""}" data-radio-station="${i}">
+    <button type="button" class="radio-preset-btn ${!ytOpen && !radioState.hearthMode && i === radioState.idx ? "active" : ""}" data-radio-station="${i}">
       <span>${escapeHtml(st.name)}</span>
       <span>${escapeHtml(st.freq)}</span>
     </button>
   `
   ).join("");
-  const hearthBtn = `
-    <button type="button" class="radio-preset-btn ${radioState.hearthMode ? "active" : ""}" data-radio-hearth="true">
-      <span>Hearth Fire</span>
-      <span>Cozy</span>
+  const ytBtn = `
+    <button type="button" class="radio-preset-btn ${ytOpen ? "active" : ""}" data-radio-yt-toggle="true">
+      <span>YouTube</span>
+      <span>Search</span>
     </button>
   `;
-  container.innerHTML = stationBtns + hearthBtn;
+  container.innerHTML = stationBtns + ytBtn;
 }
 
 function syncRadioUI() {
@@ -4229,7 +4246,16 @@ function startRadioVisualizer() {
   const ctx = canvas.getContext("2d");
   const bars = radioVizBars.length;
 
-  function draw() {
+  let lastVizFrame = 0;
+  function draw(now = 0) {
+    if (now - lastVizFrame < 55) {
+      const isExpanded = Boolean(expanded && !expanded.classList.contains("hidden"));
+      if (radioState.playing && isExpanded && !document.hidden) {
+        radioState.vizRaf = requestAnimationFrame(draw);
+      }
+      return;
+    }
+    lastVizFrame = now;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
@@ -4325,15 +4351,19 @@ function initCozyRadio() {
   });
 
   document.getElementById("radio-station-list").addEventListener("click", (e) => {
-    const hearthBtn = e.target.closest("[data-radio-hearth]");
-    if (hearthBtn) {
-      activateHearthFallback("Cozy Hearth Fire Ambiance");
+    const ytBtn = e.target.closest("[data-radio-yt-toggle]");
+    if (ytBtn) {
+      toggleRadioYoutubePanel();
       return;
     }
     const btn = e.target.closest("[data-radio-station]");
     if (!btn) return;
+    stopRadioYoutubePlayer();
+    document.getElementById("radio-youtube-panel")?.classList.add("hidden");
     tuneRadioStation(Number(btn.dataset.radioStation));
   });
+
+  setupRadioYoutubeEvents();
 }
 
 /* ---------------------------------------------------------
@@ -5004,6 +5034,7 @@ function closeMobileSearchPopover({ restoreFocus = false } = {}) {
   }
 }
 
+let searchGridDebounceTimer = null;
 function syncSearchInputs(value) {
   state.searchQuery = value;
   const desktopInput = document.getElementById("search-input");
@@ -5011,7 +5042,13 @@ function syncSearchInputs(value) {
   if (desktopInput && desktopInput.value !== value) desktopInput.value = value;
   if (mobileInput && mobileInput.value !== value) mobileInput.value = value;
   syncMobileSearchClearBtn();
-  renderRecipeGrid();
+  clearTimeout(searchGridDebounceTimer);
+  searchGridDebounceTimer = setTimeout(() => {
+    renderRecipeGrid();
+  }, 120);
+  if (typeof scheduleUnifiedSearch === "function") {
+    scheduleUnifiedSearch(value);
+  }
 }
 
 function setupEventListeners() {
@@ -5207,8 +5244,7 @@ function setupEventListeners() {
   document.getElementById("close-modal-btn").addEventListener("click", () => closeRecipeModal());
   document.getElementById("recipe-modal").addEventListener("click", (e) => {
     if (e.target.id === "recipe-modal") {
-      closeRecipeModal();
-      return;
+      return; // Handled safely by bindSafeBackdropClose()
     }
 
     const scaleBtn = e.target.closest("[data-scale]");
@@ -5427,9 +5463,7 @@ function setupEventListeners() {
   // Recipe Editor Modal + World Cookbook Autofill + Smart Ingredient Search
   document.getElementById("close-editor-btn").addEventListener("click", () => closeEditorModal());
   document.getElementById("cancel-editor-btn").addEventListener("click", () => closeEditorModal());
-  document.getElementById("editor-modal").addEventListener("click", (e) => {
-    if (e.target.id === "editor-modal") closeEditorModal();
-  });
+  bindSafeBackdropClose(document.getElementById("editor-modal"), closeEditorModal);
 
   document.getElementById("recipe-title-input").addEventListener("input", (e) => {
     const q = e.target.value.trim();
@@ -5481,21 +5515,31 @@ function setupEventListeners() {
 
   ingBuilder.addEventListener("change", () => autoCalculateNutrition(false));
 
-  function handlePortalPick(e) {
+  // Prevent portal clicks from EVER bubbling to #editor-modal or clicking through after hide!
+  ingPortal.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (e.target.closest("[data-pick-ing]")) {
+      e.preventDefault(); // Keep input focused cleanly without blur race
+    }
+  });
+  ingPortal.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    if (e.target.closest("[data-pick-ing]")) e.preventDefault();
+  });
+  ingPortal.addEventListener("click", (e) => {
+    e.stopPropagation();
     const pickBtn = e.target.closest("[data-pick-ing]");
     if (!pickBtn || !activeIngredientInput) return;
     e.preventDefault();
     const targetInput = activeIngredientInput;
-    targetInput.value = pickBtn.dataset.pickIng;
+    const pickedName = pickBtn.dataset.pickIng;
+    targetInput.value = pickedName;
     closeIngredientPortal();
     autoCalculateNutrition(false);
     try {
       targetInput.focus({ preventScroll: true });
     } catch (_) {}
-  }
-
-  ingPortal.addEventListener("mousedown", handlePortalPick);
-  ingPortal.addEventListener("click", handlePortalPick);
+  });
 
   if (editorCardEl) {
     editorCardEl.addEventListener("scroll", positionIngredientPortal, { passive: true });
@@ -5573,9 +5617,7 @@ function setupEventListeners() {
 
   // Settings Modal (Appearance, Cards, Assistant & Export/Backup)
   document.getElementById("close-settings-btn").addEventListener("click", () => closeSettingsModal());
-  document.getElementById("settings-modal").addEventListener("click", (e) => {
-    if (e.target.id === "settings-modal") closeSettingsModal();
-  });
+  // Safe backdrop dismissal wired via bindSafeBackdropClose() in setupV24Events()
 
   document.getElementById("theme-segmented").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-theme-choice]");
@@ -6110,10 +6152,11 @@ function initMobileZoomGuard() {
 const WALKTHROUGH_STEPS = [
   {
     title: "Search, Community & Libraries",
-    body: "Search your cookbook, browse the Community tab for user-shared recipes, or discover dishes from 5 global zero-key libraries.",
+    body: "Choose your language below, then search Saved, Community, or 5 global zero-key libraries right from one smart bar.",
     desktopSelector: "#menubar-search-wrap",
     mobileSelector: '[data-dock="search"]',
-    radius: 18
+    radius: 18,
+    showLangPicker: true
   },
   {
     title: "Create & Auto-Fill Dishes",
@@ -6234,6 +6277,11 @@ function renderWalkthroughStep() {
     `${walkthroughState.index + 1} of ${walkthroughState.steps.length}`;
   document.getElementById("walkthrough-title").textContent = step.title;
   document.getElementById("walkthrough-body").textContent = step.body;
+
+  const langPickerEl = document.getElementById("walkthrough-lang-picker");
+  if (langPickerEl) {
+    langPickerEl.classList.toggle("hidden", !step.showLangPicker);
+  }
 
   const alertsBtn = document.getElementById("walkthrough-enable-alerts-btn");
   const alertsLabel = document.getElementById("walkthrough-enable-alerts-label");
@@ -6549,7 +6597,12 @@ function applyCloudProfile(profile) {
     state.settings = { ...DEFAULT_SETTINGS, ...profile.settings };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
     applyTheme();
+    applyAmbientFireSetting();
+    applyLanguageSetting();
     syncSettingsControlsUI();
+    if (typeof profile.settings.cookDarkMode === "boolean") {
+      cookState.darkMode = profile.settings.cookDarkMode;
+    }
   }
   if (profile.viewMode && VIEW_META[profile.viewMode]) {
     state.viewMode = profile.viewMode;
@@ -6856,9 +6909,7 @@ function setupAccountAndTourEvents() {
     setTimeout(openAuthModal, 180);
   });
   document.getElementById("close-auth-btn")?.addEventListener("click", () => closeAuthModal());
-  document.getElementById("auth-modal")?.addEventListener("click", (e) => {
-    if (e.target.id === "auth-modal") closeAuthModal();
-  });
+  // Safe backdrop dismissal wired via bindSafeBackdropClose() in setupV24Events()
   document.getElementById("auth-tab-signin")?.addEventListener("click", () => setAuthMode("signin"));
   document.getElementById("auth-tab-signup")?.addEventListener("click", () => setAuthMode("signup"));
 
@@ -6961,7 +7012,8 @@ function setupAccountAndTourEvents() {
   document.getElementById("sign-out-btn")?.addEventListener("click", async () => {
     try {
       await window.FireRecipeCloud?.signOutUser();
-      showToast("Signed out. Switched to Guest Mode.");
+      resetAppToFoundationState();
+      showToast("Signed out — reset to Guest foundation state.");
     } catch (_) {
       showToast("Couldn't sign out right now.");
     }
@@ -7390,6 +7442,7 @@ async function handlePublishToCommunity(recipe) {
 }
 
 function saveCommunityPostToLocal(post) {
+  if (!requireRegisteredAccount("save community dishes")) return;
   const clone = {
     id: `rec-comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title: post.title,
@@ -7414,14 +7467,7 @@ function saveCommunityPostToLocal(post) {
 }
 
 async function handleCommunityLikeClick(postId) {
-  if (!authState.user) {
-    showToast("Sign in to like community dishes.");
-    return;
-  }
-  if (!isUserApproved()) {
-    openPendingApprovalModal(authState.approvalStatus);
-    return;
-  }
+  if (!requireRegisteredAccount("like community dishes")) return;
   try {
     const res = await window.FireRecipeCloud.toggleCommunityLike(authState.user.uid, postId);
     if (res.liked) communityState.likedIds.add(postId);
@@ -7493,12 +7539,15 @@ async function handleCommunityEditorSave(postId, recipePayload) {
 
 async function handleStarterEditorSave(starterId, recipePayload) {
   try {
-    const starter = { ...recipePayload, id: starterId, favorite: false, order: adminState.starters.length + 1 };
+    const starter = { ...recipePayload, id: starterId, favorite: false, isFoundation: true, order: adminState.starters.length + 1 };
     await window.FireRecipeCloud.upsertStarterRecipe(starter);
     editorContext = { mode: "personal", targetId: null };
     closeEditorModal();
     await loadAdminStarters();
-    showToast(`Saved default dish "${starter.title}".`);
+    if (remoteStarterRecipes.length) {
+      applyRemoteStarterDishesToLibrary(remoteStarterRecipes);
+    }
+    showToast(`Saved & synced foundation dish "${starter.title}"!`);
   } catch (err) {
     showToast(formatCommunityError(err));
   }
@@ -7506,17 +7555,7 @@ async function handleStarterEditorSave(starterId, recipePayload) {
 
 /* Report Modal */
 function openReportModal(post) {
-  if (!authState.user) {
-    closeRecipeModal({ restoreFocus: false });
-    setTimeout(openAuthModal, 180);
-    showToast("Sign in to report a community dish.");
-    return;
-  }
-  if (!isUserApproved()) {
-    closeRecipeModal({ restoreFocus: false });
-    setTimeout(() => openPendingApprovalModal(authState.approvalStatus), 180);
-    return;
-  }
+  if (!requireRegisteredAccount("report a dish", { closeRecipeFirst: true })) return;
   communityState.pendingReportPost = post;
   const label = document.getElementById("report-post-label");
   if (label) label.textContent = `Report "${post.title}" for review by the FireRecipe admin.`;
@@ -7756,9 +7795,7 @@ function setupCommunityAndAdminEvents() {
 
   // Report Modal
   document.getElementById("close-report-btn")?.addEventListener("click", () => closeReportModal());
-  document.getElementById("report-modal")?.addEventListener("click", (e) => {
-    if (e.target.id === "report-modal") closeReportModal();
-  });
+  // Safe backdrop dismissal wired via bindSafeBackdropClose() in setupV24Events()
   document.getElementById("report-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const post = communityState.pendingReportPost;
@@ -7777,9 +7814,7 @@ function setupCommunityAndAdminEvents() {
   // Admin Studio
   document.getElementById("open-admin-studio-btn")?.addEventListener("click", openAdminModal);
   document.getElementById("close-admin-btn")?.addEventListener("click", () => closeAdminModal());
-  document.getElementById("admin-modal")?.addEventListener("click", (e) => {
-    if (e.target.id === "admin-modal") closeAdminModal();
-  });
+  // Safe backdrop dismissal wired via bindSafeBackdropClose() in setupV24Events()
   document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
     btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
   });
@@ -7824,9 +7859,7 @@ function setupCommunityAndAdminEvents() {
   // Pending Approval Modal actions
   document.getElementById("close-pending-btn")?.addEventListener("click", () => closePendingApprovalModal());
   document.getElementById("pending-guest-btn")?.addEventListener("click", () => closePendingApprovalModal());
-  document.getElementById("pending-approval-modal")?.addEventListener("click", (e) => {
-    if (e.target.id === "pending-approval-modal") closePendingApprovalModal();
-  });
+  // Safe backdrop dismissal wired via bindSafeBackdropClose() in setupV24Events()
   document.getElementById("pending-signout-btn")?.addEventListener("click", async () => {
     closePendingApprovalModal();
     await window.FireRecipeCloud?.signOutUser();
@@ -7961,6 +7994,7 @@ async function loadPublicGlobalConfigAndStarters() {
       try {
         localStorage.setItem(STARTERS_CACHE_KEY, JSON.stringify(starters));
       } catch (_) {}
+      applyRemoteStarterDishesToLibrary(starters);
     }
   } catch (_) {}
 }
@@ -8036,9 +8070,497 @@ handleCloudUserChange = async function (user, opts) {
 };
 
 /* ---------------------------------------------------------
+   12.9 V24 HELPERS: SAFE BACKDROPS, I18N, FOUNDATION SYNC,
+        UNIFIED SEARCH, GUEST GATING & RADIO YOUTUBE PLAYER
+   --------------------------------------------------------- */
+function bindSafeBackdropClose(modalEl, closeFn) {
+  if (!modalEl) return;
+  let downOnBackdrop = false;
+  modalEl.addEventListener("pointerdown", (e) => {
+    downOnBackdrop = e.target === modalEl;
+  });
+  modalEl.addEventListener("click", (e) => {
+    if (downOnBackdrop && e.target === modalEl) {
+      closeFn();
+    }
+    downOnBackdrop = false;
+  });
+}
+
+function t(key, fallback = "") {
+  return window.FireRecipeI18n ? window.FireRecipeI18n.t(key, fallback) : (fallback || key);
+}
+function trDish(text) {
+  return window.FireRecipeI18n && state.settings.lang === "vi" ? window.FireRecipeI18n.tr(text) : (text || "");
+}
+function trCat(label) {
+  return window.FireRecipeI18n && state.settings.lang === "vi" ? window.FireRecipeI18n.translateCategory(label) : (label || "");
+}
+
+function applyLanguageSetting() {
+  const lang = state.settings.lang === "vi" ? "vi" : "en";
+  state.settings.lang = lang;
+  if (window.FireRecipeI18n) {
+    window.FireRecipeI18n.applyStaticDomTranslations(lang);
+  }
+}
+
+function setAppLanguage(lang) {
+  state.settings.lang = lang === "vi" ? "vi" : "en";
+  saveSettings();
+  applyLanguageSetting();
+  renderCategories();
+  renderRecipeGrid();
+  if (state.openRecipeId) renderRecipeModal();
+  if (walkthroughState.active) renderWalkthroughStep();
+  showToast(state.settings.lang === "vi" ? "Đã chuyển sang Tiếng Việt!" : "Switched to English!");
+}
+
+function requireRegisteredAccount(actionLabel, { closeRecipeFirst = false } = {}) {
+  if (authState.user && isUserApproved()) return true;
+  if (closeRecipeFirst) closeRecipeModal({ restoreFocus: false });
+  if (!authState.user) {
+    showToast(`Sign in to ${actionLabel}!`);
+    setTimeout(openAuthModal, closeRecipeFirst ? 180 : 0);
+  } else {
+    setTimeout(() => openPendingApprovalModal(authState.approvalStatus), closeRecipeFirst ? 180 : 0);
+  }
+  return false;
+}
+
+function getFoundationDishes() {
+  try {
+    if (Array.isArray(remoteStarterRecipes) && remoteStarterRecipes.length > 0) {
+      return JSON.parse(JSON.stringify(remoteStarterRecipes));
+    }
+    const cached = JSON.parse(localStorage.getItem(STARTERS_CACHE_KEY) || "[]");
+    if (Array.isArray(cached) && cached.length > 0) {
+      remoteStarterRecipes = cached;
+      return JSON.parse(JSON.stringify(cached));
+    }
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(STARTER_RECIPES));
+}
+
+function applyRemoteStarterDishesToLibrary(starters) {
+  if (!Array.isArray(starters) || starters.length === 0) return;
+  if (!authState.user) {
+    // Guest Mode: replace foundation state cleanly with Admin's latest defaults
+    state.recipes = JSON.parse(JSON.stringify(starters));
+    saveRecipes();
+    renderRecipeGrid();
+    updateBackupStats();
+    return;
+  }
+  // Signed-in user: update matching foundation IDs (keep user's favorite!) & add new starters
+  let changed = false;
+  const byId = new Map(state.recipes.map((r) => [r.id, r]));
+  starters.forEach((st) => {
+    if (!st || !st.id) return;
+    if (byId.has(st.id)) {
+      const prev = byId.get(st.id);
+      const updated = { ...JSON.parse(JSON.stringify(st)), favorite: Boolean(prev.favorite) };
+      const idx = state.recipes.findIndex((r) => r.id === st.id);
+      if (idx >= 0) {
+        state.recipes[idx] = updated;
+        changed = true;
+      }
+    } else {
+      state.recipes.push(JSON.parse(JSON.stringify(st)));
+      changed = true;
+    }
+  });
+  if (changed) {
+    saveRecipes();
+    renderRecipeGrid();
+    updateBackupStats();
+  }
+}
+
+function resetAppToFoundationState() {
+  // Stop alarms, speech, sync timers & close open modals
+  if (alarmLoopTimer) {
+    clearInterval(alarmLoopTimer);
+    alarmLoopTimer = null;
+  }
+  clearTimeout(cloudProfileSyncTimer);
+  document.getElementById("timer-alarm-overlay")?.classList.add("hidden");
+  stopSpeech();
+  closeSettingsModal();
+  closeAdminModal();
+  closeRecipeModal({ restoreFocus: false });
+  closeEditorModal();
+  closeAuthModal({ restoreFocus: false });
+  closePendingApprovalModal();
+  closeReportModal();
+  closeCookMode();
+
+  // Clear active Cook sessions from view
+  cookState.sessions = [];
+  cookState.activeRecipeId = null;
+  if (cookState.tickInterval) {
+    clearInterval(cookState.tickInterval);
+    cookState.tickInterval = null;
+  }
+
+  // Restore clean foundation data & defaults
+  state.recipes = getFoundationDishes();
+  state.settings = { ...DEFAULT_SETTINGS };
+  state.viewMode = "big";
+  state.activeLibraries = new Set(DEFAULT_LIBRARIES);
+  state.activeCategory = "All";
+  state.searchQuery = "";
+  state.customServings = {};
+  state.exportSelectedIds = new Set();
+  state.exportSelectionInitialized = false;
+
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.recipes));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
+    localStorage.setItem(LIBRARIES_KEY, JSON.stringify(Array.from(state.activeLibraries)));
+  } catch (_) {}
+
+  applyTheme();
+  applyAmbientFireSetting();
+  applyLanguageSetting();
+  syncSettingsControlsUI();
+  updateViewModeUI();
+  syncLibraryCheckboxesUI();
+  updateLibraryBadge();
+  const dIn = document.getElementById("search-input");
+  const mIn = document.getElementById("mobile-search-input");
+  if (dIn) dIn.value = "";
+  if (mIn) mIn.value = "";
+  hideUnifiedSearchDropdowns();
+  renderCategories();
+  renderRecipeGrid();
+  updateDockCookBadge();
+  updateBackupStats();
+}
+
+/* --- Unified Smart Search Dropdown (Saved -> Community -> Global Library) --- */
+let unifiedSearchTimer = null;
+let lastUnifiedGlobalMeals = [];
+
+function hideUnifiedSearchDropdowns() {
+  document.getElementById("desktop-search-dropdown")?.classList.add("hidden");
+  document.getElementById("mobile-search-results")?.classList.add("hidden");
+}
+
+function scheduleUnifiedSearch(rawQuery) {
+  const q = String(rawQuery || "").trim();
+  clearTimeout(unifiedSearchTimer);
+  if (q.length < 2) {
+    hideUnifiedSearchDropdowns();
+    return;
+  }
+  unifiedSearchTimer = setTimeout(() => runUnifiedSearch(q), 190);
+}
+
+async function runUnifiedSearch(query) {
+  const qLower = query.toLowerCase();
+  const savedMatches = state.recipes
+    .filter((r) => {
+      const hay = `${r.title || ""} ${trDish(r.title || "")} ${r.category || ""} ${(r.ingredients || []).map((i) => i.name).join(" ")}`.toLowerCase();
+      return hay.includes(qLower);
+    })
+    .slice(0, 4);
+
+  const commMatches = (communityState.posts || [])
+    .filter((p) => `${p.title || ""} ${p.authorName || ""} ${p.category || ""}`.toLowerCase().includes(qLower))
+    .slice(0, 3);
+
+  renderUnifiedSearchHtml(query, savedMatches, commMatches, [], true);
+
+  // Trigger background fetch of Community if not yet loaded
+  if (!communityState.loadedOnce && !communityState.loading && window.FireRecipeCloud?.isConfigured()) {
+    loadCommunityFeed({ reset: true });
+  }
+
+  // Search active global libraries (reusing TheMealDB + built-in FIRE_CLASSICS for crisp speed)
+  const globalMatches = [];
+  if (state.activeLibraries.has("fireclassics")) {
+    FIRE_CLASSICS.forEach((m) => {
+      if (`${m.strMeal} ${m.strArea} ${m.strCategory}`.toLowerCase().includes(qLower)) {
+        globalMatches.push(m);
+      }
+    });
+  }
+  if (state.activeLibraries.has("themealdb")) {
+    try {
+      const res = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`);
+      if (res.ok) {
+        const data = await res.json();
+        (data.meals || []).slice(0, 4).forEach((m) => globalMatches.push({ ...m, source: "themealdb" }));
+      }
+    } catch (_) {}
+  }
+  lastUnifiedGlobalMeals = globalMatches.slice(0, 5);
+  if (state.searchQuery.trim() === query) {
+    renderUnifiedSearchHtml(query, savedMatches, commMatches, lastUnifiedGlobalMeals, false);
+  }
+}
+
+function renderUnifiedSearchHtml(query, saved, comm, globals, loadingGlobal) {
+  const parts = [];
+  if (saved.length > 0) {
+    parts.push(`<div class="usearch-group-label">${escapeHtml(t("savedTag", "Saved"))}</div>`);
+    saved.forEach((r) => {
+      parts.push(`
+        <button type="button" class="usearch-row" data-usearch-saved="${escapeHtml(r.id)}">
+          <img class="usearch-thumb" src="${escapeHtml(r.photo || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+          <span class="usearch-meta">
+            <strong>${escapeHtml(trDish(r.title))}</strong>
+            <span class="usearch-sub"><span class="source-pill is-saved">${escapeHtml(t("savedTag", "Saved"))}</span> ${escapeHtml(trCat(r.category || "Dish"))}</span>
+          </span>
+        </button>
+      `);
+    });
+  } else if (comm.length > 0 || globals.length > 0) {
+    parts.push(`<div class="usearch-group-label">${escapeHtml(t("noSavedTryThese", "No saved match — try these:"))}</div>`);
+  }
+
+  if (comm.length > 0) {
+    parts.push(`<div class="usearch-group-label">${escapeHtml(t("communityTag", "Community"))}</div>`);
+    comm.forEach((p) => {
+      parts.push(`
+        <button type="button" class="usearch-row" data-usearch-comm="${escapeHtml(p.id)}">
+          <img class="usearch-thumb" src="${escapeHtml(p.photo || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+          <span class="usearch-meta">
+            <strong>${escapeHtml(trDish(p.title))}</strong>
+            <span class="usearch-sub"><span class="source-pill is-community">${escapeHtml(t("communityTag", "Community"))}</span> by ${escapeHtml(p.authorName || "Chef")}</span>
+          </span>
+        </button>
+      `);
+    });
+  }
+
+  if (globals.length > 0) {
+    parts.push(`<div class="usearch-group-label">${escapeHtml(t("globalTag", "Global Library"))}</div>`);
+    globals.forEach((m, i) => {
+      parts.push(`
+        <div class="usearch-row">
+          <img class="usearch-thumb" src="${escapeHtml(m.strMealThumb || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+          <span class="usearch-meta">
+            <strong>${escapeHtml(trDish(m.strMeal))}</strong>
+            <span class="usearch-sub"><span class="source-pill is-global">${escapeHtml(t("globalTag", "Global"))}</span> ${escapeHtml(m.strArea || m.strCategory || "")}</span>
+          </span>
+          <button type="button" class="usearch-add-btn" data-usearch-global="${i}">${escapeHtml(t("addToNew", "+ Add"))}</button>
+        </div>
+      `);
+    });
+  } else if (loadingGlobal) {
+    parts.push(`<div class="radio-yt-note">${escapeHtml(t("searchingWorld", "Searching recipes..."))}</div>`);
+  }
+
+  const html = parts.join("");
+  const desk = document.getElementById("desktop-search-dropdown");
+  const mob = document.getElementById("mobile-search-results");
+  [desk, mob].forEach((el) => {
+    if (!el) return;
+    if (!html) {
+      el.classList.add("hidden");
+      el.innerHTML = "";
+    } else {
+      el.innerHTML = html;
+      el.classList.remove("hidden");
+    }
+  });
+}
+
+function handleUnifiedSearchClick(e) {
+  const savedBtn = e.target.closest("[data-usearch-saved]");
+  if (savedBtn) {
+    hideUnifiedSearchDropdowns();
+    closeMobileSearchPopover({ restoreFocus: false });
+    openRecipeModal(savedBtn.dataset.usearchSaved);
+    return;
+  }
+  const commBtn = e.target.closest("[data-usearch-comm]");
+  if (commBtn) {
+    const post = communityState.posts.find((p) => p.id === commBtn.dataset.usearchComm);
+    if (post) {
+      hideUnifiedSearchDropdowns();
+      closeMobileSearchPopover({ restoreFocus: false });
+      openRecipeModal(post.id, { communityPost: post });
+    }
+    return;
+  }
+  const globalBtn = e.target.closest("[data-usearch-global]");
+  if (globalBtn) {
+    const meal = lastUnifiedGlobalMeals[Number(globalBtn.dataset.usearchGlobal)];
+    if (meal) {
+      hideUnifiedSearchDropdowns();
+      closeMobileSearchPopover({ restoreFocus: false });
+      editorContext = { mode: "personal", targetId: null };
+      openEditorModal(null);
+      setTimeout(() => applyWorldMealToEditor(meal), 60);
+    }
+  }
+}
+
+/* --- Radio YouTube Search & Embedded Player --- */
+function extractYouTubeVideoId(input) {
+  const raw = String(input || "").trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
+  const m = raw.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+function toggleRadioYoutubePanel() {
+  const panel = document.getElementById("radio-youtube-panel");
+  if (!panel) return;
+  const willOpen = panel.classList.contains("hidden");
+  panel.classList.toggle("hidden", !willOpen);
+  if (willOpen) {
+    document.getElementById("radio-yt-input")?.focus({ preventScroll: true });
+  }
+  renderRadioPresets();
+}
+
+function playYouTubeVideoInRadio(videoId, title = "YouTube Video") {
+  // Pause MP3 radio stream so audio never overlaps
+  if (radioState.audioEl) radioState.audioEl.pause();
+  stopHearthAudio();
+  radioState.playing = false;
+  radioState.status = "idle";
+  syncRadioUI();
+
+  const wrap = document.getElementById("radio-yt-player-wrap");
+  const iframe = document.getElementById("radio-yt-iframe");
+  if (!wrap || !iframe) return;
+  iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
+  wrap.classList.remove("hidden");
+  document.getElementById("radio-station-name").textContent = title;
+  document.getElementById("radio-station-sub").textContent = "Playing from YouTube";
+  document.getElementById("radio-mini-freq").textContent = "YT";
+}
+
+function stopRadioYoutubePlayer() {
+  const wrap = document.getElementById("radio-yt-player-wrap");
+  const iframe = document.getElementById("radio-yt-iframe");
+  if (iframe) iframe.src = "";
+  if (wrap) wrap.classList.add("hidden");
+}
+
+async function searchYouTubePublic(query) {
+  const directId = extractYouTubeVideoId(query);
+  const resEl = document.getElementById("radio-yt-results");
+  if (directId) {
+    playYouTubeVideoInRadio(directId, "YouTube Stream");
+    if (resEl) resEl.innerHTML = "";
+    return;
+  }
+  if (!resEl) return;
+  resEl.innerHTML = `<div class="radio-yt-note">Searching YouTube...</div>`;
+
+  const pipedInstances = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+    "https://api.piped.yt"
+  ];
+  let videos = [];
+  for (const base of pipedInstances) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3800);
+      const r = await fetch(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`, { signal: controller.signal });
+      clearTimeout(timer);
+      if (r.ok) {
+        const data = await r.json();
+        const items = Array.isArray(data?.items) ? data.items : [];
+        videos = items
+          .map((it) => {
+            const vid = extractYouTubeVideoId(`https://youtube.com${it.url || ""}`);
+            return vid ? { id: vid, title: it.title || "Video", author: it.uploaderName || "YouTube", thumb: it.thumbnail || "" } : null;
+          })
+          .filter(Boolean)
+          .slice(0, 6);
+        if (videos.length > 0) break;
+      }
+    } catch (_) {}
+  }
+
+  if (videos.length === 0) {
+    const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+    resEl.innerHTML = `
+      <div class="radio-yt-note">
+        Search service busy right now. Paste any YouTube link above to play directly, or
+        <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer">open YouTube search ↗</a>.
+      </div>
+    `;
+    return;
+  }
+
+  resEl.innerHTML = videos
+    .map(
+      (v) => `
+      <button type="button" class="radio-yt-item" data-yt-vid="${escapeHtml(v.id)}" data-yt-title="${escapeHtml(v.title)}">
+        <img src="${escapeHtml(v.thumb)}" alt="" loading="lazy" />
+        <span class="radio-yt-item-meta">
+          <strong>${escapeHtml(v.title)}</strong>
+          <small>${escapeHtml(v.author)}</small>
+        </span>
+      </button>
+    `
+    )
+    .join("");
+}
+
+function setupRadioYoutubeEvents() {
+  document.getElementById("radio-yt-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("radio-yt-input")?.value.trim();
+    if (!q) return;
+    searchYouTubePublic(q);
+  });
+  document.getElementById("radio-yt-results")?.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-yt-vid]");
+    if (!item) return;
+    playYouTubeVideoInRadio(item.dataset.ytVid, item.dataset.ytTitle);
+  });
+  document.getElementById("radio-yt-stop-btn")?.addEventListener("click", stopRadioYoutubePlayer);
+}
+
+function setupV24Events() {
+  // Language switchers (Settings + Step 1 walkthrough)
+  document.querySelectorAll("[data-lang-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => setAppLanguage(btn.dataset.langChoice));
+  });
+
+  // Safe backdrop dismissal across ALL remaining modals
+  bindSafeBackdropClose(document.getElementById("settings-modal"), closeSettingsModal);
+  bindSafeBackdropClose(document.getElementById("recipe-modal"), closeRecipeModal);
+  bindSafeBackdropClose(document.getElementById("auth-modal"), closeAuthModal);
+  bindSafeBackdropClose(document.getElementById("admin-modal"), closeAdminModal);
+  bindSafeBackdropClose(document.getElementById("report-modal"), closeReportModal);
+  bindSafeBackdropClose(document.getElementById("pending-approval-modal"), closePendingApprovalModal);
+
+  // Unified search clicks
+  document.getElementById("desktop-search-dropdown")?.addEventListener("click", handleUnifiedSearchClick);
+  document.getElementById("mobile-search-results")?.addEventListener("click", handleUnifiedSearchClick);
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#menubar-search-wrap")) {
+      document.getElementById("desktop-search-dropdown")?.classList.add("hidden");
+    }
+  });
+
+  // Re-render smoothly when background Vietnamese translations arrive
+  if (window.FireRecipeI18n) {
+    window.FireRecipeI18n.setOnTranslated(() => {
+      if (state.settings.lang !== "vi") return;
+      renderRecipeGrid();
+      if (state.openRecipeId) renderRecipeModal();
+    });
+  }
+}
+
+/* ---------------------------------------------------------
    13. INITIALIZE APP
    --------------------------------------------------------- */
 initMobileZoomGuard();
+applyLanguageSetting();
 syncLibraryCheckboxesUI();
 updateLibraryBadge();
 syncSettingsControlsUI();
@@ -8047,6 +8569,7 @@ renderRecipeGrid();
 setupEventListeners();
 setupAccountAndTourEvents();
 setupCommunityAndAdminEvents();
+setupV24Events();
 updateAccountUI();
 updateAdminVisibilityUI();
 restoreCookState();
@@ -8056,4 +8579,3 @@ if (window.FireRecipeCloud) loadPublicGlobalConfigAndStarters();
 initCozyRadio();
 playOneSecondIntro();
 syncWakeLock();
-loadGlobalIngredientsCatalog();
