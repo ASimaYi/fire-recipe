@@ -43,6 +43,10 @@ const ICONS = {
   clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>`,
   timer: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="14" y2="2"></line><line x1="12" y1="14" x2="15" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg>`,
   bolt: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
+  globe: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>`,
+  bookmark: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>`,
+  flag: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>`,
+  pin: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>`,
   flame: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>`,
   edit: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
   trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`,
@@ -340,6 +344,7 @@ const STARTER_RECIPES = [
 const CATEGORIES = [
   { id: "All", label: "All Dishes", icon: "" },
   { id: "Favorites", label: "Favorites", icon: ICONS.heartOutline },
+  { id: "Community", label: "Community", icon: ICONS.globe },
   { id: "Breakfast", label: "Breakfast", icon: "" },
   { id: "Lunch", label: "Lunch", icon: "" },
   { id: "Dinner", label: "Dinner", icon: "" },
@@ -839,6 +844,10 @@ function getTopOpenModalEl() {
   if (walkEl && !walkEl.classList.contains("hidden")) return walkEl;
   const cookEl = document.getElementById("cook-mode-overlay");
   if (cookEl && !cookEl.classList.contains("hidden")) return cookEl;
+  const reportEl = document.getElementById("report-modal");
+  if (reportEl && !reportEl.classList.contains("hidden")) return reportEl;
+  const adminEl = document.getElementById("admin-modal");
+  if (adminEl && !adminEl.classList.contains("hidden")) return adminEl;
   const mergeEl = document.getElementById("sync-merge-modal");
   if (mergeEl && !mergeEl.classList.contains("hidden")) return mergeEl;
   const authEl = document.getElementById("auth-modal");
@@ -1094,8 +1103,20 @@ function getEffectiveServings(recipe) {
   return state.customServings[recipe.id] ?? recipe.servings ?? 2;
 }
 
+function findRecipeById(recipeId) {
+  if (typeof communityState !== "undefined" && communityState.openPost && communityState.openPost.id === recipeId) {
+    return communityState.openPost;
+  }
+  const local = state.recipes.find((r) => r.id === recipeId);
+  if (local) return local;
+  if (typeof communityState !== "undefined") {
+    return communityState.posts.find((p) => p.id === recipeId) || null;
+  }
+  return null;
+}
+
 function adjustRecipeServings(recipeId, deltaOrReset) {
-  const recipe = state.recipes.find((r) => r.id === recipeId);
+  const recipe = findRecipeById(recipeId);
   if (!recipe) return;
 
   if (deltaOrReset === "reset") {
@@ -2654,8 +2675,19 @@ function renderRecipeGrid() {
   const gridEl = document.getElementById("recipe-grid");
   const emptyEl = document.getElementById("empty-state");
   const countEl = document.getElementById("recipe-count");
+  const commBar = document.getElementById("community-toolbar");
+  const loadMoreWrap = document.getElementById("community-load-more-wrap");
 
   updateViewModeUI();
+
+  if (state.activeCategory === "Community") {
+    commBar?.classList.remove("hidden");
+    renderCommunityGrid(gridEl, emptyEl, countEl, loadMoreWrap);
+    return;
+  }
+
+  commBar?.classList.add("hidden");
+  loadMoreWrap?.classList.add("hidden");
 
   const filtered = getFilteredRecipes();
   countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "dish" : "dishes"}`;
@@ -2780,11 +2812,14 @@ function renderRecipeGrid() {
 /* ---------------------------------------------------------
    9. MODALS (Recipe Detail, Editor & Settings/Export)
    --------------------------------------------------------- */
-function openRecipeModal(recipeId) {
-  const recipe = state.recipes.find((r) => r.id === recipeId);
+function openRecipeModal(recipeId, { communityPost = null } = {}) {
+  const recipe = communityPost || state.recipes.find((r) => r.id === recipeId);
   if (!recipe) return;
+  if (typeof communityState !== "undefined") {
+    communityState.openPost = communityPost || null;
+  }
   captureOverlayFocus("recipe");
-  state.openRecipeId = recipeId;
+  state.openRecipeId = recipe.id;
   renderRecipeModal();
   const modal = document.getElementById("recipe-modal");
   modal.classList.remove("hidden");
@@ -2796,6 +2831,7 @@ function openRecipeModal(recipeId) {
 function closeRecipeModal({ skipHistory = false, restoreFocus = true, fromPopstate = false } = {}) {
   if (!state.openRecipeId && document.getElementById("recipe-modal").classList.contains("hidden")) return;
   state.openRecipeId = null;
+  if (typeof communityState !== "undefined") communityState.openPost = null;
   document.getElementById("recipe-modal").classList.add("hidden");
   if (!getTopOpenModalEl()) document.body.style.overflow = "";
   if (!skipHistory) popOverlayHistory("recipe", fromPopstate);
@@ -2823,8 +2859,21 @@ function closeSettingsModal({ fromPopstate = false } = {}) {
 }
 
 function renderRecipeModal() {
-  const recipe = state.recipes.find((r) => r.id === state.openRecipeId);
+  const commPost = typeof communityState !== "undefined" ? communityState.openPost : null;
+  const isCommunityView = Boolean(commPost && commPost.id === state.openRecipeId);
+  const recipe = isCommunityView
+    ? commPost
+    : state.recipes.find((r) => r.id === state.openRecipeId);
   if (!recipe) return;
+
+  const isAuthor = isCommunityView && authState.user && recipe.authorUid === authState.user.uid;
+  const isAdminUser = Boolean(authState.isAdmin);
+  const isLiked = isCommunityView && communityState.likedIds.has(recipe.id);
+  const alreadyShared =
+    !isCommunityView &&
+    authState.user &&
+    typeof communityState !== "undefined" &&
+    communityState.posts.some((p) => p.postId === `${authState.user.uid}_${recipe.id}`);
 
   const modalBody = document.getElementById("modal-body");
   const totalMins = (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0);
@@ -2887,20 +2936,62 @@ function renderRecipeModal() {
 
     <div class="modal-content">
       <div class="modal-action-bar">
-        <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-          ${ICONS.share} <span>Share PNG</span>
-        </button>
-        <button type="button" id="edit-open-recipe-btn" class="glass-btn glass-btn-sm">
-          ${ICONS.edit} <span>Edit Recipe</span>
-        </button>
-        <button type="button" id="delete-open-recipe-btn" class="glass-btn glass-btn-sm glass-btn-danger" data-confirm="false">
-          ${ICONS.trash} <span>Delete</span>
-        </button>
+        ${
+          isCommunityView
+            ? `
+          <button type="button" id="comm-save-open-btn" class="glass-btn glass-btn-accent glass-btn-sm">
+            ${ICONS.bookmark} <span>Save to My Cookbook</span>
+          </button>
+          <button type="button" id="comm-like-open-btn" class="glass-btn glass-btn-sm ${isLiked ? "is-liked" : ""}">
+            ${isLiked ? ICONS.heartFilled : ICONS.heartOutline} <span>${recipe.likesCount || 0}</span>
+          </button>
+          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
+            ${ICONS.share} <span>Share PNG</span>
+          </button>
+          ${
+            isAdminUser
+              ? `<button type="button" id="comm-pin-open-btn" class="glass-btn glass-btn-sm">
+                  ${ICONS.pin} <span>${recipe.isFeatured ? "Unpin Featured" : "Pin Featured"}</span>
+                </button>`
+              : ""
+          }
+          ${
+            isAuthor || isAdminUser
+              ? `<button type="button" id="comm-edit-open-btn" class="glass-btn glass-btn-sm">
+                  ${ICONS.edit} <span>Edit Post</span>
+                </button>
+                <button type="button" id="comm-delete-open-btn" class="glass-btn glass-btn-sm glass-btn-danger" data-confirm="false">
+                  ${ICONS.trash} <span>Remove</span>
+                </button>`
+              : `<button type="button" id="comm-report-open-btn" class="glass-btn glass-btn-sm">
+                  ${ICONS.flag} <span>Report</span>
+                </button>`
+          }
+        `
+            : `
+          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
+            ${ICONS.share} <span>Share PNG</span>
+          </button>
+          <button type="button" id="publish-community-btn" class="glass-btn glass-btn-sm">
+            ${ICONS.globe} <span>${alreadyShared ? "Update on Community" : "Share to Community"}</span>
+          </button>
+          <button type="button" id="edit-open-recipe-btn" class="glass-btn glass-btn-sm">
+            ${ICONS.edit} <span>Edit Recipe</span>
+          </button>
+          <button type="button" id="delete-open-recipe-btn" class="glass-btn glass-btn-sm glass-btn-danger" data-confirm="false">
+            ${ICONS.trash} <span>Delete</span>
+          </button>
+        `
+        }
       </div>
 
       <div class="modal-header-top">
         ${tagsHtml}
-        <span class="metric-chip">Metric (g / kg / ml)</span>
+        ${
+          isCommunityView
+            ? `<span class="community-author-badge">${ICONS.globe} by ${escapeHtml(recipe.authorName || "FireRecipe Chef")}</span>`
+            : `<span class="metric-chip">Metric (g / kg / ml)</span>`
+        }
       </div>
 
       <h2 id="modal-recipe-title" class="modal-title">${escapeHtml(recipe.title)}</h2>
@@ -3306,6 +3397,15 @@ function handleRecipeFormSubmit(e) {
     ingredients,
     steps
   };
+
+  if (editorContext.mode === "community" && editorContext.targetId) {
+    handleCommunityEditorSave(editorContext.targetId, recipePayload);
+    return;
+  }
+  if (editorContext.mode === "starter") {
+    handleStarterEditorSave(editorContext.targetId || recipePayload.id, recipePayload);
+    return;
+  }
 
   if (existing) {
     const idx = state.recipes.findIndex((r) => r.id === existing.id);
@@ -4734,6 +4834,9 @@ function setupEventListeners() {
     if (!btn) return;
     state.activeCategory = btn.dataset.category;
     renderCategories();
+    if (state.activeCategory === "Community" && !communityState.loadedOnce && !communityState.loading) {
+      loadCommunityFeed({ reset: true });
+    }
     renderRecipeGrid();
   });
 
@@ -4835,6 +4938,21 @@ function setupEventListeners() {
       return;
     }
 
+    const commLikeBtn = e.target.closest("[data-comm-like-id]");
+    if (commLikeBtn) {
+      e.stopPropagation();
+      handleCommunityLikeClick(commLikeBtn.dataset.commLikeId);
+      return;
+    }
+
+    const commSaveBtn = e.target.closest("[data-comm-save-id]");
+    if (commSaveBtn) {
+      e.stopPropagation();
+      const post = communityState.posts.find((p) => p.id === commSaveBtn.dataset.commSaveId);
+      if (post) saveCommunityPostToLocal(post);
+      return;
+    }
+
     const favBtn = e.target.closest("[data-fav-id]");
     if (favBtn) {
       e.stopPropagation();
@@ -4850,7 +4968,14 @@ function setupEventListeners() {
     }
 
     const card = e.target.closest("[data-recipe-id]");
-    if (card) openRecipeModal(card.dataset.recipeId);
+    if (card) {
+      if (state.activeCategory === "Community") {
+        const post = communityState.posts.find((p) => p.id === card.dataset.recipeId);
+        if (post) openRecipeModal(post.id, { communityPost: post });
+      } else {
+        openRecipeModal(card.dataset.recipeId);
+      }
+    }
   });
 
   recipeGridEl.addEventListener("keydown", (e) => {
@@ -4859,7 +4984,12 @@ function setupEventListeners() {
     const card = e.target.closest("[data-recipe-id]");
     if (!card) return;
     e.preventDefault();
-    openRecipeModal(card.dataset.recipeId);
+    if (state.activeCategory === "Community") {
+      const post = communityState.posts.find((p) => p.id === card.dataset.recipeId);
+      if (post) openRecipeModal(post.id, { communityPost: post });
+    } else {
+      openRecipeModal(card.dataset.recipeId);
+    }
   });
 
   // Recipe Detail Modal Interactions
@@ -4878,14 +5008,67 @@ function setupEventListeners() {
     }
 
     if (e.target.closest("#share-open-recipe-btn") && state.openRecipeId) {
-      const rec = state.recipes.find((r) => r.id === state.openRecipeId);
+      const rec = findRecipeById(state.openRecipeId);
       if (rec) shareRecipeAsPng(rec);
+      return;
+    }
+
+    if (e.target.closest("#publish-community-btn") && state.openRecipeId) {
+      const rec = state.recipes.find((r) => r.id === state.openRecipeId);
+      if (rec) handlePublishToCommunity(rec);
+      return;
+    }
+
+    if (e.target.closest("#comm-save-open-btn") && communityState.openPost) {
+      saveCommunityPostToLocal(communityState.openPost);
+      return;
+    }
+
+    if (e.target.closest("#comm-like-open-btn") && communityState.openPost) {
+      handleCommunityLikeClick(communityState.openPost.id);
+      return;
+    }
+
+    if (e.target.closest("#comm-pin-open-btn") && communityState.openPost) {
+      handleAdminToggleFeatured(communityState.openPost);
+      return;
+    }
+
+    if (e.target.closest("#comm-edit-open-btn") && communityState.openPost) {
+      const post = communityState.openPost;
+      editorContext = { mode: "community", targetId: post.id };
+      openEditorModal(post);
+      return;
+    }
+
+    const commDelBtn = e.target.closest("#comm-delete-open-btn");
+    if (commDelBtn && communityState.openPost) {
+      if (commDelBtn.dataset.confirm === "true") {
+        clearTimeout(state.deleteConfirmTimer);
+        handleDeleteCommunityPost(communityState.openPost.id);
+      } else {
+        commDelBtn.dataset.confirm = "true";
+        commDelBtn.innerHTML = `${ICONS.trash} <span>Tap again to Remove</span>`;
+        clearTimeout(state.deleteConfirmTimer);
+        state.deleteConfirmTimer = setTimeout(() => {
+          commDelBtn.dataset.confirm = "false";
+          commDelBtn.innerHTML = `${ICONS.trash} <span>Remove</span>`;
+        }, 4000);
+      }
+      return;
+    }
+
+    if (e.target.closest("#comm-report-open-btn") && communityState.openPost) {
+      openReportModal(communityState.openPost);
       return;
     }
 
     if (e.target.closest("#edit-open-recipe-btn") && state.openRecipeId) {
       const rec = state.recipes.find((r) => r.id === state.openRecipeId);
-      if (rec) openEditorModal(rec);
+      if (rec) {
+        editorContext = { mode: "personal", targetId: null };
+        openEditorModal(rec);
+      }
       return;
     }
 
@@ -4907,14 +5090,17 @@ function setupEventListeners() {
     }
 
     if (e.target.closest("#start-cook-mode-btn") && state.openRecipeId) {
-      const rec = state.recipes.find((r) => r.id === state.openRecipeId);
+      const rec = findRecipeById(state.openRecipeId);
       if (rec) openCookMode(rec);
     }
   });
 
   // Desktop Menu Bar Buttons
   document.getElementById("settings-btn").addEventListener("click", openSettingsModal);
-  document.getElementById("add-recipe-btn").addEventListener("click", () => openEditorModal(null));
+  document.getElementById("add-recipe-btn").addEventListener("click", () => {
+    editorContext = { mode: "personal", targetId: null };
+    openEditorModal(null);
+  });
 
   // Mobile Floating Liquid Glass Dock: Dishes | Favorites | [Cook] | Search | New
   document.querySelector(".mobile-glass-dock").addEventListener("click", (e) => {
@@ -5468,6 +5654,10 @@ function setupEventListeners() {
       closeWalkthrough({ markDone: true, fromPopstate: true });
     } else if (!document.getElementById("cook-mode-overlay").classList.contains("hidden") && nextOverlay !== "cook") {
       closeCookMode({ fromPopstate: true });
+    } else if (!document.getElementById("report-modal")?.classList.contains("hidden") && nextOverlay !== "report") {
+      closeReportModal({ fromPopstate: true });
+    } else if (!document.getElementById("admin-modal")?.classList.contains("hidden") && nextOverlay !== "admin") {
+      closeAdminModal({ fromPopstate: true });
     } else if (!document.getElementById("sync-merge-modal")?.classList.contains("hidden") && nextOverlay !== "merge") {
       closeSyncMergeModal({ fromPopstate: true });
     } else if (!document.getElementById("auth-modal")?.classList.contains("hidden") && nextOverlay !== "auth") {
@@ -5589,6 +5779,16 @@ function setupEventListeners() {
         closeMobileSearchPopover({ restoreFocus: true });
         return;
       }
+      const reportModalEl = document.getElementById("report-modal");
+      if (reportModalEl && !reportModalEl.classList.contains("hidden")) {
+        closeReportModal();
+        return;
+      }
+      const adminModalEl = document.getElementById("admin-modal");
+      if (adminModalEl && !adminModalEl.classList.contains("hidden")) {
+        closeAdminModal();
+        return;
+      }
       const mergeModalEl = document.getElementById("sync-merge-modal");
       if (mergeModalEl && !mergeModalEl.classList.contains("hidden")) {
         closeSyncMergeModal();
@@ -5664,8 +5864,8 @@ function initMobileZoomGuard() {
    --------------------------------------------------------- */
 const WALKTHROUGH_STEPS = [
   {
-    title: "Search & World Libraries",
-    body: "Search your saved cookbook or tap New to discover recipes from 5 global, zero-key food and drink libraries.",
+    title: "Search, Community & Libraries",
+    body: "Search your cookbook, browse the Community tab for user-shared recipes, or discover dishes from 5 global zero-key libraries.",
     desktopSelector: "#menubar-search-wrap",
     mobileSelector: '[data-dock="search"]',
     radius: 18
@@ -6471,6 +6671,774 @@ async function initFirebaseCloudSync() {
 }
 
 /* ---------------------------------------------------------
+   12.8 MILESTONE 6: COMMUNITY COOKBOOK & ADMIN STUDIO
+   --------------------------------------------------------- */
+const APP_CONFIG_CACHE_KEY = "fireRecipe_appConfig_v1";
+const STARTERS_CACHE_KEY = "fireRecipe_remoteStarters_v1";
+
+const DEFAULT_APP_CONFIG = {
+  announcement: "",
+  announcementEnabled: false,
+  communityPostingEnabled: true,
+  disabledLibraries: []
+};
+
+let editorContext = { mode: "personal", targetId: null }; // "personal" | "community" | "starter"
+let remoteAppConfig = { ...DEFAULT_APP_CONFIG };
+let remoteStarterRecipes = [];
+
+const communityState = {
+  posts: [],
+  sortBy: "newest",
+  loading: false,
+  loadingMore: false,
+  loadedOnce: false,
+  nextCursor: null,
+  hasMore: false,
+  likedIds: new Set(),
+  error: "",
+  openPost: null,
+  pendingReportPost: null
+};
+
+const adminState = {
+  activeTab: "reports",
+  reports: [],
+  starters: []
+};
+
+authState.isAdmin = false;
+
+function loadCachedAppConfig() {
+  try {
+    const raw = localStorage.getItem(APP_CONFIG_CACHE_KEY);
+    if (raw) return { ...DEFAULT_APP_CONFIG, ...JSON.parse(raw) };
+  } catch (_) {}
+  return { ...DEFAULT_APP_CONFIG };
+}
+
+function applyGlobalAppConfig(cfg) {
+  remoteAppConfig = { ...DEFAULT_APP_CONFIG, ...(cfg || {}) };
+  try {
+    localStorage.setItem(APP_CONFIG_CACHE_KEY, JSON.stringify(remoteAppConfig));
+  } catch (_) {}
+
+  const bar = document.getElementById("global-announcement-bar");
+  const textEl = document.getElementById("global-announcement-text");
+  const showBanner = Boolean(remoteAppConfig.announcementEnabled && String(remoteAppConfig.announcement || "").trim());
+  if (bar && textEl) {
+    textEl.textContent = String(remoteAppConfig.announcement || "").trim();
+    bar.classList.toggle("hidden", !showBanner);
+  }
+
+  // Respect globally disabled recipe libraries if set by Admin
+  if (Array.isArray(remoteAppConfig.disabledLibraries) && remoteAppConfig.disabledLibraries.length) {
+    let changed = false;
+    remoteAppConfig.disabledLibraries.forEach((id) => {
+      if (state.activeLibraries.has(id)) {
+        state.activeLibraries.delete(id);
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveActiveLibraries();
+      syncLibraryCheckboxesUI();
+      updateLibraryBadge();
+    }
+  }
+}
+
+function updateAdminVisibilityUI() {
+  const card = document.getElementById("admin-studio-settings-card");
+  if (card) card.classList.toggle("hidden", !authState.isAdmin);
+}
+
+async function refreshAdminStatus() {
+  if (!authState.user || !window.FireRecipeCloud?.checkIsAdmin) {
+    authState.isAdmin = false;
+    updateAdminVisibilityUI();
+    return;
+  }
+  try {
+    authState.isAdmin = await window.FireRecipeCloud.checkIsAdmin(authState.user.uid);
+  } catch (_) {
+    authState.isAdmin = false;
+  }
+  updateAdminVisibilityUI();
+}
+
+function formatCommunityError(err) {
+  const code = err?.code || "";
+  const msg = String(err?.message || "");
+  if (code === "permission-denied" || msg.toLowerCase().includes("insufficient permissions")) {
+    return "Community rules aren't published yet. Paste firestore.rules into Firebase Console → Firestore → Rules → Publish.";
+  }
+  if (!window.FireRecipeCloud?.isConfigured()) {
+    return "Firebase isn't connected yet. Add your project keys in firebase-config.js to load community dishes.";
+  }
+  return msg || "Couldn't load community dishes right now. Try refreshing.";
+}
+
+function getFilteredCommunityPosts() {
+  const query = state.searchQuery.trim().toLowerCase();
+  const list = [...communityState.posts];
+  // Featured posts float cleanly to the top within the loaded page
+  list.sort((a, b) => {
+    if (Boolean(a.isFeatured) !== Boolean(b.isFeatured)) {
+      return a.isFeatured ? -1 : 1;
+    }
+    if (communityState.sortBy === "popular") {
+      return (b.likesCount || 0) - (a.likesCount || 0);
+    }
+    return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+  });
+
+  if (!query) return list;
+  return list.filter((p) => {
+    const hay = `${p.title || ""} ${p.description || ""} ${p.authorName || ""} ${p.category || ""} ${(p.tags || []).join(" ")} ${(p.ingredients || []).map((i) => i.name).join(" ")}`.toLowerCase();
+    return hay.includes(query);
+  });
+}
+
+function renderCommunityGrid(gridEl, emptyEl, countEl, loadMoreWrap) {
+  emptyEl.classList.add("hidden");
+
+  if (communityState.loading && communityState.posts.length === 0) {
+    countEl.textContent = "Loading...";
+    loadMoreWrap?.classList.add("hidden");
+    gridEl.innerHTML = `<div class="community-error-box liquid-glass"><h3>Loading Community Cookbook...</h3><p>Fetching dishes shared by FireRecipe cooks.</p></div>`;
+    return;
+  }
+
+  if (communityState.error && communityState.posts.length === 0) {
+    countEl.textContent = "Community";
+    loadMoreWrap?.classList.add("hidden");
+    gridEl.innerHTML = `
+      <div class="community-error-box liquid-glass">
+        <h3>Community Cookbook</h3>
+        <p>${escapeHtml(communityState.error)}</p>
+        <button type="button" class="glass-btn" id="comm-retry-btn">Try Again</button>
+      </div>
+    `;
+    document.getElementById("comm-retry-btn")?.addEventListener("click", () => loadCommunityFeed({ reset: true }));
+    return;
+  }
+
+  const filtered = getFilteredCommunityPosts();
+  countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "post" : "posts"}`;
+
+  if (loadMoreWrap) {
+    loadMoreWrap.classList.toggle("hidden", !communityState.hasMore);
+    const btn = document.getElementById("community-load-more-btn");
+    if (btn) {
+      btn.disabled = communityState.loadingMore;
+      btn.textContent = communityState.loadingMore ? "Loading..." : "Load More Dishes";
+    }
+  }
+
+  const noteEl = document.getElementById("community-status-note");
+  if (noteEl) {
+    noteEl.textContent =
+      remoteAppConfig.communityPostingEnabled === false
+        ? "Posting paused"
+        : `${communityState.posts.length} loaded`;
+  }
+
+  if (filtered.length === 0) {
+    gridEl.innerHTML = `
+      <div class="community-error-box liquid-glass">
+        <h3>No community dishes yet</h3>
+        <p>Open any of your recipes and tap <strong>Share to Community</strong> to be the first chef featured here!</p>
+      </div>
+    `;
+    return;
+  }
+
+  gridEl.innerHTML = filtered
+    .map((post) => {
+      const totalMins = (post.prepMinutes || 0) + (post.cookMinutes || 0);
+      const photoSrc = post.photo || DEFAULT_COVER;
+      const isLiked = communityState.likedIds.has(post.id);
+      const currentServings = getEffectiveServings(post);
+      const isScaled = currentServings !== post.servings;
+      const nutritionHtml = state.settings.showCardNutrition
+        ? renderNutritionTableHtml(post.nutrition)
+        : "";
+
+      return `
+        <article
+          class="recipe-card liquid-glass"
+          data-recipe-id="${escapeHtml(post.id)}"
+          tabindex="0"
+          role="button"
+          aria-label="Open community dish ${escapeHtml(post.title)}"
+        >
+          <div class="card-cover">
+            <span class="card-category-tag">${escapeHtml(post.category || "Dish")}</span>
+            ${post.isFeatured ? `<span class="community-featured-pill">${ICONS.pin} Featured</span>` : ""}
+            <button
+              type="button"
+              class="fav-btn community-like-btn ${isLiked ? "is-liked" : ""}"
+              data-comm-like-id="${escapeHtml(post.id)}"
+              aria-label="${isLiked ? "Unlike dish" : "Like dish"}"
+              title="Like dish"
+            >
+              ${isLiked ? ICONS.heartFilled : ICONS.heartOutline}
+              <span>${post.likesCount || 0}</span>
+            </button>
+            <img
+              src="${escapeHtml(photoSrc)}"
+              alt="${escapeHtml(post.title)}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='assets/default-dish.svg';"
+            />
+          </div>
+
+          <div class="card-body">
+            <span class="community-author-badge">by ${escapeHtml(post.authorName || "FireRecipe Chef")}</span>
+            <h2 class="card-title">${escapeHtml(post.title)}</h2>
+            <p class="card-desc">${escapeHtml(post.description || "")}</p>
+
+            ${nutritionHtml}
+
+            <div class="card-meta community-card-footer">
+              <div class="meta-left">
+                <span class="meta-chip-inline">${ICONS.clock} ${totalMins}m</span>
+                <div class="card-servings-stepper ${isScaled ? "is-scaled" : ""}">
+                  <button type="button" class="card-step-btn" data-card-scale="-1" data-target-id="${escapeHtml(post.id)}" aria-label="Decrease servings">−</button>
+                  <span class="card-servings-text">${currentServings} ${currentServings === 1 ? "serving" : "servings"}</span>
+                  <button type="button" class="card-step-btn" data-card-scale="1" data-target-id="${escapeHtml(post.id)}" aria-label="Increase servings">＋</button>
+                </div>
+              </div>
+              <button
+                type="button"
+                class="glass-btn glass-btn-sm community-save-btn"
+                data-comm-save-id="${escapeHtml(post.id)}"
+                title="Save copy to your cookbook"
+              >
+                ${ICONS.bookmark} <span>Save</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+async function loadCommunityFeed({ reset = false } = {}) {
+  if (!window.FireRecipeCloud?.fetchCommunityPosts) return;
+  if (reset) {
+    communityState.loading = true;
+    communityState.error = "";
+    communityState.nextCursor = null;
+    communityState.hasMore = false;
+  } else {
+    if (!communityState.hasMore || communityState.loadingMore) return;
+    communityState.loadingMore = true;
+  }
+  if (state.activeCategory === "Community") renderRecipeGrid();
+
+  try {
+    const res = await window.FireRecipeCloud.fetchCommunityPosts({
+      sortBy: communityState.sortBy,
+      pageSize: 20,
+      cursor: reset ? null : communityState.nextCursor
+    });
+    if (reset) {
+      communityState.posts = res.posts || [];
+    } else {
+      const seen = new Set(communityState.posts.map((p) => p.id));
+      (res.posts || []).forEach((p) => {
+        if (!seen.has(p.id)) communityState.posts.push(p);
+      });
+    }
+    communityState.nextCursor = res.nextCursor || null;
+    communityState.hasMore = Boolean(res.hasMore);
+    communityState.loadedOnce = true;
+    communityState.error = res.unconfigured
+      ? "Connect Firebase in firebase-config.js to browse the Community Cookbook."
+      : "";
+
+    if (authState.user && res.posts?.length) {
+      const newLiked = await window.FireRecipeCloud.fetchUserLikedPostIds(
+        authState.user.uid,
+        res.posts.map((p) => p.id)
+      );
+      if (reset) communityState.likedIds = newLiked;
+      else newLiked.forEach((id) => communityState.likedIds.add(id));
+    } else if (reset) {
+      communityState.likedIds = new Set();
+    }
+  } catch (err) {
+    communityState.error = formatCommunityError(err);
+    communityState.loadedOnce = true;
+  } finally {
+    communityState.loading = false;
+    communityState.loadingMore = false;
+    if (state.activeCategory === "Community") renderRecipeGrid();
+  }
+}
+
+async function handlePublishToCommunity(recipe) {
+  if (!authState.user) {
+    closeRecipeModal({ restoreFocus: false });
+    setTimeout(openAuthModal, 180);
+    showToast("Sign in to share dishes with the community.");
+    return;
+  }
+  if (remoteAppConfig.communityPostingEnabled === false && !authState.isAdmin) {
+    showToast("Community posting is temporarily paused by admin.");
+    return;
+  }
+  try {
+    const res = await window.FireRecipeCloud.publishCommunityPost(authState.user, recipe);
+    showToast(
+      res.updated
+        ? "Updated your post on Community!"
+        : res.skippedPhoto
+        ? "Shared to Community (large photo skipped)."
+        : "Shared to the Community Cookbook!"
+    );
+    await loadCommunityFeed({ reset: true });
+    if (state.openRecipeId === recipe.id) renderRecipeModal();
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+function saveCommunityPostToLocal(post) {
+  const clone = {
+    id: `rec-comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title: post.title,
+    description: post.description || "",
+    category: post.category || "Dinner",
+    tags: Array.isArray(post.tags) ? [...post.tags] : [post.category || "Dinner"],
+    prepMinutes: Number(post.prepMinutes) || 0,
+    cookMinutes: Number(post.cookMinutes) || 0,
+    servings: Number(post.servings) || 2,
+    favorite: false,
+    photo: post.photo || "",
+    nutrition: post.nutrition ? { ...post.nutrition } : null,
+    ingredients: JSON.parse(JSON.stringify(post.ingredients || [])),
+    steps: JSON.parse(JSON.stringify(post.steps || []))
+  };
+  state.recipes.unshift(clone);
+  if (saveRecipes()) {
+    syncRecipeUpsertToCloud(clone);
+    updateBackupStats();
+    showToast(`Saved "${clone.title}" to your cookbook!`);
+  }
+}
+
+async function handleCommunityLikeClick(postId) {
+  if (!authState.user) {
+    showToast("Sign in to like community dishes.");
+    return;
+  }
+  try {
+    const res = await window.FireRecipeCloud.toggleCommunityLike(authState.user.uid, postId);
+    if (res.liked) communityState.likedIds.add(postId);
+    else communityState.likedIds.delete(postId);
+    const post = communityState.posts.find((p) => p.id === postId);
+    if (post) post.likesCount = res.likesCount;
+    if (communityState.openPost && communityState.openPost.id === postId) {
+      communityState.openPost.likesCount = res.likesCount;
+      renderRecipeModal();
+    }
+    if (state.activeCategory === "Community") renderRecipeGrid();
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+async function handleAdminToggleFeatured(post) {
+  if (!authState.isAdmin || !post) return;
+  try {
+    const nextFeatured = !post.isFeatured;
+    await window.FireRecipeCloud.updateCommunityPostAsAdmin(post.id, { isFeatured: nextFeatured });
+    post.isFeatured = nextFeatured;
+    const listItem = communityState.posts.find((p) => p.id === post.id);
+    if (listItem) listItem.isFeatured = nextFeatured;
+    showToast(nextFeatured ? "Pinned as Featured!" : "Unpinned from Featured.");
+    renderRecipeModal();
+    if (state.activeCategory === "Community") renderRecipeGrid();
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+async function handleDeleteCommunityPost(postId) {
+  try {
+    await window.FireRecipeCloud.deleteCommunityPost(postId);
+    communityState.posts = communityState.posts.filter((p) => p.id !== postId);
+    communityState.likedIds.delete(postId);
+    closeRecipeModal();
+    if (state.activeCategory === "Community") renderRecipeGrid();
+    showToast("Removed from Community Cookbook.");
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+async function handleCommunityEditorSave(postId, recipePayload) {
+  try {
+    await window.FireRecipeCloud.updateCommunityPostAsAdmin(postId, {
+      title: recipePayload.title,
+      description: recipePayload.description,
+      category: recipePayload.category,
+      tags: recipePayload.tags,
+      prepMinutes: recipePayload.prepMinutes,
+      cookMinutes: recipePayload.cookMinutes,
+      servings: recipePayload.servings,
+      ingredients: recipePayload.ingredients,
+      steps: recipePayload.steps,
+      nutrition: recipePayload.nutrition,
+      photo: recipePayload.photo
+    });
+    editorContext = { mode: "personal", targetId: null };
+    closeEditorModal();
+    await loadCommunityFeed({ reset: true });
+    showToast(`Updated community post "${recipePayload.title}".`);
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+async function handleStarterEditorSave(starterId, recipePayload) {
+  try {
+    const starter = { ...recipePayload, id: starterId, favorite: false, order: adminState.starters.length + 1 };
+    await window.FireRecipeCloud.upsertStarterRecipe(starter);
+    editorContext = { mode: "personal", targetId: null };
+    closeEditorModal();
+    await loadAdminStarters();
+    showToast(`Saved default dish "${starter.title}".`);
+  } catch (err) {
+    showToast(formatCommunityError(err));
+  }
+}
+
+/* Report Modal */
+function openReportModal(post) {
+  if (!authState.user) {
+    closeRecipeModal({ restoreFocus: false });
+    setTimeout(openAuthModal, 180);
+    showToast("Sign in to report a community dish.");
+    return;
+  }
+  communityState.pendingReportPost = post;
+  const label = document.getElementById("report-post-label");
+  if (label) label.textContent = `Report "${post.title}" for review by the FireRecipe admin.`;
+  const noteInput = document.getElementById("report-note-input");
+  if (noteInput) noteInput.value = "";
+  const modal = document.getElementById("report-modal");
+  modal?.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("report");
+  focusInitialOverlayElement(modal, "#close-report-btn");
+}
+
+function closeReportModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("report-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  communityState.pendingReportPost = null;
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("report", fromPopstate);
+}
+
+/* Admin Studio Modal */
+function openAdminModal() {
+  if (!authState.isAdmin) {
+    showToast("Admin access required.");
+    return;
+  }
+  closeSettingsModal({ restoreFocus: false });
+  setTimeout(() => {
+    const modal = document.getElementById("admin-modal");
+    if (!modal) return;
+    modal.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+    pushOverlayHistory("admin");
+    switchAdminTab(adminState.activeTab || "reports");
+    focusInitialOverlayElement(modal, "#close-admin-btn");
+  }, 180);
+}
+
+function closeAdminModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("admin-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("admin", fromPopstate);
+}
+
+function switchAdminTab(tab) {
+  adminState.activeTab = tab;
+  document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+    const active = btn.dataset.adminTab === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  document.getElementById("admin-panel-reports")?.classList.toggle("hidden", tab !== "reports");
+  document.getElementById("admin-panel-starters")?.classList.toggle("hidden", tab !== "starters");
+  document.getElementById("admin-panel-config")?.classList.toggle("hidden", tab !== "config");
+
+  if (tab === "reports") loadAdminReports();
+  if (tab === "starters") loadAdminStarters();
+  if (tab === "config") syncAdminConfigFormUI();
+}
+
+async function loadAdminReports() {
+  const listEl = document.getElementById("admin-reports-list");
+  const countEl = document.getElementById("admin-reports-count");
+  if (!listEl) return;
+  listEl.innerHTML = `<div class="admin-empty-note">Loading reports...</div>`;
+  try {
+    adminState.reports = await window.FireRecipeCloud.fetchCommunityReports();
+    if (countEl) countEl.textContent = `${adminState.reports.length} open ${adminState.reports.length === 1 ? "report" : "reports"}`;
+    if (!adminState.reports.length) {
+      listEl.innerHTML = `<div class="admin-empty-note">Clean queue — zero reports waiting!</div>`;
+      return;
+    }
+    listEl.innerHTML = adminState.reports
+      .map(
+        (r) => `
+        <div class="admin-list-row">
+          <div class="admin-list-row-top">
+            <div>
+              <strong>${escapeHtml(r.postTitle || r.postId)}</strong>
+              <small>${escapeHtml(r.reason || "Reported")}${r.note ? ` — ${escapeHtml(r.note)}` : ""}</small>
+            </div>
+          </div>
+          <div class="admin-list-actions">
+            <button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-del-post="${escapeHtml(r.postId)}" data-admin-report-id="${escapeHtml(r.id)}">Delete Post</button>
+            <button type="button" class="glass-btn glass-btn-sm" data-admin-dismiss-report="${escapeHtml(r.id)}">Dismiss Report</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  } catch (err) {
+    listEl.innerHTML = `<div class="admin-empty-note">${escapeHtml(formatCommunityError(err))}</div>`;
+  }
+}
+
+async function loadAdminStarters() {
+  const listEl = document.getElementById("admin-starters-list");
+  if (!listEl) return;
+  listEl.innerHTML = `<div class="admin-empty-note">Loading default dishes...</div>`;
+  try {
+    adminState.starters = await window.FireRecipeCloud.fetchStarterRecipes();
+    remoteStarterRecipes = adminState.starters;
+    if (!adminState.starters.length) {
+      listEl.innerHTML = `<div class="admin-empty-note">No cloud default dishes yet. Click <strong>Seed Built-ins</strong> to publish FireRecipe's 3 starter recipes.</div>`;
+      return;
+    }
+    listEl.innerHTML = adminState.starters
+      .map(
+        (s) => `
+        <div class="admin-list-row">
+          <div class="admin-list-row-top">
+            <div>
+              <strong>${escapeHtml(s.title)}</strong>
+              <small>${escapeHtml(s.category || "Dish")} • ${(s.prepMinutes || 0) + (s.cookMinutes || 0)}m • ${s.servings || 2} servings</small>
+            </div>
+          </div>
+          <div class="admin-list-actions">
+            <button type="button" class="glass-btn glass-btn-sm" data-admin-edit-starter="${escapeHtml(s.id)}">Edit</button>
+            <button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-del-starter="${escapeHtml(s.id)}">Delete</button>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  } catch (err) {
+    listEl.innerHTML = `<div class="admin-empty-note">${escapeHtml(formatCommunityError(err))}</div>`;
+  }
+}
+
+function syncAdminConfigFormUI() {
+  const annToggle = document.getElementById("admin-cfg-announcement-enabled");
+  const annText = document.getElementById("admin-cfg-announcement-text");
+  const postToggle = document.getElementById("admin-cfg-posting-enabled");
+  if (annToggle) annToggle.checked = Boolean(remoteAppConfig.announcementEnabled);
+  if (annText) annText.value = remoteAppConfig.announcement || "";
+  if (postToggle) postToggle.checked = remoteAppConfig.communityPostingEnabled !== false;
+  const disabled = new Set(Array.isArray(remoteAppConfig.disabledLibraries) ? remoteAppConfig.disabledLibraries : []);
+  document.querySelectorAll("[data-admin-lib]").forEach((cb) => {
+    cb.checked = !disabled.has(cb.dataset.adminLib);
+  });
+}
+
+function setupCommunityAndAdminEvents() {
+  // Community toolbar sort & refresh & load more
+  document.querySelectorAll("[data-comm-sort]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sortBy = btn.dataset.commSort;
+      if (communityState.sortBy === sortBy) return;
+      communityState.sortBy = sortBy;
+      document.querySelectorAll("[data-comm-sort]").forEach((b) => {
+        const active = b.dataset.commSort === sortBy;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      loadCommunityFeed({ reset: true });
+    });
+  });
+  document.getElementById("community-refresh-btn")?.addEventListener("click", () => loadCommunityFeed({ reset: true }));
+  document.getElementById("community-load-more-btn")?.addEventListener("click", () => loadCommunityFeed({ reset: false }));
+
+  // Report Modal
+  document.getElementById("close-report-btn")?.addEventListener("click", () => closeReportModal());
+  document.getElementById("report-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "report-modal") closeReportModal();
+  });
+  document.getElementById("report-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const post = communityState.pendingReportPost;
+    if (!post || !authState.user) return;
+    const reason = document.querySelector('input[name="report-reason"]:checked')?.value || "Other";
+    const note = document.getElementById("report-note-input")?.value.trim() || "";
+    try {
+      await window.FireRecipeCloud.reportCommunityPost(authState.user.uid, post.id, post.title, reason, note);
+      closeReportModal();
+      showToast("Report sent for admin review.");
+    } catch (err) {
+      showToast(formatCommunityError(err));
+    }
+  });
+
+  // Admin Studio
+  document.getElementById("open-admin-studio-btn")?.addEventListener("click", openAdminModal);
+  document.getElementById("close-admin-btn")?.addEventListener("click", () => closeAdminModal());
+  document.getElementById("admin-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "admin-modal") closeAdminModal();
+  });
+  document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
+  });
+  document.getElementById("admin-refresh-reports-btn")?.addEventListener("click", loadAdminReports);
+
+  document.getElementById("admin-reports-list")?.addEventListener("click", async (e) => {
+    const dismissBtn = e.target.closest("[data-admin-dismiss-report]");
+    if (dismissBtn) {
+      try {
+        await window.FireRecipeCloud.deleteCommunityReport(dismissBtn.dataset.adminDismissReport);
+        showToast("Report dismissed.");
+        loadAdminReports();
+      } catch (err) {
+        showToast(formatCommunityError(err));
+      }
+      return;
+    }
+    const delPostBtn = e.target.closest("[data-admin-del-post]");
+    if (delPostBtn) {
+      try {
+        await window.FireRecipeCloud.deleteCommunityPost(delPostBtn.dataset.adminDelPost);
+        await window.FireRecipeCloud.deleteCommunityReport(delPostBtn.dataset.adminReportId);
+        communityState.posts = communityState.posts.filter((p) => p.id !== delPostBtn.dataset.adminDelPost);
+        if (state.activeCategory === "Community") renderRecipeGrid();
+        showToast("Post removed & report closed.");
+        loadAdminReports();
+      } catch (err) {
+        showToast(formatCommunityError(err));
+      }
+    }
+  });
+
+  document.getElementById("admin-seed-starters-btn")?.addEventListener("click", async () => {
+    try {
+      for (let i = 0; i < STARTER_RECIPES.length; i++) {
+        await window.FireRecipeCloud.upsertStarterRecipe({ ...STARTER_RECIPES[i], order: i + 1 });
+      }
+      showToast("Seeded built-in default dishes!");
+      loadAdminStarters();
+    } catch (err) {
+      showToast(formatCommunityError(err));
+    }
+  });
+
+  document.getElementById("admin-new-starter-btn")?.addEventListener("click", () => {
+    editorContext = { mode: "starter", targetId: `starter-${Date.now()}` };
+    closeAdminModal();
+    setTimeout(() => openEditorModal(null), 180);
+  });
+
+  document.getElementById("admin-starters-list")?.addEventListener("click", async (e) => {
+    const editBtn = e.target.closest("[data-admin-edit-starter]");
+    if (editBtn) {
+      const target = adminState.starters.find((s) => s.id === editBtn.dataset.adminEditStarter);
+      if (target) {
+        editorContext = { mode: "starter", targetId: target.id };
+        closeAdminModal();
+        setTimeout(() => openEditorModal(target), 180);
+      }
+      return;
+    }
+    const delBtn = e.target.closest("[data-admin-del-starter]");
+    if (delBtn) {
+      try {
+        await window.FireRecipeCloud.deleteStarterRecipe(delBtn.dataset.adminDelStarter);
+        showToast("Default dish deleted.");
+        loadAdminStarters();
+      } catch (err) {
+        showToast(formatCommunityError(err));
+      }
+    }
+  });
+
+  document.getElementById("admin-panel-config")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const disabledLibraries = [];
+    document.querySelectorAll("[data-admin-lib]").forEach((cb) => {
+      if (!cb.checked) disabledLibraries.push(cb.dataset.adminLib);
+    });
+    const patch = {
+      announcementEnabled: Boolean(document.getElementById("admin-cfg-announcement-enabled")?.checked),
+      announcement: document.getElementById("admin-cfg-announcement-text")?.value.trim() || "",
+      communityPostingEnabled: Boolean(document.getElementById("admin-cfg-posting-enabled")?.checked),
+      disabledLibraries
+    };
+    try {
+      await window.FireRecipeCloud.updateAppConfig(patch);
+      applyGlobalAppConfig(patch);
+      showToast("Saved & synced app config to all users!");
+    } catch (err) {
+      showToast(formatCommunityError(err));
+    }
+  });
+}
+
+async function loadPublicGlobalConfigAndStarters() {
+  applyGlobalAppConfig(loadCachedAppConfig());
+  if (!window.FireRecipeCloud?.isConfigured()) return;
+  try {
+    const cfg = await window.FireRecipeCloud.fetchAppConfig();
+    if (cfg) applyGlobalAppConfig(cfg);
+  } catch (_) {}
+  try {
+    const starters = await window.FireRecipeCloud.fetchStarterRecipes();
+    if (starters.length) {
+      remoteStarterRecipes = starters;
+      try {
+        localStorage.setItem(STARTERS_CACHE_KEY, JSON.stringify(starters));
+      } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+// Re-check admin role whenever auth user changes
+const _origHandleCloudUserChange = handleCloudUserChange;
+handleCloudUserChange = async function (user, opts) {
+  await _origHandleCloudUserChange(user, opts);
+  await refreshAdminStatus();
+  if (state.activeCategory === "Community") {
+    loadCommunityFeed({ reset: true });
+  }
+};
+
+/* ---------------------------------------------------------
    13. INITIALIZE APP
    --------------------------------------------------------- */
 initMobileZoomGuard();
@@ -6481,8 +7449,12 @@ renderCategories();
 renderRecipeGrid();
 setupEventListeners();
 setupAccountAndTourEvents();
+setupCommunityAndAdminEvents();
 updateAccountUI();
+updateAdminVisibilityUI();
 initFirebaseCloudSync();
+window.addEventListener("firerecipe:cloud-ready", loadPublicGlobalConfigAndStarters, { once: true });
+if (window.FireRecipeCloud) loadPublicGlobalConfigAndStarters();
 initCozyRadio();
 playOneSecondIntro();
 syncWakeLock();
