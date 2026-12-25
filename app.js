@@ -14,7 +14,7 @@ const VIEW_MODE_KEY = "fireRecipe_viewMode_v1";
 const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
-const DEFAULT_LIBRARIES = ["themealdb", "recipedb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
+const DEFAULT_LIBRARIES = ["themealdb", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
 const DEFAULT_COVER = "assets/default-dish.svg";
 
 function loadActiveLibraries() {
@@ -680,7 +680,7 @@ const FIRE_CLASSICS = [
     strMeal: "Indian Butter Chicken Masala",
     strArea: "Indian",
     strCategory: "Comfort",
-    strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg/600px-Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
+    strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg/500px-Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
     prepMinutes: 15,
     cookMinutes: 25,
     servings: 4,
@@ -2203,6 +2203,21 @@ async function searchWorldDishes(query) {
     );
   }
 
+  // 1c. BBC Good Food Open Collection (1,617 full detailed recipes!)
+  if (state.activeLibraries.has("bbcgoodfood") && typeof getBbcGoodFoodRecipes === "function") {
+    fetches.push(
+      getBbcGoodFoodRecipes().then((list) => {
+        list
+          .filter((r) => {
+            const hay = `${r.strMeal} ${r.strCategory} ${r.rawBbc?.Description || ""}`.toLowerCase();
+            return hay.includes(qLower);
+          })
+          .slice(0, 6)
+          .forEach((r) => results.push(r));
+      })
+    );
+  }
+
   // 2. TheMealDB Global
   if (state.activeLibraries.has("themealdb")) {
     fetches.push(
@@ -2576,7 +2591,25 @@ async function applyWorldMealToEditor(meal) {
     if (el) el.value = "";
   });
 
-  if (meal.source === "recipedb" && meal.rawRecipeDb) {
+  if (meal.source === "bbcgoodfood" && meal.rawBbc) {
+    const r = meal.rawBbc;
+    document.getElementById("recipe-desc-input").value = r.Description || document.getElementById("recipe-desc-input").value;
+    document.getElementById("recipe-prep-input").value = 15;
+    document.getElementById("recipe-cook-input").value = 25;
+    document.getElementById("recipe-servings-input").value = 4;
+    (Array.isArray(r.Ingredients) ? r.Ingredients : []).forEach((line) => {
+      const m = parseMeasureToMetric(line, line);
+      const cleanName = String(line).replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch)?\s*/i, "").trim() || line;
+      ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: cleanName }));
+    });
+    const methodText = Array.isArray(r.Method) ? r.Method.join("\n") : String(r.Method || "");
+    const broken = smartBreakDownSteps(methodText);
+    (broken.length ? broken : ["Prepare and cook according to taste."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
+  } else if (meal.source === "recipedb" && meal.rawRecipeDb) {
     const r = meal.rawRecipeDb;
     document.getElementById("recipe-prep-input").value = Math.max(0, Math.round((Number(r.preptime) || 600) / 60));
     document.getElementById("recipe-cook-input").value = Math.max(0, Math.round((Number(r.cooktime) || 1200) / 60));
@@ -5730,8 +5763,16 @@ function setupEventListeners() {
 
   document.getElementById("photo-url-input").addEventListener("input", (e) => {
     const url = e.target.value.trim();
-    state.editorPhotoData = "";
-    setEditorPhotoPreview(url, url ? "Previewing web image URL." : "Uploaded photos are automatically resized & compressed.");
+    if (!url) {
+      state.editorPhotoData = "";
+      setEditorPhotoPreview("", "Uploaded photos are automatically resized & compressed.");
+      return;
+    }
+    // Only live-preview actual URLs/data-URIs (keyword text waits for Search button — prevents 404s!)
+    if (/^https?:\/\//i.test(url) || url.startsWith("data:image/")) {
+      state.editorPhotoData = "";
+      setEditorPhotoPreview(url, "Previewing web image URL.");
+    }
   });
 
   document.getElementById("clear-photo-btn").addEventListener("click", () => {
@@ -8926,7 +8967,7 @@ syncWakeLock();
       strArea: "American",
       strCategory: "Beef",
       strTags: "Burger,Beef,Steakhouse,Quick",
-      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Cheeseburger.jpg/600px-Cheeseburger.jpg",
+      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Cheeseburger.jpg/500px-Cheeseburger.jpg",
       prepMinutes: 10,
       cookMinutes: 8,
       servings: 2,
@@ -9018,7 +9059,7 @@ syncWakeLock();
       strArea: "Italian",
       strCategory: "Vegetarian",
       strTags: "Salad,Fresh,Quick,Lunch",
-      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Caesar_salad_%282%29.jpg/600px-Caesar_salad_%282%29.jpg",
+      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Caesar_salad_%282%29.jpg/500px-Caesar_salad_%282%29.jpg",
       prepMinutes: 12,
       cookMinutes: 6,
       servings: 2,
@@ -9196,6 +9237,10 @@ async function ensureWikiCatalogLoaded() {
   FIRE_CLASSICS.forEach(pushUnique);
 
   const tasks = [
+    // BBC Good Food (1,617 full detailed recipes!)
+    (typeof getBbcGoodFoodRecipes === "function" ? getBbcGoodFoodRecipes() : Promise.resolve([]))
+      .then((list) => list.forEach(pushUnique))
+      .catch(() => {}),
     // RecipeDB (561 real recipes w/ full macros!)
     getRecipeDbRecipes().then((list) => list.forEach(pushUnique)),
     // DummyJSON Kitchen (all 50)
@@ -9321,6 +9366,7 @@ function renderWikiGrid() {
 
   const libNames = {
     fireclassics: "Classics",
+    bbcgoodfood: "BBC Good Food",
     recipedb: "RecipeDB",
     themealdb: "TheMealDB",
     "themealdb-lite": "TheMealDB",
@@ -9871,47 +9917,16 @@ function renderWorldChatMessages(msgs) {
 
 function syncCommunitySubtabVisibility() {
   const inCommunity = state.activeCategory === "Community";
-  const subtabs = document.getElementById("community-subtabs");
   const toolbar = document.getElementById("community-toolbar");
   const grid = document.getElementById("recipe-grid");
-  const wcPanel = document.getElementById("worldchat-panel");
   const loadMore = document.getElementById("community-load-more-wrap");
-
-  if (subtabs) subtabs.classList.toggle("hidden", !inCommunity);
   if (!inCommunity) {
-    wcPanel?.classList.add("hidden");
     grid?.classList.remove("hidden");
-    if (__worldChatUnsub) {
-      __worldChatUnsub();
-      __worldChatUnsub = null;
-    }
     return;
   }
-
-  const showChat = __worldChatTab === "chat";
-  toolbar?.classList.toggle("hidden", showChat);
-  grid?.classList.toggle("hidden", showChat);
-  loadMore?.classList.toggle("hidden", showChat || !communityState.hasMore);
-  wcPanel?.classList.toggle("hidden", !showChat);
-  syncScheduledAnnouncementUI();
-
-  if (showChat && !__worldChatUnsub && window.FireRecipeCloud?.subscribeWorldChat) {
-    const box = document.getElementById("worldchat-messages");
-    if (box) box.innerHTML = `<div class="admin-empty-note">Connecting to Worldchat...</div>`;
-    __worldChatUnsub = window.FireRecipeCloud.subscribeWorldChat(
-      renderWorldChatMessages,
-      (err) => {
-        const msg = String(err || "");
-        const friendly = /permission/i.test(msg)
-          ? "Worldchat unlocks right after you publish the updated firestore.rules in Firebase Console."
-          : msg || "Worldchat unavailable right now.";
-        if (box) box.innerHTML = `<div class="admin-empty-note">${escapeHtml(friendly)}</div>`;
-      }
-    );
-  } else if (!showChat && __worldChatUnsub) {
-    __worldChatUnsub();
-    __worldChatUnsub = null;
-  }
+  toolbar?.classList.remove("hidden");
+  grid?.classList.remove("hidden");
+  loadMore?.classList.toggle("hidden", !communityState.hasMore);
 }
 
 // 5. Contact-Style A-Z Scrub Bar for Ultra-Lean List Layout
@@ -10310,3 +10325,416 @@ document.getElementById("admin-users-list")?.addEventListener("click", async (e)
     }
   }
 });
+
+/* =========================================================
+   V27 ENGINE: BBC GOOD FOOD (1,617), OPENVERSE PHOTO SEARCH,
+   3D WORLDCHAT POPOVER + UNREAD BADGE/TING, ADMIN PIN & PURGE,
+   LIVE CLASSICS SYNC, ACCENT COLOR PICKER & POST-SIGNUP SETUP
+   ========================================================= */
+
+// 1. BBC Good Food Open Collection Loader (1,617 real detailed recipes!)
+let __bbcCache = null;
+let __bbcPromise = null;
+async function getBbcGoodFoodRecipes() {
+  if (__bbcCache) return __bbcCache;
+  if (__bbcPromise) return __bbcPromise;
+  __bbcPromise = fetch("https://raw.githubusercontent.com/sami9644/Food-recipes-json-file/main/recipes.json")
+    .then((r) => r.json())
+    .then((raw) => {
+      const arr = Array.isArray(raw) ? raw : [];
+      __bbcCache = arr
+        .filter((d) => d && d.Name)
+        .map((d) => {
+          const hay = `${d.Name} ${d.Description || ""}`.toLowerCase();
+          let cat = "Dinner";
+          if (/cake|cookie|tart|pie|brownie|pudding|mousse|dessert|chocolate/.test(hay)) cat = "Dessert";
+          else if (/breakfast|pancake|egg|omelette|toast|muffin|porridge/.test(hay)) cat = "Breakfast";
+          else if (/salad|sandwich|soup|lunch/.test(hay)) cat = "Lunch";
+          else if (/drink|cocktail|punch|smoothie|tea/.test(hay)) cat = "Drinks";
+          else if (/steak|beef/.test(hay)) cat = "Steak";
+          else if (/chicken/.test(hay)) cat = "Chicken";
+          else if (/fish|salmon|prawn|shrimp|seafood/.test(hay)) cat = "Seafood";
+          else if (/pasta|spaghetti|noodle/.test(hay)) cat = "Pasta";
+          else if (/vegetarian|vegan|eggplant|halloumi|bean|lentil/.test(hay)) cat = "Vegetarian";
+          return {
+            source: "bbcgoodfood",
+            strMeal: String(d.Name).trim(),
+            strArea: "British",
+            strCategory: cat,
+            strTags: `${cat},BBC Good Food`,
+            strMealThumb: DEFAULT_COVER,
+            rawBbc: d
+          };
+        });
+      return __bbcCache;
+    })
+    .catch(() => {
+      __bbcPromise = null;
+      return [];
+    });
+  return __bbcPromise;
+}
+
+// 2. Openverse Free Zero-Key CORS Image Search (for #photo-url-input + missing Wiki photos!)
+async function searchOpenversePhotos(query, limit = 8) {
+  const q = String(query || "").trim();
+  if (!q) return [];
+  try {
+    const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=${limit}&mature=false`;
+    const r = await fetch(url);
+    if (!r.ok) return [];
+    const d = await r.json();
+    return (d.results || [])
+      .map((it) => ({
+        title: it.title || q,
+        thumb: it.thumbnail || it.url || "",
+        url: it.thumbnail || it.url || ""
+      }))
+      .filter((x) => x.thumb && /^https:\/\//i.test(x.thumb));
+  } catch (_) {
+    return [];
+  }
+}
+
+// Upgrade Wiki photo resolver to try Openverse first (zero Wikimedia 400/429!)
+const __origFetchBestWikiPhotoV27 = fetchBestWikiPhotoForDish;
+fetchBestWikiPhotoForDish = async function (title) {
+  const cleanTitle = String(title || "").replace(/\([^)]*\)/g, "").trim();
+  const ov = await searchOpenversePhotos(`${cleanTitle} food`, 4);
+  if (ov.length > 0) return ov[0].thumb;
+  return __origFetchBestWikiPhotoV27(title);
+};
+
+// 3. Soft "Ting" Notification Chime for New Worldchat Messages
+function playChatTingChime() {
+  try {
+    if (!state.settings.timerSound) return;
+    const ctx = getAlarmAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1318.5, now);
+    osc.frequency.exponentialRampToValueAtTime(1760, now + 0.09);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+  } catch (_) {}
+}
+
+// 4. Floating 3D Worldchat Popover + Unread Badge + Admin Pin & Purge
+let __wcPopoverOpen = false;
+let __wcUnreadCount = 0;
+let __wcLastSeenIds = new Set();
+let __wcInitialSnapshotDone = false;
+let __wcGlobalUnsub = null;
+
+function updateWcUnreadBadge() {
+  const badge = document.getElementById("worldchat-unread-badge");
+  if (!badge) return;
+  if (__wcUnreadCount > 0 && !__wcPopoverOpen) {
+    badge.textContent = __wcUnreadCount > 99 ? "99+" : String(__wcUnreadCount);
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+}
+
+function syncWcAdminButtons() {
+  const pinBtn = document.getElementById("wc-admin-pin-toggle");
+  const purgeBtn = document.getElementById("wc-admin-purge-btn");
+  if (pinBtn) pinBtn.classList.toggle("hidden", !authState.isAdmin);
+  if (purgeBtn) purgeBtn.classList.toggle("hidden", !authState.isAdmin);
+}
+
+function startGlobalWorldChatWatcher() {
+  if (__wcGlobalUnsub || !window.FireRecipeCloud?.subscribeWorldChat) return;
+  __wcGlobalUnsub = window.FireRecipeCloud.subscribeWorldChat(
+    (msgs) => {
+      renderWorldChatMessages(msgs);
+      const myUid = authState.user?.uid || "";
+      if (!__wcInitialSnapshotDone) {
+        msgs.forEach((m) => __wcLastSeenIds.add(m.id));
+        __wcInitialSnapshotDone = true;
+        return;
+      }
+      let newIncoming = 0;
+      msgs.forEach((m) => {
+        if (!__wcLastSeenIds.has(m.id)) {
+          __wcLastSeenIds.add(m.id);
+          if (!myUid || m.uid !== myUid) newIncoming += 1;
+        }
+      });
+      if (newIncoming > 0 && !__wcPopoverOpen) {
+        __wcUnreadCount += newIncoming;
+        updateWcUnreadBadge();
+        playChatTingChime();
+      }
+    },
+    (err) => {
+      const box = document.getElementById("worldchat-messages");
+      const msg = String(err || "");
+      const friendly = /permission/i.test(msg)
+        ? "Worldchat unlocks once updated firestore.rules are published in Firebase Console."
+        : msg || "Worldchat unavailable right now.";
+      if (box) box.innerHTML = `<div class="admin-empty-note">${escapeHtml(friendly)}</div>`;
+    }
+  );
+}
+
+function openWorldChatPopover() {
+  const pop = document.getElementById("worldchat-popover");
+  if (!pop) return;
+  __wcPopoverOpen = true;
+  __wcUnreadCount = 0;
+  updateWcUnreadBadge();
+  syncWcAdminButtons();
+  syncScheduledAnnouncementUI();
+  pop.classList.remove("hidden");
+  startGlobalWorldChatWatcher();
+  setTimeout(() => {
+    const box = document.getElementById("worldchat-messages");
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 60);
+}
+
+function closeWorldChatPopover() {
+  const pop = document.getElementById("worldchat-popover");
+  if (!pop) return;
+  __wcPopoverOpen = false;
+  pop.classList.add("hidden");
+}
+
+// 5. Custom Accent Color System (6 Swatches + Hex Picker, Synced to Account!)
+function hexToRgba(hex, alpha) {
+  const h = String(hex || "#d45b30").replace("#", "");
+  if (h.length !== 6) return `rgba(212, 91, 48, ${alpha})`;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function applyAccentColor(hex) {
+  const clean = /^#[0-9a-fA-F]{6}$/.test(String(hex || "")) ? hex : "#d45b30";
+  document.documentElement.style.setProperty("--accent-terracotta", clean);
+  document.documentElement.style.setProperty("--accent-terracotta-soft", hexToRgba(clean, 0.16));
+  document.querySelectorAll("[data-accent-hex]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.accentHex.toLowerCase() === clean.toLowerCase());
+  });
+  ["accent-color-picker", "setup-accent-color-picker"].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (inp) inp.value = clean;
+  });
+}
+
+// 6. Post-Signup Appearance & Theme Modal
+function openAppearanceSetupModal() {
+  const modal = document.getElementById("appearance-setup-modal");
+  if (!modal) return;
+  applyAccentColor(state.settings.accentColor || "#d45b30");
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closeAppearanceSetupModal() {
+  const modal = document.getElementById("appearance-setup-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+}
+
+// 7. Merge Admin Studio Classics into live FIRE_CLASSICS library!
+const __origApplyRemoteStartersV27 = applyRemoteStarterDishesToLibrary;
+applyRemoteStarterDishesToLibrary = function (starters) {
+  __origApplyRemoteStartersV27(starters);
+  if (Array.isArray(starters) && typeof FIRE_CLASSICS !== "undefined") {
+    starters.forEach((st) => {
+      if (!st?.title) return;
+      const entry = {
+        source: "fireclassics",
+        id: st.id,
+        strMeal: st.title,
+        strArea: (st.tags && st.tags[1]) || "Global",
+        strCategory: st.category || "Dinner",
+        strTags: (st.tags || []).join(","),
+        strMealThumb: st.photo || DEFAULT_COVER,
+        prepMinutes: st.prepMinutes || 15,
+        cookMinutes: st.cookMinutes || 20,
+        servings: st.servings || 4,
+        ingredients: st.ingredients || [],
+        steps: st.steps || []
+      };
+      const idx = FIRE_CLASSICS.findIndex(
+        (x) => (x.id && x.id === st.id) || x.strMeal.toLowerCase() === st.title.toLowerCase()
+      );
+      if (idx >= 0) FIRE_CLASSICS[idx] = entry;
+      else FIRE_CLASSICS.unshift(entry);
+    });
+  }
+};
+
+// 8. Wire all v27 Events
+(function setupV27Events() {
+  // Apply saved accent color immediately
+  applyAccentColor(state.settings.accentColor || "#d45b30");
+
+  // 3D Floating Worldchat Orb toggle
+  document.getElementById("floating-chat-btn")?.addEventListener("click", () => {
+    const pop = document.getElementById("worldchat-popover");
+    if (pop && !pop.classList.contains("hidden")) closeWorldChatPopover();
+    else openWorldChatPopover();
+  });
+  document.getElementById("close-worldchat-btn")?.addEventListener("click", closeWorldChatPopover);
+
+  // Admin inline Announcement Pin inside Worldchat
+  document.getElementById("wc-admin-pin-toggle")?.addEventListener("click", () => {
+    const form = document.getElementById("wc-admin-pin-form");
+    if (!form) return;
+    form.classList.toggle("hidden");
+    if (!form.classList.contains("hidden")) syncAdminConfigFormUI();
+  });
+  document.getElementById("wc-admin-pin-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = document.getElementById("admin-cfg-announcement-text")?.value.trim() || "";
+    const startVal = document.getElementById("admin-cfg-announcement-start")?.value || "";
+    const endVal = document.getElementById("admin-cfg-announcement-end")?.value || "";
+    const patch = {
+      announcementEnabled: Boolean(text),
+      announcement: text,
+      announcementStartAt: startVal ? new Date(startVal).getTime() : null,
+      announcementEndAt: endVal ? new Date(endVal).getTime() : null
+    };
+    try {
+      await window.FireRecipeCloud.updateAppConfig(patch);
+      applyGlobalAppConfig(patch);
+      document.getElementById("wc-admin-pin-form")?.classList.add("hidden");
+      showToast(text ? "Announcement pinned!" : "Pin cleared.");
+    } catch (err) {
+      showToast(err.message || "Could not pin announcement.");
+    }
+  });
+  document.getElementById("wc-clear-pin-btn")?.addEventListener("click", async () => {
+    const patch = { announcementEnabled: false, announcement: "", announcementStartAt: null, announcementEndAt: null };
+    try {
+      await window.FireRecipeCloud.updateAppConfig(patch);
+      applyGlobalAppConfig(patch);
+      document.getElementById("wc-admin-pin-form")?.classList.add("hidden");
+      showToast("Announcement cleared.");
+    } catch (_) {}
+  });
+
+  // Free Spark Manual Chat Purge (inside Worldchat AND Admin Studio -> Reports)
+  const runChatPurge = async (onlyExpired) => {
+    const label = onlyExpired ? "all expired (24h+) messages" : "ALL Worldchat history";
+    if (!confirm(`Delete ${label} from Firestore?`)) return;
+    try {
+      const res = await window.FireRecipeCloud.purgeWorldChat({ onlyExpired });
+      showToast(`Purged ${res.deleted} chat message${res.deleted === 1 ? "" : "s"}.`);
+    } catch (err) {
+      showToast(err.message || "Could not purge chat.");
+    }
+  };
+  document.getElementById("wc-admin-purge-btn")?.addEventListener("click", () => runChatPurge(true));
+  document.getElementById("admin-purge-expired-chat-btn")?.addEventListener("click", () => runChatPurge(true));
+  document.getElementById("admin-purge-all-chat-btn")?.addEventListener("click", () => runChatPurge(false));
+
+  // Online Photo Search inside #photo-url-input (Openverse free zero-key API!)
+  const runEditorPhotoSearch = async () => {
+    const inp = document.getElementById("photo-url-input");
+    const box = document.getElementById("photo-search-results");
+    if (!inp || !box) return;
+    const val = inp.value.trim();
+    if (/^https?:\/\//i.test(val)) {
+      setEditorPhotoPreview(val, "Loaded image URL.");
+      box.classList.add("hidden");
+      return;
+    }
+    const q = val || document.getElementById("recipe-title-input")?.value.trim();
+    if (!q) {
+      showToast("Type a dish name or keyword to search photos.");
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">Searching photos for "${escapeHtml(q)}"...</div>`;
+    const hits = await searchOpenversePhotos(`${q} food`, 8);
+    if (!hits.length) {
+      box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">No matching photos found. Try a simpler word!</div>`;
+      return;
+    }
+    box.innerHTML = hits
+      .map(
+        (h) =>
+          `<button type="button" class="photo-pick-btn" data-pick-photo="${escapeHtml(h.thumb)}" title="${escapeHtml(h.title)}"><img src="${escapeHtml(h.thumb)}" alt="${escapeHtml(h.title)}" loading="lazy" /></button>`
+      )
+      .join("");
+  };
+  document.getElementById("photo-search-btn")?.addEventListener("click", runEditorPhotoSearch);
+  document.getElementById("photo-url-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      runEditorPhotoSearch();
+    }
+  });
+  document.getElementById("photo-search-results")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pick-photo]");
+    if (!btn) return;
+    const url = btn.dataset.pickPhoto;
+    const inp = document.getElementById("photo-url-input");
+    if (inp) inp.value = url;
+    state.editorPhotoData = "";
+    setEditorPhotoPreview(url, "Selected online dish photo!");
+    document.getElementById("photo-search-results")?.classList.add("hidden");
+  });
+
+  // Accent Color Swatches & Custom Hex Picker (Settings + Post-Signup Setup!)
+  document.addEventListener("click", (e) => {
+    const sw = e.target.closest("[data-accent-hex]");
+    if (!sw) return;
+    const hex = sw.dataset.accentHex;
+    state.settings.accentColor = hex;
+    saveSettings();
+    applyAccentColor(hex);
+  });
+  ["accent-color-picker", "setup-accent-color-picker"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("input", (e) => {
+      const hex = e.target.value;
+      state.settings.accentColor = hex;
+      saveSettings();
+      applyAccentColor(hex);
+    });
+  });
+
+  // Post-signup Appearance setup modal buttons
+  document.getElementById("close-appearance-setup-btn")?.addEventListener("click", closeAppearanceSetupModal);
+  document.getElementById("save-appearance-setup-btn")?.addEventListener("click", () => {
+    saveSettings();
+    closeAppearanceSetupModal();
+    showToast("Appearance saved to your kitchen!");
+  });
+
+  // Show post-signup Appearance modal right after completing Sign Up
+  document.getElementById("auth-form")?.addEventListener("submit", () => {
+    if (authState.mode === "signup") {
+      setTimeout(() => {
+        if (authState.user && !document.getElementById("pending-approval-modal")?.classList.contains("hidden") === false) {
+          openAppearanceSetupModal();
+        }
+      }, 1100);
+    }
+  });
+
+  // Keep Admin buttons in Worldchat synced whenever cloud status refreshes
+  window.addEventListener("firerecipe:cloud-ready", () => {
+    setTimeout(startGlobalWorldChatWatcher, 600);
+    syncWcAdminButtons();
+  });
+  if (window.FireRecipeCloud) {
+    setTimeout(startGlobalWorldChatWatcher, 900);
+  }
+})();
