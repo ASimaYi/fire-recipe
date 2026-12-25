@@ -6780,3 +6780,213 @@ input[type="search"]::-webkit-search-results-decoration {
 .popover-sort-chip.active {
   background: linear-gradient(135deg, var(--accent-terracotta) 0%, color-mix(in srgb, var(--accent-terracotta) 78%, #000) 100%) !important;
 }
+
+/* =========================================================
+   V28: MATCHING LIQUID-GLASS FLOATING PILLS, FULL SLOGAN,
+        INLINE EXPLORE/WIKI, FULL-APP ACCENT THEME & VOICE
+   ========================================================= */
+
+/* 1. Full Slogan ALWAYS Visible (Zero Ellipsis Truncation on Desktop & Phone!) */
+.brand-slogan {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  max-width: none !important;
+  font-size: clamp(0.6rem, 1.85vw, 0.72rem) !important;
+  line-height: 1.25 !important;
+}
+
+@media (max-width: 680px) {
+  .glass-menubar {
+    align-items: center !important;
+  }
+  .brand-title {
+    font-size: clamp(0.95rem, 3.8vw, 1.12rem) !important;
+  }
+}
+
+/* 2. Cohesive Frosted Liquid-Glass Floating Pills (Cook | Chat | 88.5/YT Radio) */
+.floating-trio {
+  position: fixed;
+  right: 14px;
+  bottom: 66px;
+  z-index: 79;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.glass-fab-pill {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 40px !important;
+  min-width: 82px !important;
+  padding: 0 13px !important;
+  border-radius: var(--radius-pill) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-body) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  border: 1px solid var(--glass-border) !important;
+  background: var(--glass-bg-strong) !important;
+  box-shadow: var(--glass-shadow) !important;
+  transition: transform 0.16s ease, background 0.18s ease, color 0.18s ease !important;
+}
+
+.glass-fab-pill:hover {
+  transform: translateY(-1px);
+}
+
+.glass-fab-pill:active {
+  transform: scale(0.94);
+}
+
+.glass-fab-pill.has-active-cook {
+  border-color: var(--accent-terracotta) !important;
+  color: var(--accent-terracotta) !important;
+}
+
+.glass-fab-pill.has-done-timer {
+  animation: cookUrgentPulse 0.85s ease-in-out infinite;
+}
+
+.glass-fab-pill .dock-cook-badge,
+.glass-fab-pill .chat-unread-badge {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--glass-bg-strong);
+}
+
+.glass-fab-pill .dock-cook-badge {
+  background: #ffd166;
+  color: #2c170b;
+}
+
+.glass-fab-pill .chat-unread-badge {
+  background: #ff453a;
+  color: #fff;
+}
+
+/* Override v27 mini-orb radio styles into matching frosted Liquid-Glass pill with live frequency! */
+.cozy-radio.collapsed {
+  right: 14px !important;
+  bottom: 18px !important;
+}
+
+.cozy-radio.collapsed .radio-mini {
+  width: auto !important;
+  height: 40px !important;
+  min-width: 82px !important;
+  padding: 0 13px !important;
+  border-radius: var(--radius-pill) !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  background: var(--glass-bg-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  color: var(--text-primary) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+
+.cozy-radio.collapsed .radio-mini-freq {
+  display: inline !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  letter-spacing: 0.01em !important;
+}
+
+.cozy-radio.collapsed .radio-led {
+  width: 7px !important;
+  height: 7px !important;
+  flex-shrink: 0 !important;
+}
+
+@media (max-width: 680px) {
+  .floating-trio {
+    right: 12px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px);
+    gap: 7px;
+  }
+  .cozy-radio.collapsed {
+    right: 12px !important;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px) !important;
+  }
+}
+
+/* 3. Unified Explore -> Community | Wiki Sub-tabs & Embedded Wiki */
+.explore-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 10px;
+}
+
+.explore-wiki-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.wiki-inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.wiki-inline-head strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+/* 4. Full-App Dynamic Accent Color (Buttons, Chips, Switches, Badges & BG!) */
+.glass-btn-accent {
+  background: linear-gradient(135deg, var(--accent-terracotta) 0%, color-mix(in srgb, var(--accent-terracotta) 74%, #000) 100%) !important;
+  border-color: color-mix(in srgb, var(--accent-terracotta) 65%, #fff) !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38), 0 8px 20px var(--accent-terracotta-soft) !important;
+}
+
+.glass-switch:checked {
+  background: var(--accent-terracotta) !important;
+  border-color: var(--accent-terracotta) !important;
+}
+
+.discover-chip.active {
+  background: var(--accent-terracotta) !important;
+  border-color: var(--accent-terracotta) !important;
+  color: #fff !important;
+}
+
+/* 5. Consistent A-Z Scrub Bar */
+.az-scrub-bar {
+  z-index: 62 !important;
+}
+
+/* 6. Voice Controls */
+.voice-controls-wrap {
+  flex-wrap: wrap;
+}
+
+.tts-rate-slider {
+  width: 78px;
+  accent-color: var(--accent-terracotta);
+}
