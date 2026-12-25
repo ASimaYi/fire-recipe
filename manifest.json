@@ -1,0 +1,17 @@
+{
+  "name": "FireRecipe",
+  "short_name": "FireRecipe",
+  "description": "Ignite Every Dish. Master Every Step. Personal metric cookbook, guiding Cook Mode assistant & cozy kitchen radio.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1a0f0a",
+  "theme_color": "#d45b30",
+  "icons": [
+    {
+      "src": "assets/logo-3d.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
