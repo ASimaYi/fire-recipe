@@ -16,7 +16,7 @@ rules_version = '2';
 //   Fields:
 //     - email: string (optional, <= 254 chars, PII — strictly owner/admin only)
 //     - displayName: string (optional, <= 120 chars)
-//     - photoURL: string (optional, <= 120000 chars — supports compressed 160x160 JPEG data URL avatar)
+//     - photoURL: string (optional, <= 150000 chars — supports compressed 160x160 JPEG data URL avatar)
 //     - viewMode: string (optional, <= 40 chars)
 //     - settings: map (optional, <= 30 keys)
 //     - activeLibraries: list (optional, <= 50 items)
@@ -68,7 +68,7 @@ rules_version = '2';
 //     - tags: list | null (optional, <= 30 items)
 //     - prepMinutes / cookMinutes / servings: number | null (optional, 0..10000)
 //     - nutrition: map | null (optional, <= 20 keys)
-//     - authorPhotoURL: string | null (optional, <= 2048 chars)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars — supports compressed 160x160 JPEG selfie avatar)
 //     - sourceRecipeId / recipeId: string | null (optional, <= 200 chars)
 //     - createdAt: timestamp | number | null (optional, immutable on update)
 //     - updatedAt: timestamp | number | null (optional)
@@ -99,6 +99,7 @@ rules_version = '2';
 //     - prepMinutes / cookMinutes / servings: number | null (optional, 0..10000)
 //     - nutrition: map | null (optional, <= 20 keys)
 //     - photo: string | null (optional, <= 900000 chars)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars — supports compressed 160x160 JPEG selfie avatar)
 //     - sourceRecipeId: string | null (optional, <= 200 chars)
 //     - sourceLibrary: string | null (optional, <= 80 chars)
 //     - sourceOrigin: string (optional, == 'library')
@@ -148,12 +149,51 @@ rules_version = '2';
 //   Document ID: auto-generated message ID
 //   Fields:
 //     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
-//     - authorName: string (required, immutable, 1..80 chars)
-//     - authorPhotoURL: string | null (optional, immutable, <= 900000 chars — supports 160x160 data-URL avatar)
-//     - text: string (required, immutable, 1..400 chars)
+//     - authorName: string (required, 1..80 chars; mutable only by sender)
+//     - authorPhotoURL: string | null (optional, <= 900000 chars — supports 160x160 data-URL avatar; mutable only by sender)
+//     - text: string (required, 0..400 chars; must be non-empty unless imageDataUrl is a non-empty string; immutable)
+//     - imageDataUrl: string | null (optional, immutable, <= 180000 chars)
 //     - createdAt: timestamp (required, immutable, within +/- 5m of request.time on create)
 //     - expiresAt: timestamp (required, immutable, > request.time and <= request.time + 25h on create)
-//     - reactions: map | null (optional, <= 12 keys, e.g., emoji -> list of uids; only mutable field for approved users)
+//     - reactions: map | null (optional, <= 12 keys, e.g., emoji -> list of uids; mutable only for approved users)
+//
+// Collection: publicProfiles/{uid}
+//   Public chef directory for Friends discovery (guests may read).
+//   STRICTLY NO PII (email, phone, role, admin fields forbidden; strict hasOnly).
+//   Document ID: Firebase Auth UID (must equal uid field)
+//   Fields:
+//     - uid: string (required, == {uid} path segment, 1..128 chars)
+//     - displayName: string (required, 1..80 chars)
+//     - photoURL: string | null (optional, <= 150000 chars — supports compressed 160x160 JPEG selfie data URL)
+//     - updatedAt: timestamp | number (optional)
+//
+// Subcollection: users/{userId}/friends/{friendUid}
+//   Owner-only instant Add/Unfriend list.
+//   Document ID: friend's Firebase Auth UID (must equal friendUid field and != userId)
+//   Fields:
+//     - friendUid: string (required, == {friendUid}, != {userId}, 1..128 chars)
+//     - createdAt: timestamp | number (optional)
+//
+// Collection: friendChats/{chatId}
+//   Private 1:1 friend chat metadata. Readable/deletable by participants or admin.
+//   Document ID: deterministic [uidA, uidB].sort().join('_')
+//   Fields:
+//     - participants: list (required, immutable for non-admin, size 2, distinct strings 1..128 chars)
+//     - lastMessage: string | null (optional, <= 200 chars)
+//     - lastAt: timestamp | number (optional)
+//     - expiresAt: timestamp | number (optional)
+//
+// Subcollection: friendChats/{chatId}/messages/{msgId}
+//   Private 1:1 friend chat messages with 24h auto-expire. NO PII (strict hasOnly).
+//   Document ID: auto-generated message ID
+//   Fields:
+//     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, 1..80 chars; mutable only by sender)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars; mutable only by sender)
+//     - text: string (required, 0..400 chars; must be non-empty unless imageDataUrl is a non-empty string; immutable)
+//     - imageDataUrl: string | null (optional, immutable, <= 180000 chars)
+//     - createdAt: timestamp (required, immutable, within +/- 5m of request.time on create)
+//     - expiresAt: timestamp (required, immutable, > request.time and <= request.time + 25h on create)
 //
 // Collection: adminNotifications/{notifId}
 //   Lightweight alerts to admins (e.g., user changed display name).
@@ -238,6 +278,19 @@ service cloud.firestore {
         || data[field] is number;
     }
 
+    function isChatParticipant(participants) {
+      return isAuthenticated()
+        && participants is list
+        && participants.size() == 2
+        && request.auth.uid in participants;
+    }
+
+    function isParentParticipant(chatId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/friendChats/$(chatId))
+        && request.auth.uid in get(/databases/$(database)/documents/friendChats/$(chatId)).data.participants;
+    }
+
     // ---------------------------------------------------------------
     // Domain Validators
     // ---------------------------------------------------------------
@@ -247,7 +300,7 @@ service cloud.firestore {
         && !data.keys().hasAny(['isAdmin', 'admin', 'role', 'roles', 'permissions'])
         && isOptionalStringOrNull(data, 'email', 254)
         && isOptionalStringOrNull(data, 'displayName', 120)
-        && isOptionalStringOrNull(data, 'photoURL', 120000)
+        && isOptionalStringOrNull(data, 'photoURL', 150000)
         && isOptionalStringOrNull(data, 'viewMode', 40)
         && isOptionalMapOrNull(data, 'settings', 30)
         && isOptionalListOrNull(data, 'activeLibraries', 50)
@@ -322,7 +375,7 @@ service cloud.firestore {
         && isOptionalNumberInRange(data, 'cookMinutes', 0, 10000)
         && isOptionalNumberInRange(data, 'servings', 0, 10000)
         && isOptionalMapOrNull(data, 'nutrition', 20)
-        && isOptionalStringOrNull(data, 'authorPhotoURL', 2048)
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
         && isOptionalStringOrNull(data, 'sourceRecipeId', 200)
         && isOptionalStringOrNull(data, 'recipeId', 200)
         && isOptionalTimestampOrNumber(data, 'createdAt')
@@ -352,6 +405,7 @@ service cloud.firestore {
           'servings',
           'nutrition',
           'photo',
+          'authorPhotoURL',
           'sourceRecipeId',
           'sourceLibrary',
           'sourceOrigin',
@@ -380,6 +434,7 @@ service cloud.firestore {
         && isOptionalNumberInRange(data, 'servings', 0, 10000)
         && isOptionalMapOrNull(data, 'nutrition', 20)
         && isOptionalStringOrNull(data, 'photo', 900000)
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
         && isOptionalStringOrNull(data, 'sourceRecipeId', 200)
         && isOptionalStringOrNull(data, 'sourceLibrary', 80)
         && (!('sourceOrigin' in data)
@@ -495,6 +550,7 @@ service cloud.firestore {
           'authorName',
           'authorPhotoURL',
           'text',
+          'imageDataUrl',
           'createdAt',
           'expiresAt',
           'reactions'
@@ -504,12 +560,97 @@ service cloud.firestore {
         // Required fields & strict types/bounds
         && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
-        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.text is string && data.text.size() <= 400
         && data.createdAt is timestamp
         && data.expiresAt is timestamp
         // Optional fields & DoS bounds
         && isOptionalStringOrNull(data, 'authorPhotoURL', 900000)
-        && isOptionalMapOrNull(data, 'reactions', 12);
+        && isOptionalStringOrNull(data, 'imageDataUrl', 180000)
+        && isOptionalMapOrNull(data, 'reactions', 12)
+        // Must contain non-empty text OR non-empty imageDataUrl
+        && (data.text.size() > 0
+            || (('imageDataUrl' in data)
+                && data.imageDataUrl is string
+                && data.imageDataUrl.size() > 0));
+    }
+
+    function isValidPublicProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'updatedAt'])
+        // Privacy hygiene: strictly no PII, roles, or privilege fields
+        && !data.keys().hasAny(['email', 'phone', 'role', 'roles', 'isAdmin', 'admin', 'permissions'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid == uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && isOptionalStringOrNull(data, 'photoURL', 150000)
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidFriendDoc(data, userId, friendUid) {
+      return data.keys().hasAll(['friendUid'])
+        && data.keys().hasOnly(['friendUid', 'createdAt'])
+        && data.friendUid is string
+        && data.friendUid.size() >= 1
+        && data.friendUid.size() <= 128
+        && data.friendUid == friendUid
+        && friendUid != userId
+        && isOptionalTimestampOrNumber(data, 'createdAt');
+    }
+
+    function isValidFriendChat(data) {
+      return data.keys().hasAll(['participants'])
+        && data.keys().hasOnly(['participants', 'lastMessage', 'lastAt', 'expiresAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] is string
+        && data.participants[0].size() >= 1
+        && data.participants[0].size() <= 128
+        && data.participants[1] is string
+        && data.participants[1].size() >= 1
+        && data.participants[1].size() <= 128
+        && data.participants[0] != data.participants[1]
+        && isOptionalStringOrNull(data, 'lastMessage', 200)
+        && isOptionalTimestampOrNumber(data, 'lastAt')
+        && isOptionalTimestampOrNumber(data, 'expiresAt');
+    }
+
+    function isValidFriendChatMessage(data) {
+      return data.keys().hasAll([
+          'uid',
+          'authorName',
+          'text',
+          'createdAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'authorName',
+          'authorPhotoURL',
+          'text',
+          'imageDataUrl',
+          'createdAt',
+          'expiresAt'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in friend chat
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.text is string && data.text.size() <= 400
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp
+        // Optional fields & DoS bounds
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
+        && isOptionalStringOrNull(data, 'imageDataUrl', 180000)
+        // Must contain non-empty text OR non-empty imageDataUrl
+        && (data.text.size() > 0
+            || (('imageDataUrl' in data)
+                && data.imageDataUrl is string
+                && data.imageDataUrl.size() > 0));
     }
 
     function isValidAdminNotification(data) {
@@ -578,6 +719,15 @@ service cloud.firestore {
       match /recipes/{recipeId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && isApproved() && isValidUserRecipe(request.resource.data);
+      }
+
+      // Owner-only instant Add/Unfriend list
+      match /friends/{friendUid} {
+        allow read, delete: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId)
+          && isApproved()
+          && isValidFriendDoc(request.resource.data, userId, friendUid);
+        allow update: if false;
       }
     }
 
@@ -719,13 +869,23 @@ service cloud.firestore {
                 && request.resource.data.reactions.keys().size() == 0))
         && isValidWorldChatMessage(request.resource.data);
 
-      // Strictly for toggling emoji reactions; all other fields remain immutable
-      allow update: if isAuthenticated()
+      // Update allows:
+      //  - Any approved user toggling emoji reactions only
+      //  - Approved sender updating authorName/authorPhotoURL on their own past messages
+      allow update: if (
+        isAuthenticated()
         && isApproved()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
         && request.resource.data.reactions is map
         && request.resource.data.reactions.keys().size() <= 12
-        && isValidWorldChatMessage(request.resource.data);
+        && isValidWorldChatMessage(request.resource.data)
+      ) || (
+        isAuthenticated()
+        && isApproved()
+        && resource.data.get('uid', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+        && isValidWorldChatMessage(request.resource.data)
+      );
 
       allow delete: if isAdmin()
         || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
@@ -748,7 +908,71 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 10. Default Deny Catch-All
+    // 10. Public Chef Profiles (Friends discovery — strictly NO PII)
+    // ---------------------------------------------------------------
+    match /publicProfiles/{uid} {
+      allow read: if true;
+
+      allow create, update: if (
+        isOwner(uid)
+        && isApproved()
+        && isValidPublicProfile(request.resource.data, uid)
+      ) || (
+        isAdmin()
+        && isValidPublicProfile(request.resource.data, uid)
+      );
+
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 11. Private 1:1 Friend Chats (24h auto-expiring messages)
+    // ---------------------------------------------------------------
+    match /friendChats/{chatId} {
+      allow read: if isAdmin() || isChatParticipant(resource.data.participants);
+
+      allow create: if isApproved()
+        && isChatParticipant(request.resource.data.participants)
+        && isValidFriendChat(request.resource.data);
+
+      allow update: if (
+        isApproved()
+        && isChatParticipant(resource.data.participants)
+        && areImmutableFieldsUnchanged(['participants'])
+        && isValidFriendChat(request.resource.data)
+      ) || (
+        isAdmin()
+        && isValidFriendChat(request.resource.data)
+      );
+
+      allow delete: if isAdmin() || isChatParticipant(resource.data.participants);
+
+      match /messages/{msgId} {
+        allow read: if isAdmin() || isParentParticipant(chatId);
+
+        allow create: if isApproved()
+          && isParentParticipant(chatId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt <= request.time + duration.value(5, 'm')
+          && request.resource.data.createdAt > request.time - duration.value(5, 'm')
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(25, 'h')
+          && isValidFriendChatMessage(request.resource.data);
+
+        // Only sender (still a participant) may update authorName / authorPhotoURL on own past messages
+        allow update: if isAuthenticated()
+          && isApproved()
+          && isParentParticipant(chatId)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+          && isValidFriendChatMessage(request.resource.data);
+
+        allow delete: if isAdmin() || isParentParticipant(chatId);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // 12. Default Deny Catch-All
     // ---------------------------------------------------------------
     match /{document=**} {
       allow read, write: if false;
