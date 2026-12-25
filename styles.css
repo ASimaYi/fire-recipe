@@ -3312,3 +3312,451 @@ body {
     display: none;
   }
 }
+
+/* =========================================================
+   V11 UPGRADES: MOBILE SHEET BACK BAR, MULTI-LIBRARY DISCOVERY,
+   MULTI-DISH COOK HUB TABS, CLEAN INGREDIENTS & DYNAMIC TOAST
+   ========================================================= */
+
+/* 1. Intuitive Recipe Sheet Header (Never occluded by phone browser URL bar!) */
+.modal-sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  padding: 10px 16px 10px;
+  background: var(--glass-bg-modal);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border-bottom: 1px solid var(--glass-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sheet-grabber {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--text-muted);
+  opacity: 0.4;
+  margin: 0 auto;
+  display: none;
+}
+
+.modal-sheet-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.modal-back-btn {
+  padding: 7px 14px;
+  min-height: 36px;
+  font-size: 0.84rem;
+}
+
+.modal-sheet-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* 2. Cleaner Scannable Ingredients List inside Recipe Modal (Checklist lives in Cook Mode) */
+.ingredient-list-clean .ingredient-item {
+  padding: 8px 12px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.ing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-terracotta);
+  flex-shrink: 0;
+  transform: translateY(-2px);
+}
+
+/* 3. Center Cook Dock Button Badge (shows active background dishes/timers!) */
+.dock-item-primary {
+  position: relative;
+}
+
+.dock-cook-badge {
+  position: absolute;
+  top: -4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #ffd166;
+  color: #24140a;
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.dock-item-primary.has-active-cook {
+  animation: dockCookGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes dockCookGlow {
+  from {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.48),
+      0 6px 16px rgba(212, 91, 48, 0.4);
+  }
+  to {
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.6),
+      0 0 20px rgba(255, 168, 72, 0.78);
+  }
+}
+
+/* 4. Multi-Library Dropdown + Nation & Food-Type Discovery Panel */
+.library-dropdown-wrap {
+  position: relative;
+}
+
+.library-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(74, 140, 96, 0.35);
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.library-popover {
+  width: 265px;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 10px;
+  gap: 7px;
+}
+
+.library-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+.mini-link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-terracotta);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.library-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.library-check-row:hover {
+  background: var(--glass-bg-subtle);
+}
+
+.library-check-row input[type="checkbox"] {
+  accent-color: var(--accent-terracotta);
+  margin-top: 3px;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.library-check-row span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.library-check-row strong {
+  font-size: 0.81rem;
+}
+
+.library-check-row small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.discover-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.discover-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discover-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.discover-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.discover-chip {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.discover-chip:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-terracotta);
+}
+
+.discover-chip.active {
+  background: var(--accent-terracotta);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.discover-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 7px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-top: 4px;
+}
+
+.discover-card-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.discover-card-btn:hover {
+  border-color: var(--accent-terracotta);
+  transform: translateY(-1px);
+}
+
+.discover-card-btn img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.discover-card-btn span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.discover-card-btn strong {
+  font-size: 0.76rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.discover-card-btn small {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+}
+
+.editor-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 5. Multi-Dish Active Cooking Session Switcher Tabs */
+.cook-session-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 16px;
+  background: rgba(15, 9, 6, 0.35);
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+.cook-session-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cook-session-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-bg-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cook-session-tab.active {
+  background: var(--accent-terracotta);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cook-session-tab .tab-timer-dot {
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #ffd588;
+}
+
+.cook-session-tab .tab-close-x {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.72;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+/* 6. Sleek Dynamic-Island Style Compact Notification Banner */
+.toast {
+  position: fixed;
+  top: 78px;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+  font-weight: 700;
+  max-width: min(400px, calc(100vw - 28px));
+  z-index: 240;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: toastDropIn 0.24s cubic-bezier(0.18, 1.24, 0.36, 1);
+}
+
+.toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-terracotta);
+  box-shadow: 0 0 8px var(--accent-terracotta);
+  flex-shrink: 0;
+}
+
+.toast-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes toastDropIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* 7. Mobile refinements */
+@media (max-width: 680px) {
+  .sheet-grabber {
+    display: block;
+  }
+
+  .modal-sheet-hint {
+    display: none;
+  }
+
+  .toast {
+    top: max(14px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+
+  .cook-topbar-actions .glass-btn {
+    padding: 6px 8px;
+    min-height: 34px;
+  }
+
+  .cook-dish-title {
+    font-size: 0.96rem;
+  }
+
+  .cook-footer {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .cook-nav-btn {
+    min-height: 44px;
+    font-size: 0.88rem;
+    padding: 8px 12px;
+  }
+
+  .glass-menubar .glass-icon-only {
+    width: 36px;
+    height: 36px;
+  }
+}
