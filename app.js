@@ -14,7 +14,7 @@ const VIEW_MODE_KEY = "fireRecipe_viewMode_v1";
 const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
-const DEFAULT_LIBRARIES = ["themealdb", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
+const DEFAULT_LIBRARIES = ["themealdb", "unitools", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
 const DEFAULT_COVER = "assets/default-dish.svg";
 
 function loadActiveLibraries() {
@@ -2188,6 +2188,21 @@ async function searchWorldDishes(query) {
 
   const fetches = [];
 
+  // 1a. Unitools World Atlas (501 dishes from 120+ countries w/ nativeName, macros & real photos!)
+  if (state.activeLibraries.has("unitools") && typeof getUnitoolsRecipes === "function") {
+    fetches.push(
+      getUnitoolsRecipes().then((list) => {
+        list
+          .filter((r) => {
+            const hay = `${r.strMeal} ${r.nativeName || ""} ${r.strArea} ${r.strCategory} ${r.strTags || ""}`.toLowerCase();
+            return hay.includes(qLower);
+          })
+          .slice(0, 6)
+          .forEach((r) => results.push(r));
+      })
+    );
+  }
+
   // 1b. RecipeDB Open Collection (561 recipes with built-in macros!)
   if (state.activeLibraries.has("recipedb") && typeof getRecipeDbRecipes === "function") {
     fetches.push(
@@ -2591,7 +2606,42 @@ async function applyWorldMealToEditor(meal) {
     if (el) el.value = "";
   });
 
-  if (meal.source === "bbcgoodfood" && meal.rawBbc) {
+  if (meal.source === "unitools" && meal.rawUnitools) {
+    const r = meal.rawUnitools;
+    const enText = (v) => (v && typeof v === "object" ? v.en || v.ru || "" : String(v || ""));
+    document.getElementById("recipe-desc-input").value = enText(r.summary) || document.getElementById("recipe-desc-input").value;
+    document.getElementById("recipe-prep-input").value = Math.max(0, Number(r.prepMinutes) || 15);
+    document.getElementById("recipe-cook-input").value = Math.max(0, Number(r.cookMinutes) || 25);
+    document.getElementById("recipe-servings-input").value = Math.max(1, Number(r.baseServings) || 4);
+    (Array.isArray(r.ingredients) ? r.ingredients : []).forEach((ing) => {
+      if (typeof ing === "string") {
+        const m = parseMeasureToMetric(ing, ing);
+        ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: ing }));
+      } else if (ing && (ing.name || ing.item)) {
+        const ingName = enText(ing.name || ing.item);
+        const amt = Number(ing.quantity ?? ing.amount ?? 0) || 100;
+        const unit = String(ing.unit || "g").trim();
+        const m = parseMeasureToMetric(`${amt} ${unit}`, ingName);
+        ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: ingName }));
+      }
+    });
+    const stepsArr = Array.isArray(r.steps)
+      ? r.steps.map((s) => (typeof s === "string" ? s : enText(s.text || s.instruction))).filter(Boolean)
+      : smartBreakDownSteps(enText(r.steps));
+    (stepsArr.length ? stepsArr : ["Prepare and cook according to taste."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
+    const n = r.nutritionPerServing;
+    if (n && typeof n === "object") {
+      if (n.calories || n.kcal) document.getElementById("nutri-kcal-input").value = Math.round(Number(n.calories || n.kcal));
+      if (n.proteinG || n.protein) document.getElementById("nutri-protein-input").value = Math.round(Number(n.proteinG || n.protein));
+      if (n.fatG || n.fat) document.getElementById("nutri-fat-input").value = Math.round(Number(n.fatG || n.fat));
+      if (n.carbsG || n.carbs) document.getElementById("nutri-carbs-input").value = Math.round(Number(n.carbsG || n.carbs));
+      if (n.sugarG || n.sugar) document.getElementById("nutri-sugar-input").value = Math.round(Number(n.sugarG || n.sugar));
+    }
+  } else if (meal.source === "bbcgoodfood" && meal.rawBbc) {
     const r = meal.rawBbc;
     document.getElementById("recipe-desc-input").value = r.Description || document.getElementById("recipe-desc-input").value;
     document.getElementById("recipe-prep-input").value = 15;
@@ -9250,6 +9300,10 @@ async function ensureWikiCatalogLoaded() {
   FIRE_CLASSICS.forEach(pushUnique);
 
   const tasks = [
+    // Unitools World Atlas (501 authentic dishes from 120+ countries w/ real photos & macros!)
+    (typeof getUnitoolsRecipes === "function" ? getUnitoolsRecipes() : Promise.resolve([]))
+      .then((list) => list.forEach(pushUnique))
+      .catch(() => {}),
     // BBC Good Food (1,617 full detailed recipes!)
     (typeof getBbcGoodFoodRecipes === "function" ? getBbcGoodFoodRecipes() : Promise.resolve([]))
       .then((list) => list.forEach(pushUnique))
@@ -9379,6 +9433,7 @@ function renderWikiGrid() {
 
   const libNames = {
     fireclassics: "Classics",
+    unitools: "World Atlas",
     bbcgoodfood: "BBC Good Food",
     recipedb: "RecipeDB",
     themealdb: "TheMealDB",
@@ -9677,7 +9732,7 @@ function renderAdminReviewQueue() {
    ========================================================= */
 
 // 1. Wiki Photo Auto-Resolver (Free CORS Wikipedia/Wikimedia Commons, cached in localStorage)
-const WIKI_PHOTO_CACHE_KEY = "fireRecipe_wikiPhotos_v2";
+const WIKI_PHOTO_CACHE_KEY = "fireRecipe_wikiPhotos_v3";
 let __wikiPhotoCache = {};
 try {
   __wikiPhotoCache = JSON.parse(localStorage.getItem(WIKI_PHOTO_CACHE_KEY) || "{}") || {};
@@ -10288,9 +10343,16 @@ applyGlobalAppConfig = function (cfg) {
     try {
       const saved = await window.FireRecipeCloud.updateUserDisplayName(authState.user, newName, oldName);
       authState.user.displayName = saved;
+      // Reflect updated username immediately on already-loaded Community posts!
+      if (typeof communityState !== "undefined" && Array.isArray(communityState.posts)) {
+        communityState.posts.forEach((p) => {
+          if (p.authorUid === authState.user.uid) p.authorName = saved;
+        });
+        if (state.activeCategory === "Community") renderRecipeGrid();
+      }
       updateAccountUI();
       document.getElementById("inline-name-edit-form")?.classList.add("hidden");
-      showToast("Name updated (Admin notified).");
+      showToast("Name updated across your profile & Community posts!");
     } catch (err) {
       showToast(err.message || "Could not update name.");
     }
@@ -10936,4 +10998,335 @@ function syncLibrarySelectAllLabel() {
   };
   window.addEventListener("resize", ensureConsistentAz);
   window.addEventListener("scroll", ensureConsistentAz, { passive: true });
+})();
+
+/* =========================================================
+   V29 ENGINE: UNITOOLS WORLD ATLAS (501 / 120+ NATIONS),
+   VIETNAMESE<->ENGLISH WIKI SEARCH, FAST FOOD-STRICT PHOTOS
+   & ON-DEVICE EN/VI "PASTE RECIPE TEXT" SMART PARSER
+   ========================================================= */
+
+// 1. Unitools World Atlas Loader (501 authentic national dishes from 120+ countries!)
+const UNITOOLS_COUNTRY_MAP = {
+  VN: "Vietnamese", KR: "Korean", JP: "Japanese", CN: "Chinese",
+  FR: "French", TH: "Thai", MX: "Mexican", US: "American",
+  IN: "Indian", IT: "Italian", ES: "Spanish", GB: "British",
+  GR: "Greek", TR: "Turkish", DE: "German", RU: "Russian",
+  PE: "Peruvian", GE: "Georgian", BR: "Brazilian", ID: "Indonesian",
+  MY: "Malaysian", PH: "Filipino", SG: "Singaporean", TW: "Taiwanese",
+  HK: "Cantonese", MA: "Moroccan", EG: "Egyptian", LB: "Lebanese",
+  PT: "Portuguese", PL: "Polish", UA: "Ukrainian", SE: "Swedish",
+  NO: "Norwegian", AR: "Argentine", CO: "Colombian", AU: "Australian"
+};
+
+let __unitoolsCache = null;
+let __unitoolsPromise = null;
+async function getUnitoolsRecipes() {
+  if (__unitoolsCache) return __unitoolsCache;
+  if (__unitoolsPromise) return __unitoolsPromise;
+  __unitoolsPromise = fetch("https://raw.githubusercontent.com/farcrak/unitools-recipes/main/unitools-recipes-v1.json")
+    .then((r) => r.json())
+    .then((raw) => {
+      const items = Array.isArray(raw) ? raw : Array.isArray(raw?.recipes) ? raw.recipes : [];
+      const enText = (v) => (v && typeof v === "object" ? v.en || v.ru || "" : String(v || ""));
+      __unitoolsCache = items
+        .filter((d) => d && enText(d.name))
+        .map((d) => {
+          const area = UNITOOLS_COUNTRY_MAP[String(d.country || "").toUpperCase()] || String(d.country || "Global");
+          const cat = String(d.category || "Dinner");
+          const photoUrl = d.photo && typeof d.photo === "object" ? d.photo.url : d.photo;
+          const thumb = photoUrl && /^https?:\/\//i.test(String(photoUrl)) ? String(photoUrl) : DEFAULT_COVER;
+          return {
+            source: "unitools",
+            strMeal: enText(d.name).trim(),
+            nativeName: String(d.nativeName || "").trim(),
+            strArea: area,
+            strCategory: cat.charAt(0).toUpperCase() + cat.slice(1),
+            strTags: [area, cat, d.nativeName, ...(Array.isArray(d.diets) ? d.diets : [])].filter(Boolean).join(","),
+            strMealThumb: thumb,
+            rawUnitools: d
+          };
+        });
+      return __unitoolsCache;
+    })
+    .catch(() => {
+      __unitoolsPromise = null;
+      return [];
+    });
+  return __unitoolsPromise;
+}
+
+// Upgrade getWikiCardMacros to read real Unitools nutritionPerServing!
+const __origGetWikiCardMacrosV29 = getWikiCardMacros;
+getWikiCardMacros = function (it) {
+  if (it?.rawUnitools?.nutritionPerServing) {
+    const n = it.rawUnitools.nutritionPerServing;
+    const kcal = Math.round(Number(n.calories || n.kcal || 0));
+    const pro = Math.round(Number(n.proteinG || n.protein || 0));
+    if (kcal > 0) return { kcal, pro: pro || 14, estimated: false };
+  }
+  return __origGetWikiCardMacrosV29(it);
+};
+
+// 2. Vietnamese -> English Smart Culinary Search Expansion (Offline Dict + Free gtx!)
+const VI_TO_EN_CULINARY = {
+  "phở": "pho", "bún chả": "bun cha", "bánh mì": "banh mi", "bò": "beef",
+  "thịt bò": "beef", "bít tết": "steak", "sườn": "ribs", "heo": "pork",
+  "thịt heo": "pork", "thịt lợn": "pork", "gà": "chicken", "ức gà": "chicken breast",
+  "cánh gà": "chicken wings", "đùi gà": "chicken thigh", "vịt": "duck",
+  "cá": "fish", "cá hồi": "salmon", "cá ngừ": "tuna", "tôm": "shrimp",
+  "mực": "squid", "cua": "crab", "hải sản": "seafood", "trứng": "egg",
+  "đậu phụ": "tofu", "đậu hũ": "tofu", "cơm": "rice", "cơm chiên": "fried rice",
+  "mì": "noodle", "mì ý": "pasta", "bún": "vermicelli", "miến": "noodle",
+  "súp": "soup", "canh": "soup", "lẩu": "hotpot", "gỏi": "salad",
+  "xào": "stir fry", "nướng": "grilled", "chiên": "fried", "hấp": "steamed",
+  "kho": "braised", "hầm": "stew", "bánh": "cake", "bánh quy": "cookie",
+  "bánh kếp": "pancake", "tráng miệng": "dessert", "nước uống": "drink",
+  "trà": "tea", "cà phê": "coffee", "sinh tố": "smoothie", "rau": "vegetable",
+  "cà chua": "tomato", "khoai tây": "potato", "nấm": "mushroom", "tỏi": "garlic",
+  "hành": "onion", "ớt": "chili", "cay": "spicy", "chay": "vegetarian",
+  "phô mai": "cheese", "bơ": "butter", "sữa": "milk", "mật ong": "honey",
+  "chua ngọt": "sweet sour", "hàn quốc": "korean", "nhật bản": "japanese",
+  "nhật": "japanese", "trung quốc": "chinese", "thái": "thai", "việt nam": "vietnamese",
+  "việt": "vietnamese", "pháp": "french", "ý": "italian", "ấn độ": "indian",
+  "mỹ": "american", "mexico": "mexican", "ăn sáng": "breakfast", "ăn trưa": "lunch",
+  "ăn tối": "dinner", "nhanh": "quick", "cà tím": "eggplant", "bí ngòi": "zucchini"
+};
+
+const __viSearchTransCache = {};
+function hasVietnameseChars(str) {
+  return /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(String(str || ""));
+}
+
+function expandVietnameseQueryTerms(rawQ) {
+  const low = String(rawQ || "").toLowerCase().trim();
+  if (!low) return [];
+  const terms = [low];
+  if (__viSearchTransCache[low]) terms.push(__viSearchTransCache[low]);
+  Object.keys(VI_TO_EN_CULINARY).forEach((viKey) => {
+    if (low.includes(viKey)) terms.push(VI_TO_EN_CULINARY[viKey]);
+  });
+  return Array.from(new Set(terms));
+}
+
+async function maybeTranslateViSearchQuery(rawQ) {
+  const low = String(rawQ || "").toLowerCase().trim();
+  if (!low || !hasVietnameseChars(low) || __viSearchTransCache[low]) return;
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=vi&tl=en&dt=t&q=${encodeURIComponent(low)}`;
+    const r = await fetch(url);
+    if (!r.ok) return;
+    const data = await r.json();
+    const out = Array.isArray(data?.[0]) ? data[0].map((s) => s[0] || "").join("").trim().toLowerCase() : "";
+    if (out && out !== low) {
+      __viSearchTransCache[low] = out;
+      if (wikiState.query.toLowerCase().trim() === low) renderWikiGrid();
+    }
+  } catch (_) {}
+}
+
+// Upgrade fuzzyMatchWikiItem to match Vietnamese queries AND nativeName!
+const __origFuzzyMatchV29 = fuzzyMatchWikiItem;
+fuzzyMatchWikiItem = function (item, q) {
+  if (!q) return true;
+  if (__origFuzzyMatchV29(item, q)) return true;
+  const hay = `${item.strMeal || ""} ${item.nativeName || ""} ${item.strArea || ""} ${item.strCategory || ""} ${item.strTags || ""} ${(item.rawRecipeDb?.ingredients || []).join(" ")}`.toLowerCase();
+  const expanded = expandVietnameseQueryTerms(q);
+  if (expanded.some((term) => term !== q.toLowerCase().trim() && hay.includes(term))) return true;
+  if (hasVietnameseChars(q)) maybeTranslateViSearchQuery(q);
+  return false;
+};
+
+// 3. Fast & Food-Strict Photo Resolver (3 concurrent workers + rejects chef portraits like Emeril!)
+const PHOTO_REJECT_RE = /chef|emeril|portrait|person|people|face|selfie|author|host|tv|live|show|book|cover|logo|icon|flag|sign|menu|restaurant|building|map|chart|diagram|cut|svg|poster/i;
+
+fetchBestWikiPhotoForDish = async function (title) {
+  const cleanTitle = String(title || "").replace(/\([^)]*\)/g, "").trim();
+  if (!cleanTitle) return "";
+  const stopWords = new Set(["the", "and", "with", "for", "from", "original", "classic", "style", "homemade", "best", "easy", "quick", "dish", "food", "recipe", "bowl", "plate", "emeril", "essence", "chef"]);
+  const kw = cleanTitle.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2 && !stopWords.has(w));
+  const checkCtrl = (ms) => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  };
+
+  // 1. Wikipedia REST summary (exact culinary topic only!)
+  try {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle.replace(/\s+/g, "_"))}`;
+    const r = await fetch(url, { signal: checkCtrl(3500) });
+    if (r.ok) {
+      const d = await r.json();
+      const desc = `${d?.description || ""} ${d?.extract || ""}`.toLowerCase();
+      const src = d?.thumbnail?.source || "";
+      const isFoodTopic = /dish|food|soup|stew|sauce|salad|seasoning|spice|cake|bread|pasta|noodle|curry|meat|chicken|beef|pork|seafood|dessert|cuisine|meal|snack|drink|cocktail/.test(desc);
+      if (src && isFoodTopic && !PHOTO_REJECT_RE.test(src)) {
+        return src.replace(/\/\d+px-/, "/500px-");
+      }
+    }
+  } catch (_) {}
+
+  // 2. Openverse food-strict query (rejects chef/person/portrait results!)
+  try {
+    const searchQ = (kw.length >= 2 ? `${kw.slice(0, 3).join(" ")}` : cleanTitle) + " recipe food";
+    const url = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(searchQ)}&page_size=10&mature=false`;
+    const r = await fetch(url, { signal: checkCtrl(4000) });
+    if (r.ok) {
+      const d = await r.json();
+      for (const it of d.results || []) {
+        const meta = `${it.title || ""} ${(it.tags || []).map((t) => t.name || t).join(" ")}`.toLowerCase();
+        const thumb = it.thumbnail || it.url || "";
+        const matchesKw = kw.length === 0 || kw.some((w) => meta.includes(w));
+        if (thumb && /^https:\/\//i.test(thumb) && matchesKw && !PHOTO_REJECT_RE.test(meta)) {
+          return thumb;
+        }
+      }
+    }
+  } catch (_) {}
+
+  return "";
+};
+
+// Override photo queue worker to run 3 concurrent lookups (3x faster than v28!)
+runWikiPhotoQueue = async function () {
+  if (__wikiPhotoWorkerRunning) return;
+  __wikiPhotoWorkerRunning = true;
+  const worker = async () => {
+    while (__wikiPhotoQueue.length > 0) {
+      const title = __wikiPhotoQueue.shift();
+      const key = String(title || "").toLowerCase().trim();
+      if (!key || __wikiPhotoCache[key]) continue;
+      __wikiPhotoInFlight.add(key);
+      try {
+        const found = await fetchBestWikiPhotoForDish(title);
+        __wikiPhotoCache[key] = found || "NONE";
+        saveWikiPhotoCache();
+        if (found) {
+          document.querySelectorAll("img[data-wiki-photo-needed]").forEach((el) => {
+            if (el.dataset.wikiPhotoNeeded.toLowerCase().trim() === key) {
+              el.src = found;
+              el.removeAttribute("data-wiki-photo-needed");
+            }
+          });
+        }
+      } finally {
+        __wikiPhotoInFlight.delete(key);
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  __wikiPhotoWorkerRunning = false;
+};
+
+// 4. Instant On-Device EN/VI "Paste Recipe Text" Smart Parser
+function parseNaturalLanguageRecipe(rawText) {
+  const lines = String(rawText || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return null;
+
+  let title = "";
+  let servings = 4;
+  let prepMinutes = 15;
+  let cookMinutes = 20;
+  const ingredients = [];
+  const stepLines = [];
+  let section = "header"; // header | ingredients | steps
+
+  const ingHeaderRe = /^(ingredients?|nguyên liệu|nguyen lieu)\s*:?$/i;
+  const stepHeaderRe = /^(steps?|directions?|instructions?|method|cách làm|cach lam|thực hiện|bước làm)\s*:?$/i;
+  const servRe = /(?:serves?|servings?|khẩu phần|phần ăn)[:\s]*(\d+)|(\d+)\s*(?:servings?|phần)/i;
+  const prepRe = /(?:prep|chuẩn bị)[:\s]*(\d+)\s*(?:min|mins|minutes?|m|phút)?/i;
+  const cookRe = /(?:cook|nấu)[:\s]*(\d+)\s*(?:min|mins|minutes?|m|phút)?/i;
+  const ingLineRe = /^[-•*]\s*(.+)$|^(\d[\d\s\/.,]*)\s*(g|kg|ml|l|tbsp|tsp|cups?|oz|lbs?|cloves?|pinch|quả|muỗng|thìa|tép)?\s+(.+)$/i;
+  const stepNumRe = /^(?:step\s*\d+|bước\s*\d+|\d+[.)])\s*[:.-]?\s*(.+)$/i;
+
+  for (const line of lines) {
+    if (ingHeaderRe.test(line)) { section = "ingredients"; continue; }
+    if (stepHeaderRe.test(line)) { section = "steps"; continue; }
+
+    const sMatch = line.match(servRe);
+    if (sMatch && section === "header") servings = Math.max(1, Number(sMatch[1] || sMatch[2]) || 4);
+    const pMatch = line.match(prepRe);
+    if (pMatch && section === "header") prepMinutes = Math.max(0, Number(pMatch[1]) || 15);
+    const cMatch = line.match(cookRe);
+    if (cMatch && section === "header") cookMinutes = Math.max(0, Number(cMatch[1]) || 20);
+
+    if (section === "header") {
+      if (!title && !servRe.test(line) && !prepRe.test(line) && !cookRe.test(line)) {
+        title = line.replace(/^#+\s*/, "").slice(0, 120);
+      } else if (ingLineRe.test(line)) {
+        section = "ingredients";
+      } else if (stepNumRe.test(line)) {
+        section = "steps";
+      } else {
+        continue;
+      }
+    }
+
+    if (section === "ingredients") {
+      const cleaned = line.replace(/^[-•*]\s*/, "").trim();
+      const m = parseMeasureToMetric(cleaned, cleaned);
+      const nameOnly = cleaned.replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch|quả|muỗng|thìa|tép)?\s*/i, "").trim() || cleaned;
+      ingredients.push({ amount: m.amount, unit: m.unit, name: nameOnly });
+    } else if (section === "steps") {
+      const sm = line.match(stepNumRe);
+      stepLines.push(sm ? sm[1].trim() : line);
+    }
+  }
+
+  const parsedSteps = smartBreakDownSteps(stepLines.join("\n"));
+  return {
+    title: title || "Custom Recipe",
+    servings,
+    prepMinutes,
+    cookMinutes,
+    ingredients: ingredients.length ? ingredients : [{ amount: 100, unit: "g", name: "Main ingredient" }],
+    steps: (parsedSteps.length ? parsedSteps : ["Prepare and cook to taste."]).map((text) => ({
+      text,
+      timerMinutes: smartDetectTimerMinutes(text),
+      tip: generateChefTipForStep(text)
+    }))
+  };
+}
+
+// Wire v29 Paste Recipe Text Modal
+(function setupV29Events() {
+  const openPaste = () => {
+    const m = document.getElementById("paste-recipe-modal");
+    if (!m) return;
+    m.classList.remove("hidden");
+    document.getElementById("paste-recipe-textarea")?.focus();
+  };
+  const closePaste = () => {
+    document.getElementById("paste-recipe-modal")?.classList.add("hidden");
+  };
+  document.getElementById("open-paste-recipe-btn")?.addEventListener("click", openPaste);
+  document.getElementById("close-paste-recipe-btn")?.addEventListener("click", closePaste);
+  document.getElementById("analyze-paste-recipe-btn")?.addEventListener("click", () => {
+    const raw = document.getElementById("paste-recipe-textarea")?.value || "";
+    const parsed = parseNaturalLanguageRecipe(raw);
+    if (!parsed) {
+      showToast("Paste a recipe first so we can analyze it!");
+      return;
+    }
+    document.getElementById("recipe-title-input").value = parsed.title;
+    document.getElementById("recipe-servings-input").value = parsed.servings;
+    document.getElementById("recipe-prep-input").value = parsed.prepMinutes;
+    document.getElementById("recipe-cook-input").value = parsed.cookMinutes;
+    const ingBox = document.getElementById("ingredients-builder");
+    const stepBox = document.getElementById("steps-builder");
+    if (ingBox) {
+      ingBox.innerHTML = "";
+      parsed.ingredients.forEach((ing) => ingBox.appendChild(createIngredientRowEl(ing)));
+    }
+    if (stepBox) {
+      stepBox.innerHTML = "";
+      parsed.steps.forEach((st, idx) => stepBox.appendChild(createStepRowEl(st, idx)));
+    }
+    state.editorSourceOrigin = "personal";
+    state.editorIsAutoFilled = false;
+    autoCalculateNutrition(false);
+    closePaste();
+    document.getElementById("paste-recipe-textarea").value = "";
+    showToast(`Parsed ${parsed.ingredients.length} ingredients & ${parsed.steps.length} steps!`);
+  });
 })();
