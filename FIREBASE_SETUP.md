@@ -9,13 +9,14 @@ FireRecipe runs **100% free** on Firebase's **Spark Plan** (no credit card or bi
 1. **Build → Authentication → Sign-in method** → enable **Email/Password**.
 2. **Authentication → Settings → Authorized domains** → make sure both `localhost` and **`asimayi.github.io`** are listed.
 
-## 3. Publish Cloud Firestore Security Rules (Required for Community & Admin Studio)
+## 3. Publish Cloud Firestore Security Rules (Required for Community, Admin Studio & Sign-Up Approval)
 1. Open **Build → Firestore Database → Rules**.
 2. Copy the entire contents of [`firestore.rules`](./firestore.rules) in this repository, paste it into the editor, and click **Publish**.
 
 These rules enforce:
-- Private per-user isolation under `users/{uid}` and `users/{uid}/recipes/{recipeId}`.
-- Public read + author/admin-controlled write for `communityRecipes/{postId}`.
+- **Admin Sign-Up Approval:** New accounts start with `approvalStatus: "pending"` (cannot self-approve!). Until approved by an admin inside **Admin Studio → Users**, Firestore blocks cloud recipe sync, community posting, likes, and reports — while still letting guests cook locally.
+- Private per-user isolation under `users/{uid}` and `users/{uid}/recipes/{recipeId}` (only owner + admin can read user profile; only admin can list all users).
+- Public read + approved-author/admin-controlled write for `communityRecipes/{postId}`.
 - Atomic signed-in like markers under `communityRecipes/{postId}/likes/{uid}`.
 - Admin-only moderation queue under `communityReports/{reportId}`.
 - Admin-curated global defaults (`starterRecipes/{recipeId}`) and synced settings (`appConfig/global`).
@@ -29,14 +30,6 @@ These rules enforce:
    - Field: `role` (string) = `admin`
 3. Click **Save**, then refresh FireRecipe — **Settings → Admin Studio** will appear automatically!
 
-## 5. Review Reported Community Posts
-You can review reported posts either:
-- Right inside **FireRecipe → Settings → Admin Studio → Reports**, or
-- Inside **Firebase Console → Firestore Database → Data → `communityReports`**.
-
----
-
-### Free Spark Plan Limits (for reference)
-- **Authentication:** 50,000+ monthly active users free
-- **Firestore storage:** 1 GiB free
-- **Daily Firestore quota:** 50,000 reads / 20,000 writes / 20,000 deletes per day
+## 5. Approving New User Sign-Ups (Zero Console Needed)
+1. Open **FireRecipe → Settings → Admin Studio → Users** (pending requests show a badge count right on the `Users` tab).
+2. Tap **Approve** (unlocks Cloud Sync + Community posting immediately), **Reject**, or **Revoke** on any account.
