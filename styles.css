@@ -4599,6 +4599,79 @@ textarea,
   grid-template-columns: repeat(3, 1fr);
 }
 
+.admin-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.admin-user-filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.admin-filter-chip.active {
+  background: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: transparent;
+}
+
+.user-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.user-status-chip.is-pending {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
+.user-status-chip.is-approved {
+  background: var(--accent-sage-soft);
+  color: var(--accent-sage);
+}
+
+.user-status-chip.is-rejected {
+  background: rgba(217, 68, 54, 0.14);
+  color: #c83226;
+}
+
+[data-theme="dark"] .user-status-chip.is-rejected {
+  color: #ff9c92;
+}
+
+.account-status-pill.is-rejected {
+  background: rgba(217, 68, 54, 0.14);
+  border-color: rgba(217, 68, 54, 0.35);
+  color: #c83226;
+}
+
+[data-theme="dark"] .account-status-pill.is-rejected {
+  color: #ff9c92;
+}
+
+.admin-pending-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--accent-terracotta);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  margin-left: 5px;
+}
+
 .admin-panel {
   display: flex;
   flex-direction: column;
