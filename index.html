@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=30" />
+  <link rel="manifest" href="manifest.json?v=31" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=30" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=31" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=30" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=31" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -401,7 +401,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=30" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=31" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -499,16 +499,27 @@
         <button type="button" class="chat-mode-tab" id="chat-tab-friends" data-chat-mode="friends" role="tab" aria-selected="false">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span>Friends</span>
+          <span id="friends-pending-badge" class="friends-pending-badge hidden"></span>
         </button>
       </div>
-      <div class="setting-inline-actions wc-head-actions">
-        <button type="button" id="wc-admin-pin-toggle" class="glass-btn glass-btn-sm hidden" title="Pin Announcement">Pin</button>
-        <button type="button" id="wc-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge expired (24h+) Worldchat &amp; Friendchat messages">Purge</button>
-        <button type="button" id="wc-admin-clear-all-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Delete ALL current Worldchat &amp; Friendchat messages and photos">Clear All</button>
-        <button type="button" id="close-worldchat-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Close Chat">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-        </button>
-      </div>
+      <button type="button" id="close-worldchat-btn" class="glass-btn glass-btn-sm modal-back-btn chat-close-btn" aria-label="Close Chat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+
+    <!-- Dedicated Admin Strip (never crowds top header or clips Close button!) -->
+    <div id="wc-admin-bar" class="wc-admin-bar hidden">
+      <button type="button" id="wc-admin-pin-toggle" class="glass-btn glass-btn-sm hidden" title="Pin Announcement">Pin</button>
+      <button type="button" id="wc-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge expired (24h+) Worldchat &amp; Friendchat messages">Purge 24h+</button>
+      <button type="button" id="wc-admin-clear-all-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Delete ALL current Worldchat &amp; Friendchat messages and photos">Clear All</button>
+    </div>
+
+    <!-- Guest Gate (Zero chat messages or chef directory shown to logged-out Guests!) -->
+    <div id="chat-guest-gate" class="chat-guest-gate hidden">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+      <strong>Join Worldchat &amp; Friends</strong>
+      <p>Sign in to chat with approved FireRecipe chefs, add friends, and send private 24h messages.</p>
+      <button type="button" id="chat-guest-signin-btn" class="glass-btn glass-btn-accent glass-btn-sm">Sign In / Create Account</button>
     </div>
 
     <!-- WORLDCHAT VIEW -->
@@ -1831,7 +1842,9 @@
       </button>
       <div class="walkthrough-actions">
         <button type="button" id="walkthrough-back-btn" class="glass-btn glass-btn-sm">Back</button>
-        <div class="walkthrough-dots" id="walkthrough-dots" aria-hidden="true"></div>
+        <div class="walkthrough-progress-track" aria-hidden="true">
+          <div class="walkthrough-progress-fill" id="walkthrough-progress-fill"></div>
+        </div>
         <button type="button" id="walkthrough-next-btn" class="glass-btn glass-btn-accent glass-btn-sm">Next</button>
       </div>
     </div>
@@ -1927,8 +1940,8 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=30" defer></script>
-  <script type="module" src="firebase-sync.js?v=30"></script>
-  <script src="app.js?v=30" defer></script>
+  <script src="i18n.js?v=31" defer></script>
+  <script type="module" src="firebase-sync.js?v=31"></script>
+  <script src="app.js?v=31" defer></script>
 </body>
 </html>
