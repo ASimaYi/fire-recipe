@@ -30,8 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=7" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=10" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=10" />
+  <link rel="manifest" href="manifest.json?v=10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="FireRecipe" />
+  <meta name="theme-color" content="#d45b30" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -760,9 +765,63 @@
     </div>
   </aside>
 
+  <!-- =========================================================
+       MILESTONE 3: FULL-SCREEN GUIDING COOK MODE ASSISTANT
+       Phase 1: Ingredient Prep Checklist (Mise en Place)
+       Phase 2: Big Step-by-Step Cards + Read-Aloud + Multi-Timers
+       ========================================================= -->
+  <section id="cook-mode-overlay" class="cook-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cook-dish-title">
+    <div class="cook-topbar liquid-glass-strong">
+      <div class="cook-title-wrap">
+        <span class="cook-phase-badge" id="cook-phase-badge">Prep</span>
+        <h2 id="cook-dish-title" class="cook-dish-title">Cook Mode</h2>
+      </div>
+
+      <div class="cook-topbar-actions">
+        <button type="button" id="cook-voice-btn" class="glass-btn glass-btn-sm" title="Read current step aloud">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span id="cook-voice-label">Read</span>
+        </button>
+
+        <button type="button" id="cook-dark-toggle-btn" class="glass-btn glass-btn-sm" title="Toggle high-contrast kitchen dark mode">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span>Dark</span>
+        </button>
+
+        <button type="button" id="cook-close-btn" class="glass-btn glass-icon-only cook-close-btn" aria-label="Exit Cook Mode" title="Exit Cook Mode">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cook-progress-track" aria-hidden="true">
+      <div id="cook-progress-fill" class="cook-progress-fill"></div>
+    </div>
+
+    <main id="cook-mode-body" class="cook-mode-body">
+      <!-- Populated dynamically by app.js -->
+    </main>
+
+    <!-- Floating Multi-Timers Bar (stays visible across ALL steps!) -->
+    <div id="cook-timers-bar" class="cook-timers-bar hidden" aria-label="Active cooking timers"></div>
+
+    <footer id="cook-mode-footer" class="cook-footer liquid-glass-strong">
+      <!-- Populated dynamically by app.js -->
+    </footer>
+  </section>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>
