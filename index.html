@@ -30,23 +30,36 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=24" />
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=24" />
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=24" />
-  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png?v=24" />
-  <link rel="manifest" href="manifest.json?v=24" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json?v=25" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <!-- Open Graph / Twitter Link Preview (fixes iOS Safari Share Sheet using dish photo!) -->
+  <meta property="og:title" content="FireRecipe" />
+  <meta property="og:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://asimayi.github.io/fire-recipe/" />
+  <meta property="og:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="FireRecipe" />
+  <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
+  <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
-  <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
+  <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="aura aura-1"></div>
     <div class="aura aura-2"></div>
     <div class="aura aura-3"></div>
-    <canvas id="ambient-fire-canvas" class="ambient-fire-canvas"></canvas>
   </div>
 
   <!-- =========================================================
@@ -57,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=24" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=25" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -74,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=24" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=25" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -82,23 +95,38 @@
           </div>
         </div>
 
-        <!-- Center Integrated Search Bar (Desktop) -->
-        <div class="menubar-search-wrap" id="menubar-search-wrap">
-          <div class="search-bar liquid-glass-inset">
-            <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-            </svg>
-            <input
-              type="search"
-              id="search-input"
-              placeholder="Search dishes, ingredients, or tags..."
-              data-i18n-placeholder="searchPlaceholder"
-              autocomplete="off"
-            />
+        <!-- Center: Sliding Primary Nav (Desktop) + Integrated Search -->
+        <div class="desktop-center-cluster">
+          <nav class="desktop-sliding-nav" id="desktop-sliding-nav" aria-label="Primary navigation">
+            <span class="nav-slider-pill" id="desktop-nav-slider" aria-hidden="true"></span>
+            <button type="button" class="desktop-nav-tab active" data-nav-tab="All" aria-pressed="true">
+              <span data-i18n="dockDishes">Dishes</span>
+            </button>
+            <button type="button" class="desktop-nav-tab" data-nav-tab="Favorites" aria-pressed="false">
+              <span data-i18n="dockFavorites">Favorites</span>
+            </button>
+            <button type="button" class="desktop-nav-tab" data-nav-tab="Community" aria-pressed="false">
+              <span data-i18n="communityTag">Community</span>
+            </button>
+          </nav>
+
+          <div class="menubar-search-wrap" id="menubar-search-wrap">
+            <div class="search-bar liquid-glass-inset">
+              <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+              </svg>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Search dishes, ingredients, or tags..."
+                data-i18n-placeholder="searchPlaceholder"
+                autocomplete="off"
+              />
+            </div>
+            <!-- Unified Search Results Dropdown (Saved -> Community -> Global Library) -->
+            <div id="desktop-search-dropdown" class="unified-search-dropdown liquid-glass-strong hidden" role="listbox" aria-label="Search suggestions"></div>
           </div>
-          <!-- Unified Search Results Dropdown (Saved -> Community -> Global Library) -->
-          <div id="desktop-search-dropdown" class="unified-search-dropdown liquid-glass-strong hidden" role="listbox" aria-label="Search suggestions"></div>
         </div>
 
         <!-- Right Menu Actions (View Dropdown + New Recipe + Settings) -->
@@ -179,12 +207,12 @@
             </div>
           </div>
 
-          <button id="desktop-cook-btn" class="glass-btn desktop-only-btn desktop-cook-btn" type="button" title="Open Cooking Assistant" aria-label="Open Cooking Assistant">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+          <button id="open-wiki-btn" class="glass-btn desktop-only-btn" type="button" title="Open Cookbook Libraries Wiki" aria-label="Open Cookbook Libraries Wiki">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
             </svg>
-            <span>Cook</span>
-            <span id="desktop-cook-badge" class="desktop-cook-badge hidden">0</span>
+            <span data-i18n="wikiBtn">Wiki</span>
           </button>
 
           <button id="add-recipe-btn" class="glass-btn glass-btn-accent desktop-only-btn" type="button">
@@ -192,24 +220,19 @@
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            <span>New</span>
+            <span data-i18n="newBtn">New</span>
           </button>
 
-          <button id="account-btn" class="glass-btn glass-icon-only account-chip" type="button" aria-label="Account &amp; Cloud Sync" title="Account &amp; Cloud Sync">
+          <!-- Combined Account + Settings Chip (opens Kitchen Settings with Account card at top) -->
+          <button id="settings-btn" class="glass-btn glass-icon-only account-chip" type="button" aria-label="Account and Settings" title="Account &amp; Settings">
             <img id="account-btn-avatar" class="account-chip-avatar hidden" alt="" />
             <span id="account-btn-initials" class="account-chip-initials hidden" aria-hidden="true"></span>
             <svg id="account-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span id="account-sync-dot" class="sync-dot hidden" aria-hidden="true"></span>
-          </button>
-
-          <button id="settings-btn" class="glass-btn glass-icon-only" type="button" aria-label="Open settings" title="Settings &amp; Export">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
+            <span id="account-sync-dot" class="sync-dot hidden" aria-hidden="true"></span>
+            <span id="admin-alert-dot" class="admin-alert-dot hidden" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -237,18 +260,34 @@
         <p id="recipe-count" class="recipe-count">3 dishes</p>
       </div>
 
-      <!-- Community Sort & Refresh Bar (visible only when Community tab is active) -->
+      <!-- Community Search, Sort & Refresh Bar (visible only when Community tab is active) -->
       <div id="community-toolbar" class="community-toolbar liquid-glass hidden" aria-label="Community cookbook controls">
-        <div class="theme-segmented community-sort-seg" role="tablist" aria-label="Sort community dishes">
-          <button type="button" class="seg-btn active" data-comm-sort="newest" role="tab" aria-selected="true">Newest</button>
-          <button type="button" class="seg-btn" data-comm-sort="popular" role="tab" aria-selected="false">Most Liked</button>
-        </div>
-        <div class="community-toolbar-right">
-          <span id="community-status-note" class="community-status-note">Public feed</span>
+        <div class="community-search-row">
+          <div class="search-bar liquid-glass-inset community-search-field">
+            <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input
+              type="search"
+              id="community-search-input"
+              placeholder="Search community dishes or contributors..."
+              data-i18n-placeholder="commSearchPlaceholder"
+              autocomplete="off"
+            />
+          </div>
           <button type="button" id="community-refresh-btn" class="glass-btn glass-btn-sm" aria-label="Refresh community feed" title="Refresh">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-            <span>Refresh</span>
+            <span data-i18n="refresh">Refresh</span>
           </button>
+        </div>
+        <div class="community-controls-row">
+          <div class="theme-segmented community-sort-seg" role="tablist" aria-label="Sort community dishes">
+            <button type="button" class="seg-btn active" data-comm-sort="newest" role="tab" aria-selected="true" data-i18n="latest">Latest</button>
+            <button type="button" class="seg-btn" data-comm-sort="oldest" role="tab" aria-selected="false" data-i18n="oldest">Oldest</button>
+            <button type="button" class="seg-btn" data-comm-sort="popular" role="tab" aria-selected="false" data-i18n="mostLiked">Most Liked</button>
+          </div>
+          <span id="community-status-note" class="community-status-note">Public feed</span>
         </div>
       </div>
     </section>
@@ -265,7 +304,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=24" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=25" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -318,9 +357,30 @@
        PHONE FLOATING APPLE LIQUID GLASS MENU BAR (BOTTOM DOCK)
        Layout: Dishes | Favorites | [Cook (Center)] | Search | New
        ========================================================= -->
-  <nav class="mobile-glass-dock liquid-glass-strong" aria-label="Mobile menu bar">
+  <!-- =========================================================
+       FLOATING COOK ASSISTANT BUTTON (Bottom-Left — mirrors Radio on Bottom-Right!)
+       ========================================================= -->
+  <button
+    type="button"
+    id="floating-cook-btn"
+    class="floating-cook-fab liquid-glass-strong"
+    aria-label="Open Cooking Assistant"
+    title="Open Cooking Assistant"
+  >
+    <span class="dock-cook-badge hidden" id="dock-cook-badge">0</span>
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+    </svg>
+    <span class="floating-cook-label" data-i18n="dockCook">Cook</span>
+  </button>
+
+  <!-- =========================================================
+       MOBILE FLOATING 5-TAB SLIDING LIQUID GLASS DOCK
+       Dishes | Favorites | Community | Search | New
+       ========================================================= -->
+  <nav class="mobile-glass-dock liquid-glass-strong" id="mobile-glass-dock" aria-label="Mobile menu bar">
+    <span class="dock-slider-pill" id="mobile-dock-slider" aria-hidden="true"></span>
     <button type="button" class="dock-item active" data-dock="all">
-      <!-- Hot Food Plate with rising steam SVG -->
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8 6.5c0-1.1.8-1.4.8-2.5"></path>
         <path d="M12 5.5c0-1.1.8-1.4.8-2.5"></path>
@@ -329,42 +389,40 @@
         <path d="M3 16h18"></path>
         <path d="M5.5 19.5h13"></path>
       </svg>
-      <span class="dock-label">Dishes</span>
+      <span class="dock-label" data-i18n="dockDishes">Dishes</span>
     </button>
 
     <button type="button" class="dock-item" data-dock="favorites">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
       </svg>
-      <span class="dock-label">Favorites</span>
+      <span class="dock-label" data-i18n="dockFavorites">Favorites</span>
     </button>
 
-    <!-- CENTER FOCAL BUTTON: Cooking Assistant Mode (returns to ongoing dishes anytime!) -->
-    <button type="button" class="dock-item dock-item-primary" data-dock="cook" id="dock-cook-btn">
-      <span class="dock-cook-badge hidden" id="dock-cook-badge">0</span>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+    <button type="button" class="dock-item" data-dock="community">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <path d="M12 3a14 14 0 0 1 4 9 14 14 0 0 1-4 9 14 14 0 0 1-4-9 14 14 0 0 1 4-9z"></path>
       </svg>
-      <span class="dock-label">Cook</span>
+      <span class="dock-label" data-i18n="dockCommunity">Community</span>
     </button>
 
-    <!-- Search (moved to slot 4 — pops up right above the Search button) -->
     <button type="button" class="dock-item" data-dock="search">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
       </svg>
-      <span class="dock-label">Search</span>
+      <span class="dock-label" data-i18n="dockSearch">Search</span>
     </button>
 
-    <!-- New Recipe (moved to slot 5 where Settings was) -->
     <button type="button" class="dock-item" data-dock="add">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"></circle>
         <line x1="12" y1="8" x2="12" y2="16"></line>
         <line x1="8" y1="12" x2="16" y2="12"></line>
       </svg>
-      <span class="dock-label">New</span>
+      <span class="dock-label" data-i18n="dockNew">New</span>
     </button>
   </nav>
 
@@ -444,11 +502,15 @@
                 </div>
                 <label class="library-check-row">
                   <input type="checkbox" data-lib-id="themealdb" checked />
-                  <span><strong>TheMealDB Global</strong><small>300+ dishes, 25+ nations</small></span>
+                  <span><strong>TheMealDB Global</strong><small>195 nations &amp; 14 categories</small></span>
+                </label>
+                <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="recipedb" checked />
+                  <span><strong>RecipeDB Open Collection</strong><small>561 recipes with real macros</small></span>
                 </label>
                 <label class="library-check-row">
                   <input type="checkbox" data-lib-id="dummyjson" checked />
-                  <span><strong>DummyJSON Kitchen</strong><small>Global meals with calories</small></span>
+                  <span><strong>DummyJSON Kitchen</strong><small>50 global meals with calories</small></span>
                 </label>
                 <label class="library-check-row">
                   <input type="checkbox" data-lib-id="sampleapis" checked />
@@ -460,36 +522,21 @@
                 </label>
                 <label class="library-check-row">
                   <input type="checkbox" data-lib-id="fireclassics" checked />
-                  <span><strong>FireRecipe World Classics</strong><small>13 offline-ready global dishes</small></span>
+                  <span><strong>FireRecipe Foundation Classics</strong><small>Steak, Pho, Pasta, Burgers &amp; more</small></span>
                 </label>
               </div>
             </div>
           </div>
 
-          <!-- Smart Discovery Filter Chips (Nations & Food Types) -->
-          <div class="discover-panel">
-            <div class="discover-label-row">
-              <span class="field-label">Browse by cuisine or food style (no need to type!)</span>
-              <button type="button" id="discover-surprise-btn" class="mini-link-btn">Surprise Me</button>
+          <!-- Quick Launch to Full-Screen Cookbook Libraries Wiki -->
+          <div class="editor-wiki-callout">
+            <div>
+              <strong>Explore the Full Cookbook Libraries Wiki</strong>
+              <small>Browse 1,000+ dishes by country, style, steak &amp; grill, seafood, desserts, or macros.</small>
             </div>
-            <div class="discover-chips" id="discover-cuisine-chips">
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Vietnamese">Vietnamese</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Korean">Korean</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Chinese">Chinese</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Thai">Thai</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Japanese">Japanese</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Italian">Italian</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Mexican">Mexican</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Indian">Indian</button>
-              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="French">French</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Seafood">Seafood</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Vegetarian">Vegetarian</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Comfort">Comfort / Stew</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Dessert">Dessert</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Starter">Snacks</button>
-              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Drinks">Drinks</button>
-            </div>
-            <div id="discover-results" class="discover-results hidden"></div>
+            <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
+              Open Wiki →
+            </button>
           </div>
 
           <div class="form-grid-2">
@@ -800,28 +847,20 @@
 
         <!-- 2. Recipe Card Display Convenience -->
         <div class="settings-group liquid-glass">
-          <div class="setting-group-title">Cozy Atmosphere &amp; Cards</div>
+          <div class="setting-group-title" data-i18n="cardsDisplayTitle">Card Display</div>
 
           <label class="setting-row">
             <span class="setting-info">
-              <strong>Cozy Hearth Fire Background</strong>
-              <small>Calm, low-opacity glowing fire behind glass surfaces</small>
-            </span>
-            <input type="checkbox" id="toggle-ambient-fire" class="glass-switch" checked />
-          </label>
-
-          <label class="setting-row">
-            <span class="setting-info">
-              <strong>Show Nutrition Table on Cards</strong>
-              <small>Display kcal, protein, fat, carbs &amp; sugar per serving</small>
+              <strong data-i18n="cardNutriLabel">Show Nutrition Table on Cards</strong>
+              <small data-i18n="cardNutriDesc">Display kcal, protein, fat, carbs &amp; sugar per serving</small>
             </span>
             <input type="checkbox" id="toggle-card-nutrition" class="glass-switch" checked />
           </label>
 
           <label class="setting-row">
             <span class="setting-info">
-              <strong>Show Scaled Ingredients Preview</strong>
-              <small>Preview top metric ingredients live when adjusting servings</small>
+              <strong data-i18n="cardIngLabel">Show Scaled Ingredients Preview</strong>
+              <small data-i18n="cardIngDesc">Preview top metric ingredients live when adjusting servings</small>
             </span>
             <input type="checkbox" id="toggle-card-ingredients" class="glass-switch" checked />
           </label>
@@ -1285,8 +1324,9 @@
           <p class="settings-subtitle">Moderation queue, global default dishes, and live app config.</p>
         </div>
 
-        <div class="theme-segmented admin-tabs admin-tabs-4" role="tablist" aria-label="Admin sections">
+        <div class="theme-segmented admin-tabs admin-tabs-5" role="tablist" aria-label="Admin sections">
           <button type="button" class="seg-btn active" data-admin-tab="users" role="tab" aria-selected="true" id="admin-tab-users-btn">Users</button>
+          <button type="button" class="seg-btn" data-admin-tab="review" role="tab" aria-selected="false" id="admin-tab-review-btn">Review</button>
           <button type="button" class="seg-btn" data-admin-tab="reports" role="tab" aria-selected="false">Reports</button>
           <button type="button" class="seg-btn" data-admin-tab="starters" role="tab" aria-selected="false">Defaults</button>
           <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">Config</button>
@@ -1303,6 +1343,22 @@
             <button type="button" id="admin-refresh-users-btn" class="glass-btn glass-btn-sm">Refresh</button>
           </div>
           <div id="admin-users-list" class="admin-list"></div>
+        </div>
+
+        <!-- Tab 1: Auto-Filled Community Verification Queue (Bulk Approve/Reject!) -->
+        <div id="admin-panel-review" class="admin-panel hidden">
+          <div class="admin-panel-head admin-bulk-bar">
+            <label class="admin-select-all">
+              <input type="checkbox" id="admin-review-select-all" />
+              <span id="admin-review-count">0 pending</span>
+            </label>
+            <div class="setting-inline-actions">
+              <button type="button" id="admin-bulk-approve-btn" class="glass-btn glass-btn-accent glass-btn-sm" disabled>Approve</button>
+              <button type="button" id="admin-bulk-reject-btn" class="glass-btn glass-btn-danger glass-btn-sm" disabled>Reject</button>
+              <button type="button" id="admin-refresh-review-btn" class="glass-btn glass-btn-sm">Refresh</button>
+            </div>
+          </div>
+          <div id="admin-review-list" class="admin-list"></div>
         </div>
 
         <!-- Tab 1: Reports Queue -->
@@ -1353,10 +1409,11 @@
             <span>Enabled Global Recipe Libraries</span>
             <div id="admin-cfg-libraries" class="admin-lib-checks">
               <label class="library-check-row"><input type="checkbox" data-admin-lib="themealdb" checked /> <span>TheMealDB Global</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="recipedb" checked /> <span>RecipeDB Open Collection (561)</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="dummyjson" checked /> <span>DummyJSON Kitchen</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="sampleapis" checked /> <span>SampleAPIs Recipes</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="thecocktaildb" checked /> <span>TheCocktailDB Drinks</span></label>
-              <label class="library-check-row"><input type="checkbox" data-admin-lib="fireclassics" checked /> <span>Asian &amp; World Classics</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="fireclassics" checked /> <span>Foundation Classics</span></label>
             </div>
           </div>
 
@@ -1454,14 +1511,99 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       FULL-SCREEN COOKBOOK LIBRARIES WIKI PAGE
+       Fuzzy search + library, cuisine, style filters across ALL connected libraries
+       ========================================================= -->
+  <div id="wiki-overlay" class="wiki-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wiki-title">
+    <div class="wiki-topbar liquid-glass-strong">
+      <div class="wiki-topbar-inner container">
+        <button type="button" id="close-wiki-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span data-i18n="back">Back</span>
+        </button>
+        <div class="wiki-title-wrap">
+          <h2 id="wiki-title" data-i18n="wikiTitle">Cookbook Libraries Wiki</h2>
+          <span id="wiki-stats-badge" class="wiki-stats-badge">Loading...</span>
+        </div>
+        <button type="button" id="wiki-surprise-btn" class="glass-btn glass-btn-accent glass-btn-sm" data-i18n="surpriseMe">Surprise Me</button>
+      </div>
+    </div>
+
+    <div class="wiki-content container">
+      <div class="wiki-controls liquid-glass">
+        <div class="wiki-search-row">
+          <div class="search-bar liquid-glass-inset wiki-search-field">
+            <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input
+              type="search"
+              id="wiki-search-input"
+              placeholder="Search any dish, ingredient, steak, pho, pasta, country..."
+              data-i18n-placeholder="wikiSearchPlaceholder"
+              autocomplete="off"
+            />
+          </div>
+          <select id="wiki-library-select" class="glass-input wiki-lib-select" aria-label="Filter by connected library">
+            <option value="all">All Libraries</option>
+            <option value="fireclassics">Foundation Classics</option>
+            <option value="recipedb">RecipeDB (561 w/ macros)</option>
+            <option value="themealdb">TheMealDB (195 nations)</option>
+            <option value="dummyjson">DummyJSON Kitchen</option>
+            <option value="sampleapis">SampleAPIs Cookbook</option>
+            <option value="thecocktaildb">TheCocktailDB Drinks</option>
+          </select>
+        </div>
+
+        <div class="wiki-chip-row" id="wiki-style-chips" aria-label="Filter by style">
+          <button type="button" class="discover-chip active" data-wiki-style="all">All Styles</button>
+          <button type="button" class="discover-chip" data-wiki-style="Steak">Steak &amp; Grill</button>
+          <button type="button" class="discover-chip" data-wiki-style="Seafood">Seafood</button>
+          <button type="button" class="discover-chip" data-wiki-style="Beef">Beef</button>
+          <button type="button" class="discover-chip" data-wiki-style="Chicken">Chicken</button>
+          <button type="button" class="discover-chip" data-wiki-style="Pasta">Pasta &amp; Noodles</button>
+          <button type="button" class="discover-chip" data-wiki-style="Vegetarian">Vegetarian</button>
+          <button type="button" class="discover-chip" data-wiki-style="Breakfast">Breakfast</button>
+          <button type="button" class="discover-chip" data-wiki-style="Dessert">Dessert</button>
+          <button type="button" class="discover-chip" data-wiki-style="Drinks">Drinks</button>
+        </div>
+
+        <div class="wiki-chip-row" id="wiki-cuisine-chips" aria-label="Filter by cuisine or nation">
+          <button type="button" class="discover-chip active" data-wiki-area="all">All Nations</button>
+          <button type="button" class="discover-chip" data-wiki-area="Vietnamese">Vietnamese</button>
+          <button type="button" class="discover-chip" data-wiki-area="Korean">Korean</button>
+          <button type="button" class="discover-chip" data-wiki-area="Japanese">Japanese</button>
+          <button type="button" class="discover-chip" data-wiki-area="Chinese">Chinese</button>
+          <button type="button" class="discover-chip" data-wiki-area="Thai">Thai</button>
+          <button type="button" class="discover-chip" data-wiki-area="Italian">Italian</button>
+          <button type="button" class="discover-chip" data-wiki-area="French">French</button>
+          <button type="button" class="discover-chip" data-wiki-area="Mexican">Mexican</button>
+          <button type="button" class="discover-chip" data-wiki-area="Indian">Indian</button>
+          <button type="button" class="discover-chip" data-wiki-area="American">American</button>
+          <button type="button" class="discover-chip" data-wiki-area="British">British</button>
+          <button type="button" class="discover-chip" data-wiki-area="Spanish">Spanish</button>
+        </div>
+      </div>
+
+      <div id="wiki-grid" class="wiki-grid"></div>
+      <div id="wiki-load-more-wrap" class="community-load-more-wrap hidden">
+        <button type="button" id="wiki-load-more-btn" class="glass-btn">Load More Results</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Compact Dynamic-Island Style Notification Banner -->
   <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite">
     <span class="toast-dot" aria-hidden="true"></span>
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script src="i18n.js?v=24" defer></script>
-  <script type="module" src="firebase-sync.js?v=24"></script>
-  <script src="app.js?v=24" defer></script>
+  <script src="i18n.js?v=25" defer></script>
+  <script type="module" src="firebase-sync.js?v=25"></script>
+  <script src="app.js?v=25" defer></script>
 </body>
 </html>
