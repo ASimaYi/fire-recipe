@@ -6995,3 +6995,43 @@ input[type="search"]::-webkit-search-results-decoration {
   width: 78px;
   accent-color: var(--accent-terracotta);
 }
+
+/* =========================================================
+   V29: PILL CLEARANCE, RIGHT GUTTER & PASTE RECIPE PARSER
+   ========================================================= */
+
+/* Generous bottom scroll clearance so EVERY card's Save button clears floating pills! */
+main.main-content {
+  padding-bottom: 195px !important;
+}
+
+@media (max-width: 680px) {
+  main.main-content {
+    padding-bottom: 245px !important;
+  }
+}
+
+/* Desktop right-edge gutter so floating Cook / Chat / Radio pills never overlap rightmost card Save button even at rest! */
+@media (min-width: 980px) {
+  #recipe-grid:not(.view-list),
+  #explore-wiki-panel,
+  #community-toolbar {
+    padding-right: 112px;
+  }
+}
+
+.paste-recipe-textarea {
+  width: 100%;
+  min-height: 210px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  resize: vertical;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 680px) {
+  .paste-recipe-textarea {
+    font-size: 16px; /* prevent iOS Safari zoom */
+  }
+}
