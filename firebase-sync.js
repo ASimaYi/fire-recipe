@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=24";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=25";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -401,8 +401,9 @@ async function fetchCommunityPosts({ sortBy = "newest", pageSize = 20, cursor = 
   const { collection, query, orderBy, limit, startAfter, getDocs } = inst.fsMod;
   const col = collection(inst.db, "communityRecipes");
   const primaryField = sortBy === "popular" ? "likesCount" : "createdAt";
+  const direction = sortBy === "oldest" ? "asc" : "desc";
 
-  const constraints = [orderBy(primaryField, "desc")];
+  const constraints = [orderBy(primaryField, direction)];
   if (cursor) constraints.push(startAfter(cursor));
   constraints.push(limit(pageSize + 1));
 
@@ -467,6 +468,8 @@ async function publishCommunityPost(user, recipe) {
     ...clean,
     postId,
     sourceRecipeId: String(recipe.id),
+    sourceOrigin: recipe.sourceOrigin === "library" || recipe.isAutoFilled ? "library" : "personal",
+    isAutoFilled: Boolean(recipe.isAutoFilled || recipe.sourceOrigin === "library"),
     authorUid: user.uid,
     authorName,
     likesCount: 0,
@@ -475,6 +478,95 @@ async function publishCommunityPost(user, recipe) {
     updatedAt: serverTimestamp()
   });
   return { postId, updated: false, skippedPhoto };
+}
+
+async function submitAutoFilledForReview(user, recipe) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!user?.uid) throw new Error("Sign in to submit recipes for review.");
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+
+  const submissionId = `${user.uid}_${recipe.id}`;
+  const { clean, skippedPhoto } = sanitizeCommunityPayload(recipe);
+  const authorName = String(user.displayName || "FireRecipe Chef").trim().slice(0, 80) || "FireRecipe Chef";
+
+  await setDoc(doc(inst.db, "communitySubmissions", submissionId), {
+    ...clean,
+    sourceRecipeId: String(recipe.id),
+    sourceLibrary: String(recipe.sourceLibrary || "Global Library").slice(0, 80),
+    sourceOrigin: "library",
+    isAutoFilled: true,
+    authorUid: user.uid,
+    authorName,
+    status: "pending",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  return { submissionId, skippedPhoto };
+}
+
+async function fetchCommunitySubmissions() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, query, orderBy, limit, getDocs } = inst.fsMod;
+  const snap = await getDocs(
+    query(collection(inst.db, "communitySubmissions"), orderBy("createdAt", "desc"), limit(100))
+  );
+  return snap.docs.map((d) => {
+    const data = d.data() || {};
+    return {
+      ...data,
+      submissionId: d.id,
+      status: data.status || "pending",
+      createdAtMs: toMillis(data.createdAt)
+    };
+  });
+}
+
+async function reviewCommunitySubmission(submission, decision, adminUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !submission?.submissionId) throw new Error("Invalid submission.");
+  const { doc, setDoc, updateDoc, serverTimestamp } = inst.fsMod;
+  const isApprove = decision === "approved";
+
+  if (isApprove) {
+    const postId = String(submission.submissionId);
+    const { clean } = sanitizeCommunityPayload(submission);
+    await setDoc(doc(inst.db, "communityRecipes", postId), {
+      ...clean,
+      postId,
+      sourceRecipeId: String(submission.sourceRecipeId || submission.id || postId),
+      sourceOrigin: "library",
+      isAutoFilled: true,
+      authorUid: String(submission.authorUid || adminUid || ""),
+      authorName: String(submission.authorName || "FireRecipe Chef").slice(0, 80),
+      likesCount: 0,
+      isFeatured: false,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  }
+
+  await updateDoc(doc(inst.db, "communitySubmissions", String(submission.submissionId)), {
+    status: isApprove ? "approved" : "rejected",
+    reviewedAt: serverTimestamp(),
+    reviewedBy: String(adminUid || ""),
+    updatedAt: serverTimestamp()
+  });
+}
+
+async function bulkReviewCommunitySubmissions(submissions, decision, adminUid) {
+  let ok = 0;
+  let failed = 0;
+  for (const sub of submissions || []) {
+    try {
+      await reviewCommunitySubmission(sub, decision, adminUid);
+      ok += 1;
+    } catch (_) {
+      failed += 1;
+    }
+  }
+  return { ok, failed };
 }
 
 async function updateCommunityPostAsAdmin(postId, patch) {
@@ -623,6 +715,10 @@ window.FireRecipeCloud = {
   fetchCommunityPosts,
   fetchUserLikedPostIds,
   publishCommunityPost,
+  submitAutoFilledForReview,
+  fetchCommunitySubmissions,
+  reviewCommunitySubmission,
+  bulkReviewCommunitySubmissions,
   updateCommunityPostAsAdmin,
   deleteCommunityPost,
   toggleCommunityLike,
