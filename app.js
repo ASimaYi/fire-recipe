@@ -844,6 +844,8 @@ function getTopOpenModalEl() {
   if (walkEl && !walkEl.classList.contains("hidden")) return walkEl;
   const cookEl = document.getElementById("cook-mode-overlay");
   if (cookEl && !cookEl.classList.contains("hidden")) return cookEl;
+  const pendingEl = document.getElementById("pending-approval-modal");
+  if (pendingEl && !pendingEl.classList.contains("hidden")) return pendingEl;
   const reportEl = document.getElementById("report-modal");
   if (reportEl && !reportEl.classList.contains("hidden")) return reportEl;
   const adminEl = document.getElementById("admin-modal");
@@ -5654,6 +5656,8 @@ function setupEventListeners() {
       closeWalkthrough({ markDone: true, fromPopstate: true });
     } else if (!document.getElementById("cook-mode-overlay").classList.contains("hidden") && nextOverlay !== "cook") {
       closeCookMode({ fromPopstate: true });
+    } else if (!document.getElementById("pending-approval-modal")?.classList.contains("hidden") && nextOverlay !== "pending") {
+      closePendingApprovalModal({ fromPopstate: true });
     } else if (!document.getElementById("report-modal")?.classList.contains("hidden") && nextOverlay !== "report") {
       closeReportModal({ fromPopstate: true });
     } else if (!document.getElementById("admin-modal")?.classList.contains("hidden") && nextOverlay !== "admin") {
@@ -5777,6 +5781,11 @@ function setupEventListeners() {
       const mobilePopEl = document.getElementById("mobile-search-popover");
       if (mobilePopEl && !mobilePopEl.classList.contains("hidden")) {
         closeMobileSearchPopover({ restoreFocus: true });
+        return;
+      }
+      const pendingModalEl = document.getElementById("pending-approval-modal");
+      if (pendingModalEl && !pendingModalEl.classList.contains("hidden")) {
+        closePendingApprovalModal();
         return;
       }
       const reportModalEl = document.getElementById("report-modal");
@@ -6146,9 +6155,19 @@ function updateAccountUI() {
     signedOutView?.classList.add("hidden");
     signedInView?.classList.remove("hidden");
     if (statusPill) {
-      statusPill.textContent = authState.syncing ? "Syncing..." : "Cloud Connected";
-      statusPill.classList.add("is-connected");
-      statusPill.classList.remove("is-setup");
+      if (authState.approvalStatus === "pending" && !authState.isAdmin) {
+        statusPill.textContent = "Pending Approval";
+        statusPill.classList.remove("is-connected", "is-rejected");
+        statusPill.classList.add("is-setup");
+      } else if (authState.approvalStatus === "rejected" && !authState.isAdmin) {
+        statusPill.textContent = "Not Approved";
+        statusPill.classList.remove("is-connected", "is-setup");
+        statusPill.classList.add("is-rejected");
+      } else {
+        statusPill.textContent = authState.syncing ? "Syncing..." : "Cloud Connected";
+        statusPill.classList.add("is-connected");
+        statusPill.classList.remove("is-setup", "is-rejected");
+      }
     }
     const nameEl = document.getElementById("settings-account-name");
     const emailEl = document.getElementById("settings-account-email");
@@ -6301,7 +6320,7 @@ function syncLibraryCheckboxesUI() {
 }
 
 function scheduleCloudProfileSync() {
-  if (!authState.user || !window.FireRecipeCloud?.isConfigured()) return;
+  if (!authState.user || !isUserApproved() || !window.FireRecipeCloud?.isConfigured()) return;
   clearTimeout(cloudProfileSyncTimer);
   cloudProfileSyncTimer = setTimeout(async () => {
     if (!authState.user) return;
@@ -6327,7 +6346,7 @@ function scheduleCloudProfileSync() {
 }
 
 async function syncRecipeUpsertToCloud(recipe) {
-  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipe) return;
+  if (!authState.user || !isUserApproved() || !window.FireRecipeCloud?.isConfigured() || !recipe) return;
   try {
     authState.syncing = true;
     updateAccountUI();
@@ -6345,7 +6364,7 @@ async function syncRecipeUpsertToCloud(recipe) {
 }
 
 async function syncRecipeDeleteToCloud(recipeId) {
-  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipeId) return;
+  if (!authState.user || !isUserApproved() || !window.FireRecipeCloud?.isConfigured() || !recipeId) return;
   try {
     authState.syncing = true;
     updateAccountUI();
@@ -6359,7 +6378,7 @@ async function syncRecipeDeleteToCloud(recipeId) {
 }
 
 async function syncBatchRecipesToCloud(recipes) {
-  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipes?.length) return;
+  if (!authState.user || !isUserApproved() || !window.FireRecipeCloud?.isConfigured() || !recipes?.length) return;
   try {
     authState.syncing = true;
     updateAccountUI();
@@ -6702,12 +6721,55 @@ const communityState = {
 };
 
 const adminState = {
-  activeTab: "reports",
+  activeTab: "users",
+  userFilter: "pending",
+  users: [],
   reports: [],
   starters: []
 };
 
 authState.isAdmin = false;
+authState.approvalStatus = "approved"; // "approved" | "pending" | "rejected"
+
+function isUserApproved() {
+  if (!authState.user) return false;
+  if (authState.isAdmin) return true;
+  return authState.approvalStatus === "approved";
+}
+
+function openPendingApprovalModal(status = "pending") {
+  const modal = document.getElementById("pending-approval-modal");
+  if (!modal) return;
+  const badge = document.getElementById("pending-status-badge");
+  const title = document.getElementById("pending-approval-title");
+  const desc = document.getElementById("pending-approval-desc");
+  const checkBtn = document.getElementById("pending-check-btn");
+  const isRejected = status === "rejected";
+  if (badge) {
+    badge.textContent = isRejected ? "Not Approved" : "Pending Approval";
+    badge.classList.toggle("is-rejected", isRejected);
+    badge.classList.toggle("is-setup", !isRejected);
+  }
+  if (title) title.textContent = isRejected ? "Account Not Approved" : "Waiting for Admin Approval";
+  if (desc) {
+    desc.textContent = isRejected
+      ? "The FireRecipe admin did not approve this sign-up request. You can continue using FireRecipe locally in Guest Mode."
+      : "Your account request has been received! Until the FireRecipe admin approves your sign-up, you can keep cooking in Guest Mode locally. Cloud Sync & Community posting unlock automatically once approved.";
+  }
+  if (checkBtn) checkBtn.classList.toggle("hidden", isRejected);
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("pending");
+  focusInitialOverlayElement(modal, isRejected ? "#pending-guest-btn" : "#pending-check-btn");
+}
+
+function closePendingApprovalModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("pending-approval-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("pending", fromPopstate);
+}
 
 function loadCachedAppConfig() {
   try {
@@ -6987,6 +7049,11 @@ async function handlePublishToCommunity(recipe) {
     showToast("Sign in to share dishes with the community.");
     return;
   }
+  if (!isUserApproved()) {
+    closeRecipeModal({ restoreFocus: false });
+    setTimeout(() => openPendingApprovalModal(authState.approvalStatus), 180);
+    return;
+  }
   if (remoteAppConfig.communityPostingEnabled === false && !authState.isAdmin) {
     showToast("Community posting is temporarily paused by admin.");
     return;
@@ -7034,6 +7101,10 @@ function saveCommunityPostToLocal(post) {
 async function handleCommunityLikeClick(postId) {
   if (!authState.user) {
     showToast("Sign in to like community dishes.");
+    return;
+  }
+  if (!isUserApproved()) {
+    openPendingApprovalModal(authState.approvalStatus);
     return;
   }
   try {
@@ -7126,6 +7197,11 @@ function openReportModal(post) {
     showToast("Sign in to report a community dish.");
     return;
   }
+  if (!isUserApproved()) {
+    closeRecipeModal({ restoreFocus: false });
+    setTimeout(() => openPendingApprovalModal(authState.approvalStatus), 180);
+    return;
+  }
   communityState.pendingReportPost = post;
   const label = document.getElementById("report-post-label");
   if (label) label.textContent = `Report "${post.title}" for review by the FireRecipe admin.`;
@@ -7160,7 +7236,7 @@ function openAdminModal() {
     modal.classList.remove("hidden");
     document.body.style.overflow = "hidden";
     pushOverlayHistory("admin");
-    switchAdminTab(adminState.activeTab || "reports");
+    switchAdminTab(adminState.activeTab || "users");
     focusInitialOverlayElement(modal, "#close-admin-btn");
   }, 180);
 }
@@ -7180,13 +7256,87 @@ function switchAdminTab(tab) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
   });
+  document.getElementById("admin-panel-users")?.classList.toggle("hidden", tab !== "users");
   document.getElementById("admin-panel-reports")?.classList.toggle("hidden", tab !== "reports");
   document.getElementById("admin-panel-starters")?.classList.toggle("hidden", tab !== "starters");
   document.getElementById("admin-panel-config")?.classList.toggle("hidden", tab !== "config");
 
+  if (tab === "users") loadAdminUsers();
   if (tab === "reports") loadAdminReports();
   if (tab === "starters") loadAdminStarters();
   if (tab === "config") syncAdminConfigFormUI();
+}
+
+function updateAdminUsersPendingBadge() {
+  const pendingCount = adminState.users.filter((u) => u.approvalStatus === "pending").length;
+  const tabBtn = document.getElementById("admin-tab-users-btn");
+  if (tabBtn) {
+    tabBtn.innerHTML =
+      pendingCount > 0
+        ? `Users <span class="admin-pending-banner">${pendingCount}</span>`
+        : "Users";
+  }
+}
+
+function renderAdminUsersList() {
+  const listEl = document.getElementById("admin-users-list");
+  if (!listEl) return;
+  const filter = adminState.userFilter || "pending";
+  const rows = adminState.users.filter((u) => {
+    if (filter === "all") return true;
+    return u.approvalStatus === filter;
+  });
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="admin-empty-note">${
+      filter === "pending"
+        ? "No pending sign-ups — you're all caught up!"
+        : `No ${escapeHtml(filter)} accounts found.`
+    }</div>`;
+    return;
+  }
+  listEl.innerHTML = rows
+    .map((u) => {
+      const status = u.approvalStatus || "approved";
+      const chipCls = status === "pending" ? "is-pending" : status === "rejected" ? "is-rejected" : "is-approved";
+      const isSelf = authState.user && u.uid === authState.user.uid;
+      const dateStr = u.requestedAtMs
+        ? new Date(u.requestedAtMs).toLocaleDateString([], { month: "short", day: "numeric" })
+        : "";
+      return `
+        <div class="admin-list-row">
+          <div class="admin-list-row-top">
+            <div>
+              <strong>${escapeHtml(u.displayName)}${isSelf ? " (You)" : ""}</strong>
+              <small>${escapeHtml(u.email || u.uid)}${dateStr ? ` • ${escapeHtml(dateStr)}` : ""}</small>
+            </div>
+            <span class="user-status-chip ${chipCls}">${escapeHtml(status)}</span>
+          </div>
+          ${
+            isSelf
+              ? ""
+              : `<div class="admin-list-actions">
+                  ${status !== "approved" ? `<button type="button" class="glass-btn glass-btn-accent glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="approved">Approve</button>` : ""}
+                  ${status === "pending" ? `<button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="rejected">Reject</button>` : ""}
+                  ${status === "approved" ? `<button type="button" class="glass-btn glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="pending">Revoke</button>` : ""}
+                </div>`
+          }
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function loadAdminUsers() {
+  const listEl = document.getElementById("admin-users-list");
+  if (!listEl) return;
+  listEl.innerHTML = `<div class="admin-empty-note">Loading accounts...</div>`;
+  try {
+    adminState.users = await window.FireRecipeCloud.fetchAllUsersForAdmin();
+    updateAdminUsersPendingBadge();
+    renderAdminUsersList();
+  } catch (err) {
+    listEl.innerHTML = `<div class="admin-empty-note">${escapeHtml(formatCommunityError(err))}</div>`;
+  }
 }
 
 async function loadAdminReports() {
@@ -7319,6 +7469,78 @@ function setupCommunityAndAdminEvents() {
     btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
   });
   document.getElementById("admin-refresh-reports-btn")?.addEventListener("click", loadAdminReports);
+  document.getElementById("admin-refresh-users-btn")?.addEventListener("click", loadAdminUsers);
+
+  document.querySelectorAll("[data-user-filter]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      adminState.userFilter = chip.dataset.userFilter;
+      document.querySelectorAll("[data-user-filter]").forEach((c) => {
+        c.classList.toggle("active", c.dataset.userFilter === adminState.userFilter);
+      });
+      renderAdminUsersList();
+    });
+  });
+
+  document.getElementById("admin-users-list")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-admin-approve-uid]");
+    if (!btn || !authState.user) return;
+    const targetUid = btn.dataset.adminApproveUid;
+    const nextStatus = btn.dataset.approvalVal;
+    btn.disabled = true;
+    try {
+      await window.FireRecipeCloud.setUserApprovalStatus(targetUid, nextStatus, authState.user.uid);
+      const userRec = adminState.users.find((u) => u.uid === targetUid);
+      if (userRec) userRec.approvalStatus = nextStatus;
+      updateAdminUsersPendingBadge();
+      renderAdminUsersList();
+      showToast(
+        nextStatus === "approved"
+          ? "Account approved!"
+          : nextStatus === "rejected"
+          ? "Account rejected."
+          : "Access revoked (set to pending)."
+      );
+    } catch (err) {
+      btn.disabled = false;
+      showToast(formatCommunityError(err));
+    }
+  });
+
+  // Pending Approval Modal actions
+  document.getElementById("close-pending-btn")?.addEventListener("click", () => closePendingApprovalModal());
+  document.getElementById("pending-guest-btn")?.addEventListener("click", () => closePendingApprovalModal());
+  document.getElementById("pending-approval-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "pending-approval-modal") closePendingApprovalModal();
+  });
+  document.getElementById("pending-signout-btn")?.addEventListener("click", async () => {
+    closePendingApprovalModal();
+    await window.FireRecipeCloud?.signOutUser();
+    showToast("Signed out. Switched to Guest Mode.");
+  });
+  document.getElementById("pending-check-btn")?.addEventListener("click", async () => {
+    if (!authState.user) return;
+    const btn = document.getElementById("pending-check-btn");
+    if (btn) btn.disabled = true;
+    try {
+      const { profile } = await window.FireRecipeCloud.pullUserCloudData(authState.user.uid);
+      const status = profile?.approvalStatus || "pending";
+      authState.approvalStatus = status;
+      updateAccountUI();
+      if (status === "approved") {
+        closePendingApprovalModal();
+        showToast("You're approved! Cloud Sync is now active.");
+        handleCloudUserChange(authState.user, { isInitial: false });
+      } else if (status === "rejected") {
+        openPendingApprovalModal("rejected");
+      } else {
+        showToast("Still waiting for admin approval.");
+      }
+    } catch (_) {
+      showToast("Couldn't check status right now.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 
   document.getElementById("admin-reports-list")?.addEventListener("click", async (e) => {
     const dismissBtn = e.target.closest("[data-admin-dismiss-report]");
@@ -7428,11 +7650,69 @@ async function loadPublicGlobalConfigAndStarters() {
   } catch (_) {}
 }
 
-// Re-check admin role whenever auth user changes
+// Gate sign-ups with Admin Approval before running cloud sync
 const _origHandleCloudUserChange = handleCloudUserChange;
 handleCloudUserChange = async function (user, opts) {
+  if (!user) {
+    authState.isAdmin = false;
+    authState.approvalStatus = "approved";
+    updateAdminVisibilityUI();
+    await _origHandleCloudUserChange(null, opts);
+    return;
+  }
+
+  authState.user = user;
+  authState.syncing = true;
+  updateAccountUI();
+
+  // Check Admin status first (admins are always approved)
+  try {
+    authState.isAdmin = await window.FireRecipeCloud.checkIsAdmin(user.uid);
+  } catch (_) {
+    authState.isAdmin = false;
+  }
+  updateAdminVisibilityUI();
+
+  if (authState.isAdmin) {
+    authState.approvalStatus = "approved";
+    await _origHandleCloudUserChange(user, opts);
+    // Quietly fetch pending user count so Admin Studio shows badge immediately
+    try {
+      adminState.users = await window.FireRecipeCloud.fetchAllUsersForAdmin();
+      updateAdminUsersPendingBadge();
+    } catch (_) {}
+    if (state.activeCategory === "Community") loadCommunityFeed({ reset: true });
+    return;
+  }
+
+  // Non-admin: check approvalStatus on users/{uid}
+  let profile = null;
+  try {
+    const res = await window.FireRecipeCloud.pullUserCloudData(user.uid);
+    profile = res?.profile || null;
+  } catch (_) {}
+
+  if (!profile) {
+    // Brand-new signup: register profile with approvalStatus: "pending"
+    try {
+      profile = await window.FireRecipeCloud.ensurePendingUserProfile(user);
+    } catch (_) {}
+  }
+
+  // Legacy existing docs without approvalStatus remain approved; new signups are "pending"
+  const status = profile?.approvalStatus || "approved";
+  authState.approvalStatus = status;
+  authState.syncing = false;
+  updateAccountUI();
+
+  if (status === "pending" || status === "rejected") {
+    if (!opts?.isInitial || status === "pending") {
+      setTimeout(() => openPendingApprovalModal(status), 160);
+    }
+    return;
+  }
+
   await _origHandleCloudUserChange(user, opts);
-  await refreshAdminStatus();
   if (state.activeCategory === "Community") {
     loadCommunityFeed({ reset: true });
   }
