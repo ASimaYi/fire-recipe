@@ -353,11 +353,197 @@ const DEFAULT_SETTINGS = {
 };
 
 const RADIO_STATIONS = [
-  { id: "3h2Icu41e1k", name: "Hearth Jazz", sub: "Warm Cooking Jazz • CH 1", freq: "88.5", needle: 10 },
-  { id: "WYbBXGiPsNI", name: "Brunch Vinyl", sub: "Golden Café Beats • CH 2", freq: "93.2", needle: 29 },
-  { id: "iE1MvtIFJxY", name: "Midnight Bistro", sub: "Slow Acoustic Lo-Fi • CH 3", freq: "97.8", needle: 49 },
-  { id: "TceIWoHzSAw", name: "Autumn Fire", sub: "Fireside Instrumentals • CH 4", freq: "102.4", needle: 69 },
-  { id: "-89jIXmjX2Q", name: "Late Simmer", sub: "Chill Night Radio • CH 5", freq: "106.9", needle: 88 }
+  { url: "https://streams.fluxfm.de/Chillhop/mp3-128/", name: "Chillhop Live", sub: "Ad-Free Lo-Fi Beats • CH 1", freq: "88.5", needle: 10 },
+  { url: "https://ice5.somafm.com/groovesalad-128-mp3", name: "Groove Salad", sub: "Warm Downtempo • CH 2", freq: "93.2", needle: 29 },
+  { url: "https://ice5.somafm.com/fluid-128-mp3", name: "Fluid Beats", sub: "Instrumental Hip-Hop • CH 3", freq: "97.8", needle: 49 },
+  { url: "https://icecast.walmradio.com:8443/jazz", name: "Adroit Jazz", sub: "Late-Night Bistro Jazz • CH 4", freq: "102.4", needle: 69 },
+  { url: "https://ice5.somafm.com/lush-128-mp3", name: "Lush Lounge", sub: "Cozy Mellow Vocals • CH 5", freq: "106.9", needle: 88 }
+];
+
+// Built-in Asian & World Classics Library (instant & offline-ready!)
+const FIRE_CLASSICS = [
+  {
+    source: "fireclassics",
+    strMeal: "Vietnamese Beef Pho (Pho Bo)",
+    strArea: "Vietnamese",
+    strCategory: "Comfort",
+    strMealThumb: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 25,
+    cookMinutes: 180,
+    servings: 4,
+    ingredients: [
+      { amount: 600, unit: "g", name: "Beef Steak (thinly sliced)" },
+      { amount: 400, unit: "g", name: "Rice Noodles" },
+      { amount: 1800, unit: "ml", name: "Chicken Broth / Stock" },
+      { amount: 150, unit: "g", name: "Yellow / Red Onion" },
+      { amount: 60, unit: "g", name: "Fresh Ginger" },
+      { amount: 45, unit: "ml", name: "Fish Sauce" },
+      { amount: 30, unit: "g", name: "Fresh Cilantro" },
+      { amount: 30, unit: "g", name: "Fresh Basil" }
+    ],
+    steps: [
+      { text: "Char halved onion and sliced ginger over a hot dry skillet for 5 minutes until fragrant and lightly blackened.", timerMinutes: 5 },
+      { text: "Simmer broth with charred onion, ginger, star anise, and cinnamon gently for 2 hrs to build deep aromatic warmth.", timerMinutes: 120 },
+      { text: "Season the broth with fish sauce and a pinch of sugar, then strain out the solids.", timerMinutes: 0 },
+      { text: "Soak rice noodles in hot water until tender, about 6 minutes, then drain and divide between bowls.", timerMinutes: 6 },
+      { text: "Top noodles with thinly sliced raw beef, ladle boiling-hot broth over top to cook the beef instantly, and garnish with basil and cilantro.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Vietnamese Bun Cha Hanoi",
+    strArea: "Vietnamese",
+    strCategory: "Dinner",
+    strMealThumb: "https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 20,
+    cookMinutes: 20,
+    servings: 4,
+    ingredients: [
+      { amount: 500, unit: "g", name: "Pork Belly" },
+      { amount: 320, unit: "g", name: "Rice Noodles" },
+      { amount: 45, unit: "ml", name: "Fish Sauce" },
+      { amount: 30, unit: "g", name: "Dark Brown Sugar" },
+      { amount: 20, unit: "g", name: "Fresh Garlic" },
+      { amount: 30, unit: "ml", name: "Lime Juice" },
+      { amount: 40, unit: "g", name: "Fresh Cilantro" }
+    ],
+    steps: [
+      { text: "Slice pork belly thinly and marinate with fish sauce, brown sugar, and minced garlic for 30 minutes.", timerMinutes: 30 },
+      { text: "Whisk warm water, fish sauce, lime juice, sugar, and sliced chili to make the dipping broth (nuoc cham).", timerMinutes: 0 },
+      { text: "Grill or pan-sear the pork over high heat for 4 minutes per side until caramelized and smoky.", timerMinutes: 8 },
+      { text: "Serve warm pork in dipping broth alongside soft rice noodles and plenty of fresh herbs.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Korean Dolsot Bibimbap",
+    strArea: "Korean",
+    strCategory: "Dinner",
+    strMealThumb: "https://images.unsplash.com/photo-1553163147-622ab57be1c7?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 20,
+    cookMinutes: 20,
+    servings: 2,
+    ingredients: [
+      { amount: 300, unit: "g", name: "Jasmine Rice (cooked)" },
+      { amount: 220, unit: "g", name: "Ground Beef" },
+      { amount: 120, unit: "g", name: "Fresh Baby Spinach" },
+      { amount: 100, unit: "g", name: "Carrot" },
+      { amount: 100, unit: "g", name: "Mushrooms" },
+      { amount: 100, unit: "g", name: "Whole Egg" },
+      { amount: 25, unit: "ml", name: "Sesame Oil" },
+      { amount: 20, unit: "ml", name: "Soy Sauce" }
+    ],
+    steps: [
+      { text: "Blanch spinach for 1 minute, squeeze dry, and toss with a pinch of salt and 5 ml sesame oil.", timerMinutes: 1 },
+      { text: "Sauté julienned carrots and sliced mushrooms separately until tender-crisp, about 3 minutes each.", timerMinutes: 3 },
+      { text: "Brown beef with soy sauce, garlic, and remaining sesame oil for 5 minutes until savory.", timerMinutes: 5 },
+      { text: "Fry eggs sunny-side up until whites are set and edges turn lacy.", timerMinutes: 3 },
+      { text: "Arrange warm rice in bowls, fan the toppings around the center, crown with egg, and serve with gochujang sauce.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Korean Kimchi Jjigae Stew",
+    strArea: "Korean",
+    strCategory: "Comfort",
+    strMealThumb: "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 10,
+    cookMinutes: 25,
+    servings: 3,
+    ingredients: [
+      { amount: 250, unit: "g", name: "Pork Belly" },
+      { amount: 250, unit: "g", name: "Firm Tofu" },
+      { amount: 700, unit: "ml", name: "Chicken Broth / Stock" },
+      { amount: 15, unit: "ml", name: "Sesame Oil" },
+      { amount: 60, unit: "g", name: "Green Onion / Scallion" },
+      { amount: 15, unit: "g", name: "Fresh Garlic" }
+    ],
+    steps: [
+      { text: "Sauté sliced pork belly in sesame oil over medium heat for 4 minutes until edges begin to render.", timerMinutes: 4 },
+      { text: "Add chopped aged kimchi and minced garlic, stir-frying for 3 minutes until deeply fragrant.", timerMinutes: 3 },
+      { text: "Pour in broth, bring to a lively boil, then lower heat and simmer covered for 18 minutes.", timerMinutes: 18 },
+      { text: "Nestle sliced firm tofu into the stew and simmer gently for 5 minutes more.", timerMinutes: 5 },
+      { text: "Finish with chopped green onions and serve bubbling hot with steamed rice.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Sichuan Mapo Tofu",
+    strArea: "Chinese",
+    strCategory: "Dinner",
+    strMealThumb: "https://images.unsplash.com/photo-1541696432-82c6da8ce7bf?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 10,
+    cookMinutes: 18,
+    servings: 3,
+    ingredients: [
+      { amount: 450, unit: "g", name: "Firm Tofu" },
+      { amount: 180, unit: "g", name: "Ground Beef" },
+      { amount: 20, unit: "g", name: "Fresh Garlic" },
+      { amount: 15, unit: "g", name: "Fresh Ginger" },
+      { amount: 30, unit: "ml", name: "Soy Sauce" },
+      { amount: 300, unit: "ml", name: "Chicken Broth / Stock" },
+      { amount: 20, unit: "ml", name: "Vegetable / Canola Oil" },
+      { amount: 30, unit: "g", name: "Green Onion / Scallion" }
+    ],
+    steps: [
+      { text: "Cut tofu into neat 2 cm cubes and gently blanch in lightly salted hot water for 2 minutes to prevent crumbling.", timerMinutes: 2 },
+      { text: "Stir-fry minced beef in oil over medium-high heat for 4 minutes until crisp and browned.", timerMinutes: 4 },
+      { text: "Add garlic, ginger, and chili bean paste; fry on medium-low for 2 minutes until the oil turns ruby red.", timerMinutes: 2 },
+      { text: "Pour in broth and soy sauce, slide in the tofu, and simmer gently for 6 minutes so it absorbs the flavor.", timerMinutes: 6 },
+      { text: "Swirl in a little cornstarch slurry to gloss the sauce, scatter green onions on top, and serve hot.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Thai Pad Kra Pao (Holy Basil Chicken)",
+    strArea: "Thai",
+    strCategory: "Dinner",
+    strMealThumb: "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 8,
+    cookMinutes: 10,
+    servings: 2,
+    ingredients: [
+      { amount: 320, unit: "g", name: "Chicken Breast" },
+      { amount: 20, unit: "g", name: "Fresh Garlic" },
+      { amount: 30, unit: "ml", name: "Oyster Sauce" },
+      { amount: 15, unit: "ml", name: "Soy Sauce" },
+      { amount: 10, unit: "ml", name: "Fish Sauce" },
+      { amount: 35, unit: "g", name: "Fresh Basil" },
+      { amount: 100, unit: "g", name: "Whole Egg" },
+      { amount: 20, unit: "ml", name: "Vegetable / Canola Oil" }
+    ],
+    steps: [
+      { text: "Whisk oyster sauce, soy sauce, fish sauce, and a pinch of sugar in a small bowl before heating the wok.", timerMinutes: 0 },
+      { text: "Fry eggs in hot oil until the edges turn golden and crispy, then set aside on a warm plate.", timerMinutes: 3 },
+      { text: "Stir-fry smashed garlic and chili in the hot wok for 30 seconds until aromatic.", timerMinutes: 1 },
+      { text: "Add minced chicken and cook over high heat for 4 minutes, breaking it up until no pink remains.", timerMinutes: 4 },
+      { text: "Pour in the sauce, toss in fresh basil leaves, turn off the heat, and fold for 30 seconds until wilted.", timerMinutes: 1 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Thai Tom Yum Goong Soup",
+    strArea: "Thai",
+    strCategory: "Seafood",
+    strMealThumb: "https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=800&q=80",
+    prepMinutes: 12,
+    cookMinutes: 15,
+    servings: 3,
+    ingredients: [
+      { amount: 300, unit: "g", name: "Shrimp / Prawns" },
+      { amount: 900, unit: "ml", name: "Chicken Broth / Stock" },
+      { amount: 150, unit: "g", name: "Mushrooms" },
+      { amount: 40, unit: "ml", name: "Fish Sauce" },
+      { amount: 45, unit: "ml", name: "Lime Juice" },
+      { amount: 25, unit: "g", name: "Fresh Cilantro" }
+    ],
+    steps: [
+      { text: "Bring broth to a boil with bruised lemongrass, galangal, and kaffir lime leaves; simmer for 8 minutes.", timerMinutes: 8 },
+      { text: "Add halved mushrooms and cook for 3 minutes until tender.", timerMinutes: 3 },
+      { text: "Slide in peeled prawns and simmer gently for 2 minutes until pink and curled.", timerMinutes: 2 },
+      { text: "Turn off the heat before stirring in fish sauce, chili paste, and fresh lime juice so the citrus stays bright.", timerMinutes: 0 }
+    ]
+  }
 ];
 
 /* ---------------------------------------------------------
@@ -377,6 +563,7 @@ const state = {
   deleteConfirmTimer: null,
   dishSearchTimer: null,
   lastWorldMeals: [],
+  activeLibraries: new Set(["themealdb", "dummyjson", "fireclassics"]),
   exportSearch: "",
   exportSelectedIds: new Set(),
   exportSelectionInitialized: false
@@ -687,12 +874,14 @@ function renderNutritionTableHtml(nutrition) {
 let toastTimer = null;
 function showToast(message) {
   const toastEl = document.getElementById("toast");
-  toastEl.textContent = message;
+  const textEl = document.getElementById("toast-text");
+  if (textEl) textEl.textContent = message;
+  else toastEl.textContent = message;
   toastEl.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.classList.add("hidden");
-  }, 2900);
+  }, 2600);
 }
 
 /* ---------------------------------------------------------
@@ -735,133 +924,34 @@ function playOneSecondIntro() {
   }
   resize();
 
-  let tiltX = 0;
-  let tiltY = 0;
-  let targetTiltX = 0;
-  let targetTiltY = 0;
-
-  const onPointerMove = (ev) => {
-    const cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
-    const cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
-    targetTiltX = (cx / window.innerWidth - 0.5) * 2;
-    targetTiltY = (cy / window.innerHeight - 0.5) * 2;
-  };
-  splash.addEventListener("pointermove", onPointerMove, { passive: true });
-
-  // 3D stylized culinary ingredients flying from deep space into the skillet
-  const types = ["tomato", "garlic", "leaf", "lemon", "salmon", "butter", "chili", "pepper"];
-  const ingredients3D = Array.from({ length: 28 }, (_, i) => {
-    const angle = (i / 28) * Math.PI * 2 + Math.random() * 0.4;
-    const dist = 260 + Math.random() * 380;
-    return {
-      type: types[i % types.length],
-      angle,
-      startX: Math.cos(angle) * dist,
-      startY: Math.sin(angle) * dist * 0.85 - 90,
-      startZ: 420 + Math.random() * 520,
-      targetX: Math.cos(angle) * (20 + Math.random() * 44),
-      targetY: Math.sin(angle) * (8 + Math.random() * 20) - 22,
-      targetZ: (Math.random() - 0.5) * 36,
-      rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.11,
-      size: 16 + Math.random() * 14,
-      delay: (i % 10) * 0.08
-    };
-  });
-
-  const embers = Array.from({ length: 46 }, () => ({
-    x: (Math.random() - 0.5) * window.innerWidth * 0.7,
-    y: 120 + Math.random() * 160,
-    vy: 1.0 + Math.random() * 2.2,
-    r: 1.5 + Math.random() * 3.0,
-    alpha: 0.35 + Math.random() * 0.65,
-    hue: 18 + Math.random() * 28
+  // Smart Realistic Atmospheric Intro (layered volumetric flames, glowing cast-iron rim, bokeh embers & rising steam)
+  const embers = Array.from({ length: 65 }, () => ({
+    x: (Math.random() - 0.5) * window.innerWidth * 0.72,
+    y: 40 + Math.random() * 240,
+    vy: 0.7 + Math.random() * 2.1,
+    vx: (Math.random() - 0.5) * 0.45,
+    r: 1.0 + Math.random() * 4.2,
+    alpha: 0.18 + Math.random() * 0.65,
+    blur: Math.random() > 0.65,
+    hue: 16 + Math.random() * 28,
+    phase: Math.random() * Math.PI * 2
   }));
 
-  function drawIngredient(type, s) {
-    if (type === "tomato") {
-      const g = ctx.createRadialGradient(-s * 0.25, -s * 0.25, s * 0.1, 0, 0, s);
-      g.addColorStop(0, "#ff8769");
-      g.addColorStop(0.55, "#e03e24");
-      g.addColorStop(1, "#7d1309");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.68, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#488f4c";
-      ctx.beginPath();
-      ctx.ellipse(0, -s * 0.55, s * 0.22, s * 0.1, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (type === "garlic") {
-      ctx.fillStyle = "#f4e9d8";
-      ctx.beginPath();
-      ctx.moveTo(0, -s * 0.7);
-      ctx.bezierCurveTo(s * 0.7, -s * 0.1, s * 0.6, s * 0.65, 0, s * 0.55);
-      ctx.bezierCurveTo(-s * 0.6, s * 0.65, -s * 0.7, -s * 0.1, 0, -s * 0.7);
-      ctx.fill();
-    } else if (type === "leaf") {
-      const g = ctx.createLinearGradient(-s * 0.5, -s * 0.5, s * 0.5, s * 0.5);
-      g.addColorStop(0, "#85cf86");
-      g.addColorStop(1, "#2a6938");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, s * 0.75, s * 0.36, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.4)";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.55, 0);
-      ctx.lineTo(s * 0.55, 0);
-      ctx.stroke();
-    } else if (type === "lemon") {
-      ctx.fillStyle = "#ffd34d";
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#fff5cc";
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#f5bd2c";
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.44, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (type === "salmon") {
-      const g = ctx.createLinearGradient(-s, -s * 0.4, s, s * 0.4);
-      g.addColorStop(0, "#ff9975");
-      g.addColorStop(1, "#d45331");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.85, -s * 0.42, s * 1.7, s * 0.84, s * 0.25);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255,235,220,0.65)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-s * 0.45, -s * 0.36);
-      ctx.lineTo(-s * 0.2, s * 0.36);
-      ctx.moveTo(s * 0.05, -s * 0.36);
-      ctx.lineTo(s * 0.3, s * 0.36);
-      ctx.stroke();
-    } else if (type === "butter") {
-      ctx.fillStyle = "#ffe58c";
-      ctx.beginPath();
-      ctx.roundRect(-s * 0.48, -s * 0.38, s * 0.96, s * 0.76, 4);
-      ctx.fill();
-      ctx.fillStyle = "#fff5cf";
-      ctx.fillRect(-s * 0.42, -s * 0.32, s * 0.84, s * 0.22);
-    } else if (type === "chili") {
-      ctx.strokeStyle = "#e82b1a";
-      ctx.lineWidth = s * 0.26;
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.45, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = "#ffb84d";
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.24, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  const steamPlumes = Array.from({ length: 14 }, (_, i) => ({
+    x: (Math.random() - 0.5) * 140,
+    y: -10 - Math.random() * 160,
+    r: 36 + Math.random() * 52,
+    vy: 0.45 + Math.random() * 0.55,
+    phase: i * 0.9
+  }));
+
+  const flameTongues = Array.from({ length: 7 }, (_, i) => ({
+    offsetX: (i - 3) * 18,
+    width: 34 + (3 - Math.abs(i - 3)) * 14,
+    height: 110 + (3 - Math.abs(i - 3)) * 34,
+    speed: 2.2 + Math.random() * 1.6,
+    phase: Math.random() * Math.PI * 2
+  }));
 
   const startTime = performance.now();
   let logoShown = false;
@@ -872,123 +962,123 @@ function playOneSecondIntro() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const cx = w / 2;
-    const cy = h / 2 - 42;
-
-    tiltX += (targetTiltX - tiltX) * 0.08;
-    tiltY += (targetTiltY - tiltY) * 0.08;
+    const cy = h / 2 - 48;
 
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Warm ignition glow behind skillet
-    const ignition = Math.min(1, Math.max(0, (elapsed - 1.1) / 1.4));
-    const glowR = 140 + ignition * 190;
-    const bgGlow = ctx.createRadialGradient(cx, cy + 10, 10, cx, cy + 10, glowR);
-    bgGlow.addColorStop(0, `rgba(255, 138, 56, ${0.18 + ignition * 0.38})`);
-    bgGlow.addColorStop(0.55, `rgba(200, 68, 22, ${0.08 + ignition * 0.16})`);
+    const ignition = Math.min(1, Math.max(0, elapsed / 1.45));
+    const easeIgnite = 1 - Math.pow(1 - ignition, 3);
+
+    // 1. Deep cinematic studio radial firelight
+    const auraR = 200 + easeIgnite * 260;
+    const bgGlow = ctx.createRadialGradient(cx, cy + 20, 12, cx, cy + 20, auraR);
+    bgGlow.addColorStop(0, `rgba(255, 132, 48, ${0.12 + easeIgnite * 0.34})`);
+    bgGlow.addColorStop(0.45, `rgba(182, 54, 16, ${0.08 + easeIgnite * 0.16})`);
     bgGlow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = bgGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. 3D Cast-Iron Skillet assembling in center
-    const panScale = Math.min(1, elapsed / 1.2);
-    const easePan = 1 - Math.pow(1 - panScale, 3);
-    const panX = cx + tiltX * 22;
-    const panY = cy + 16 + tiltY * 14 + (1 - easePan) * 140;
-
+    // 2. Soft volumetric rising flames (additive blending for realistic fire light!)
     ctx.save();
-    ctx.translate(panX, panY);
-    ctx.scale(easePan, easePan);
+    ctx.globalCompositeOperation = "lighter";
+    flameTongues.forEach((ft) => {
+      const sway = Math.sin(elapsed * ft.speed + ft.phase) * 14;
+      const pulse = 0.88 + Math.sin(elapsed * (ft.speed * 1.3) + ft.phase) * 0.14;
+      const fh = ft.height * easeIgnite * pulse;
+      const fx = cx + ft.offsetX + sway * 0.45;
+      const fy = cy + 12;
 
-    // Skillet handle
-    ctx.fillStyle = "#1c120e";
-    ctx.strokeStyle = "#6e4e3d";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(76, -8, 86, 18, 9);
-    ctx.fill();
-    ctx.stroke();
-
-    // Skillet body ellipse (3D perspective)
-    ctx.fillStyle = "#130b08";
-    ctx.beginPath();
-    ctx.ellipse(0, 18, 98, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const rimGrad = ctx.createLinearGradient(-102, 0, 102, 0);
-    rimGrad.addColorStop(0, "#4e3326");
-    rimGrad.addColorStop(0.3, "#e39b66");
-    rimGrad.addColorStop(0.5, "#6b432e");
-    rimGrad.addColorStop(0.75, "#f0b27c");
-    rimGrad.addColorStop(1, "#331f17");
-    ctx.fillStyle = "#1c110d";
-    ctx.strokeStyle = rimGrad;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 102, 32, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Sizzling golden glaze glow inside skillet when assembled
-    if (ignition > 0.05) {
-      const sizzleGrad = ctx.createRadialGradient(0, -4, 4, 0, -4, 86);
-      sizzleGrad.addColorStop(0, `rgba(255, 198, 98, ${ignition * 0.55})`);
-      sizzleGrad.addColorStop(1, "rgba(220, 74, 24, 0)");
-      ctx.fillStyle = sizzleGrad;
+      const fg = ctx.createRadialGradient(fx, fy - fh * 0.25, 4, fx, fy - fh * 0.38, ft.width * 1.5);
+      fg.addColorStop(0, `rgba(255, 224, 148, ${0.28 * easeIgnite})`);
+      fg.addColorStop(0.35, `rgba(255, 118, 34, ${0.22 * easeIgnite})`);
+      fg.addColorStop(0.75, `rgba(180, 38, 10, ${0.1 * easeIgnite})`);
+      fg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.ellipse(0, -2, 88, 24, 0, 0, Math.PI * 2);
+      ctx.ellipse(fx, fy - fh * 0.32, ft.width * 0.9, fh * 0.72, sway * 0.008, 0, Math.PI * 2);
       ctx.fill();
-    }
+    });
     ctx.restore();
 
-    // 3. Flying 3D Ingredients spiraling from space into the skillet
-    ingredients3D.forEach((p) => {
-      const localT = Math.max(0, Math.min(1, (elapsed - p.delay) / 2.2));
-      const ease = 1 - Math.pow(1 - localT, 3);
-      const swirl = (1 - ease) * Math.PI * 1.6;
-
-      const x3 = p.startX * (1 - ease) + p.targetX * ease;
-      const y3 = p.startY * (1 - ease) + p.targetY * ease - Math.sin(ease * Math.PI) * 58;
-      const z3 = p.startZ * (1 - ease) + p.targetZ * ease;
-
-      const rx = x3 * Math.cos(swirl * 0.35) - tiltX * (60 - z3 * 0.06);
-      const ry = y3 + tiltY * 18;
-
-      const fov = 560;
-      const scale = fov / Math.max(120, fov + z3);
-      const sx = cx + rx * scale;
-      const sy = cy + ry * scale;
-
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(p.rot + elapsed * p.rotSpeed * 12 * (1 - ease * 0.7));
-      ctx.scale(scale * (1.15 - ease * 0.25), scale * (1.15 - ease * 0.25));
-      ctx.globalAlpha = Math.min(1, localT * 3);
-      drawIngredient(p.type, p.size);
-      ctx.restore();
-    });
-
-    // 4. Rising warm hearth flames & golden sparks upon assembly
-    if (elapsed > 1.8) {
-      const fAlpha = Math.min(1, (elapsed - 1.8) / 0.9);
-      embers.forEach((e) => {
-        e.y -= e.vy * (0.8 + fAlpha * 0.7);
-        if (e.y < -180) {
-          e.y = 30;
-          e.x = (Math.random() - 0.5) * 200;
+    // 3. Soft translucent rising steam plumes
+    const steamAlpha = Math.min(1, Math.max(0, (elapsed - 0.8) / 1.4));
+    if (steamAlpha > 0.02) {
+      steamPlumes.forEach((st) => {
+        st.y -= st.vy;
+        if (st.y < -260) {
+          st.y = -5;
+          st.x = (Math.random() - 0.5) * 120;
         }
-        const ex = cx + e.x + Math.sin(elapsed * 2 + e.r) * 14 + tiltX * 16;
-        const ey = cy + e.y;
-        const g = ctx.createRadialGradient(ex, ey, 0, ex, ey, e.r * 3);
-        g.addColorStop(0, `hsla(${e.hue}, 100%, 72%, ${e.alpha * fAlpha})`);
-        g.addColorStop(1, `hsla(${e.hue}, 95%, 50%, 0)`);
-        ctx.fillStyle = g;
+        const sx = cx + st.x + Math.sin(elapsed * 0.9 + st.phase) * 20;
+        const sy = cy + st.y;
+        const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, st.r);
+        sg.addColorStop(0, `rgba(255, 240, 224, ${0.075 * steamAlpha * (1 + st.y / 320)})`);
+        sg.addColorStop(1, "rgba(255, 240, 224, 0)");
+        ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.arc(ex, ey, e.r * 3, 0, Math.PI * 2);
+        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
         ctx.fill();
       });
     }
 
-    if (elapsed >= 2.6 && !logoShown) {
+    // 4. Sleek dark cast-iron skillet silhouette lit warmly from above
+    ctx.save();
+    ctx.translate(cx, cy + 28);
+    ctx.globalAlpha = easeIgnite;
+
+    // Warm rim shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 128, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brushed dark metallic pan rim
+    const panGrad = ctx.createLinearGradient(-118, 0, 118, 0);
+    panGrad.addColorStop(0, "#1c110d");
+    panGrad.addColorStop(0.24, "#9c6340");
+    panGrad.addColorStop(0.5, "#3a2218");
+    panGrad.addColorStop(0.76, "#d98d59");
+    panGrad.addColorStop(1, "#180d09");
+    ctx.fillStyle = "#160d09";
+    ctx.strokeStyle = panGrad;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 112, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner molten golden ember shimmer
+    const inGrad = ctx.createRadialGradient(0, -2, 6, 0, -2, 92);
+    inGrad.addColorStop(0, `rgba(255, 198, 108, ${0.42 * easeIgnite})`);
+    inGrad.addColorStop(1, "rgba(220, 74, 24, 0)");
+    ctx.fillStyle = inGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 96, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 5. Realistic depth-of-field bokeh micro-embers drifting upward
+    embers.forEach((e) => {
+      e.y -= e.vy;
+      e.x += e.vx + Math.sin(elapsed * 1.4 + e.phase) * 0.4;
+      if (e.y < -h * 0.55) {
+        e.y = 80 + Math.random() * 120;
+        e.x = (Math.random() - 0.5) * 260;
+      }
+      const ex = cx + e.x;
+      const ey = cy + e.y;
+      const rad = e.blur ? e.r * 3.8 : e.r * 2.0;
+      const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, rad);
+      eg.addColorStop(0, `hsla(${e.hue}, 100%, 76%, ${e.alpha * easeIgnite})`);
+      eg.addColorStop(0.45, `hsla(${e.hue}, 95%, 56%, ${e.alpha * 0.4 * easeIgnite})`);
+      eg.addColorStop(1, `hsla(${e.hue}, 95%, 45%, 0)`);
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(ex, ey, rad, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    if (elapsed >= 1.35 && !logoShown) {
       logoShown = true;
       logoHud.classList.add("visible");
     }
@@ -1000,7 +1090,7 @@ function playOneSecondIntro() {
   introRafId = requestAnimationFrame(renderFrame);
 
   clearTimeout(introAutoTimer);
-  introAutoTimer = setTimeout(dismissIntroSplash, 5000);
+  introAutoTimer = setTimeout(dismissIntroSplash, 3800);
 }
 
 /* --- Calm Transparent Cozy Hearth Fire Background --- */
@@ -1223,12 +1313,101 @@ function mapWorldCategory(cat) {
   return "Dinner";
 }
 
-function extractTimerFromStep(text) {
-  const m = text.match(/(\d+)\s*(?:-\s*\d+\s*)?(?:min|mins|minute|minutes)\b/i);
-  if (m) return Math.min(180, Math.max(1, Number(m[1])));
+/* ---------------------------------------------------------
+   SMART AI-LIKE STEP BREAKER, TIMER DETECTOR & CHEF TIP ENGINE
+   Turns dense paragraphs into clear, single-action steps!
+   --------------------------------------------------------- */
+function smartDetectTimerMinutes(text) {
+  const s = String(text || "").toLowerCase();
+  // Hours first (e.g., "2 hrs", "1.5 hours", "half an hour")
+  if (/half an hour|half-hour/.test(s)) return 30;
+  const hrMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:-\s*\d+\s*)?(?:hr|hrs|hour|hours)\b/i);
+  if (hrMatch) return Math.min(720, Math.max(15, Math.round(Number(hrMatch[1]) * 60)));
+
+  if (/couple of min|few min/i.test(s)) return 3;
+  const minMatch = s.match(/(\d+)\s*(?:-\s*\d+\s*)?(?:min|mins|minute|minutes)\b/i);
+  if (minMatch) return Math.min(360, Math.max(1, Number(minMatch[1])));
   return 0;
 }
 
+function generateChefTipForStep(text) {
+  const s = String(text || "").toLowerCase();
+  if (/garlic/.test(s)) return "Watch garlic closely — medium-low heat keeps it sweet and golden instead of bitter.";
+  if (/onion|shallot/.test(s)) return "A tiny pinch of salt helps onions soften faster and release sweet aroma.";
+  if (/chill|fridge|refrigerat|marinat|rest/.test(s)) return "Resting or chilling locks in flavor and gives a firmer, easier-to-cook texture.";
+  if (/sear|brown|high heat|fry/.test(s)) return "Pat ingredients dry and avoid crowding the pan so they sear crisply instead of steaming.";
+  if (/simmer|boil|stew|broth/.test(s)) return "Keep a gentle lazy bubble — rapid boiling can toughen proteins and reduce sauce too fast.";
+  if (/bake|oven|roast|preheat/.test(s)) return "Place the dish on the middle rack for even heat circulation, and peek through the glass first.";
+  if (/food processor|blend|chop|dice|mince/.test(s)) return "Pulse in short bursts so you get an even chop without turning it into a puree.";
+  if (/sieve|strain|drain/.test(s)) return "Press gently with the back of a ladle to extract every extra drop of moisture.";
+  if (/knead|mix together|fold/.test(s)) return "Mix just until evenly combined so textures stay tender and never turn rubbery.";
+  if (/butter|cream|egg|cheese/.test(s)) return "Lower the heat slightly before adding dairy or eggs so sauces stay silky and never split.";
+  if (/noodle|pasta|spaghetti/.test(s)) return "Save a splash of starchy cooking water to help sauces cling smoothly to the noodles.";
+  if (/rice/.test(s)) return "Avoid lifting the lid while rice steams — trapped steam makes every grain fluffy.";
+  if (/lime|lemon|herb|basil|cilantro|garnish/.test(s)) return "Add fresh citrus and tender herbs right at the end off the heat to keep them vibrant.";
+  return "Taste as you go and adjust seasoning gently before moving to the next step.";
+}
+
+function smartBreakDownSteps(rawText) {
+  const clean = String(rawText || "").replace(/\r\n/g, "\n").trim();
+  if (!clean) return [];
+
+  // 1. Split by line breaks and step numbers
+  const paragraphs = clean
+    .split(/\n+/)
+    .map((p) => p.replace(/^(?:step\s*)?\d+[:.)\-]\s*/i, "").trim())
+    .filter((p) => p.length > 4);
+
+  const steps = [];
+  paragraphs.forEach((para) => {
+    // 2. Break paragraphs into single clear sentences
+    const sentences = para
+      .split(/(?<=[.!?])\s+(?=[A-Z0-9])/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 6);
+
+    sentences.forEach((sent) => {
+      // 3. Further split long compound sentences at imperative transitions
+      if (sent.length > 135) {
+        const subParts = sent
+          .split(/;\s+|,\s+(?=(?:then|add|pour|stir|cook|fry|bake|cover|chill|drain|transfer|serve|lower|turn|whisk|mix|place|tip)\b)/i)
+          .map((x) => x.trim())
+          .filter((x) => x.length > 6);
+        if (subParts.length > 1) {
+          subParts.forEach((sp) => {
+            const fixed = sp.charAt(0).toUpperCase() + sp.slice(1);
+            steps.push(fixed.endsWith(".") || fixed.endsWith("!") ? fixed : fixed + ".");
+          });
+          return;
+        }
+      }
+      steps.push(sent);
+    });
+  });
+
+  // Merge tiny fragments (< 22 chars) with the next step
+  const merged = [];
+  for (let i = 0; i < steps.length; i++) {
+    if (steps[i].length < 22 && i + 1 < steps.length) {
+      steps[i + 1] = `${steps[i]} ${steps[i + 1]}`;
+    } else {
+      merged.push(steps[i]);
+    }
+  }
+  return merged.slice(0, 18);
+}
+
+function extractTimerFromStep(text) {
+  return smartDetectTimerMinutes(text);
+}
+
+function updateLibraryBadge() {
+  const n = state.activeLibraries.size;
+  const lbl = document.getElementById("library-badge-label");
+  if (lbl) lbl.textContent = n === 3 ? "3 Libraries Active" : `${n} ${n === 1 ? "Library" : "Libraries"} Active`;
+}
+
+// Unified Search across ALL selected free recipe libraries!
 async function searchWorldDishes(query) {
   const box = document.getElementById("dish-suggestions");
   if (!query || query.length < 2) {
@@ -1236,43 +1415,170 @@ async function searchWorldDishes(query) {
     return;
   }
 
-  box.innerHTML = `<div class="smart-status-row">Searching World Cookbook library...</div>`;
+  if (state.activeLibraries.size === 0) {
+    box.innerHTML = `<div class="smart-status-row">Enable at least 1 library in the badge dropdown above.</div>`;
+    box.classList.remove("hidden");
+    return;
+  }
+
+  box.innerHTML = `<div class="smart-status-row">Searching active recipe libraries...</div>`;
   box.classList.remove("hidden");
 
-  try {
-    const res = await fetch(
-      `https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`
-    );
-    const data = await res.json();
-    const meals = Array.isArray(data.meals) ? data.meals.slice(0, 7) : [];
-    state.lastWorldMeals = meals;
+  const results = [];
+  const qLower = query.toLowerCase();
 
-    if (meals.length === 0) {
-      box.innerHTML = `<div class="smart-status-row">No global match for "${escapeHtml(query)}" — keep typing to create your own custom dish!</div>`;
-      return;
-    }
-
-    box.innerHTML = meals
-      .map(
-        (m, idx) => `
-        <button type="button" class="smart-item" data-world-meal-idx="${idx}" role="option">
-          <img class="smart-item-thumb" src="${escapeHtml(m.strMealThumb)}" alt="" loading="lazy" />
-          <span class="smart-item-info">
-            <strong>${escapeHtml(m.strMeal)}</strong>
-            <small>${escapeHtml(m.strArea || "Global")} • ${escapeHtml(m.strCategory || "Dish")}</small>
-          </span>
-          <span class="smart-item-pill">Auto-Fill</span>
-        </button>
-      `
-      )
-      .join("");
-  } catch (_) {
-    box.innerHTML = `<div class="smart-status-row">Offline mode — type your own custom recipe below.</div>`;
+  // 1. Built-in Asian & World Classics (Instant!)
+  if (state.activeLibraries.has("fireclassics")) {
+    FIRE_CLASSICS.forEach((m) => {
+      const hay = `${m.strMeal} ${m.strArea} ${m.strCategory}`.toLowerCase();
+      if (hay.includes(qLower)) results.push(m);
+    });
   }
+
+  const fetches = [];
+
+  // 2. TheMealDB Global
+  if (state.activeLibraries.has("themealdb")) {
+    fetches.push(
+      fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          (d.meals || []).slice(0, 6).forEach((m) => results.push({ ...m, source: "themealdb" }));
+        })
+        .catch(() => {})
+    );
+  }
+
+  // 3. DummyJSON Kitchen (includes calories & prep/cook times!)
+  if (state.activeLibraries.has("dummyjson")) {
+    fetches.push(
+      fetch(`https://dummyjson.com/recipes/search?q=${encodeURIComponent(query)}&limit=5`)
+        .then((r) => r.json())
+        .then((d) => {
+          (d.recipes || []).forEach((r) =>
+            results.push({
+              source: "dummyjson",
+              strMeal: r.name,
+              strArea: r.cuisine || "Global",
+              strCategory: (r.mealType && r.mealType[0]) || "Dinner",
+              strMealThumb: r.image || DEFAULT_COVER,
+              rawDummy: r
+            })
+          );
+        })
+        .catch(() => {})
+    );
+  }
+
+  await Promise.all(fetches);
+  state.lastWorldMeals = results.slice(0, 12);
+
+  if (state.lastWorldMeals.length === 0) {
+    box.innerHTML = `<div class="smart-status-row">No match for "${escapeHtml(query)}" — keep typing to create your own dish!</div>`;
+    return;
+  }
+
+  const srcLabels = { fireclassics: "FireRecipe", themealdb: "TheMealDB", dummyjson: "DummyJSON" };
+  box.innerHTML = state.lastWorldMeals
+    .map(
+      (m, idx) => `
+      <button type="button" class="smart-item" data-world-meal-idx="${idx}" role="option">
+        <img class="smart-item-thumb" src="${escapeHtml(m.strMealThumb)}" alt="" loading="lazy" />
+        <span class="smart-item-info">
+          <strong>${escapeHtml(m.strMeal)}</strong>
+          <small>${escapeHtml(m.strArea || "Global")} • ${escapeHtml(m.strCategory || "Dish")} • ${srcLabels[m.source] || "Global"}</small>
+        </span>
+        <span class="smart-item-pill">Auto-Fill</span>
+      </button>
+    `
+    )
+    .join("");
 }
 
-function applyWorldMealToEditor(meal) {
+// Cuisine / Nation & Food-Type Discovery Browser (No typing required!)
+async function discoverDishesByFilter(type, value) {
+  const resBox = document.getElementById("discover-results");
+  resBox.classList.remove("hidden");
+  resBox.innerHTML = `<div class="smart-status-row">Loading ${escapeHtml(value)} dishes...</div>`;
+
+  const found = [];
+
+  if (type === "surprise") {
+    if (state.activeLibraries.has("fireclassics")) {
+      const shuffled = [...FIRE_CLASSICS].sort(() => Math.random() - 0.5).slice(0, 2);
+      shuffled.forEach((m) => found.push(m));
+    }
+    if (state.activeLibraries.has("themealdb")) {
+      try {
+        const d = await fetch("https://www.themealdb.com/api/json/v1/1/random.php").then((r) => r.json());
+        if (d.meals && d.meals[0]) found.push({ ...d.meals[0], source: "themealdb" });
+      } catch (_) {}
+    }
+  } else {
+    // 1. Check built-in classics
+    if (state.activeLibraries.has("fireclassics")) {
+      FIRE_CLASSICS.forEach((m) => {
+        if (
+          (type === "area" && m.strArea.toLowerCase() === value.toLowerCase()) ||
+          (type === "category" && m.strCategory.toLowerCase() === value.toLowerCase())
+        ) {
+          found.push(m);
+        }
+      });
+    }
+
+    // 2. Check TheMealDB by Nation/Area or Category!
+    if (state.activeLibraries.has("themealdb")) {
+      try {
+        const param = type === "area" ? `a=${encodeURIComponent(value)}` : `c=${encodeURIComponent(value === "Comfort" ? "Beef" : value)}`;
+        const d = await fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?${param}`).then((r) => r.json());
+        (d.meals || []).slice(0, 6).forEach((m) =>
+          found.push({
+            source: "themealdb-lite",
+            idMeal: m.idMeal,
+            strMeal: m.strMeal,
+            strArea: type === "area" ? value : "Global",
+            strCategory: type === "category" ? value : "Dish",
+            strMealThumb: m.strMealThumb
+          })
+        );
+      } catch (_) {}
+    }
+  }
+
+  state.lastWorldMeals = found.slice(0, 8);
+  if (state.lastWorldMeals.length === 0) {
+    resBox.innerHTML = `<div class="smart-status-row">No dishes found for ${escapeHtml(value)}. Try another chip or enable more libraries!</div>`;
+    return;
+  }
+
+  resBox.innerHTML = state.lastWorldMeals
+    .map(
+      (m, i) => `
+      <button type="button" class="discover-card-btn" data-world-meal-idx="${i}">
+        <img src="${escapeHtml(m.strMealThumb)}" alt="" loading="lazy" />
+        <span>
+          <strong>${escapeHtml(m.strMeal)}</strong>
+          <small>${escapeHtml(m.strArea || value)}</small>
+        </span>
+      </button>
+    `
+    )
+    .join("");
+}
+
+async function applyWorldMealToEditor(meal) {
   document.getElementById("dish-suggestions").classList.add("hidden");
+
+  // If it's a lightweight filter result from TheMealDB, fetch full recipe details first!
+  if (meal.source === "themealdb-lite" && meal.idMeal) {
+    showToast(`Loading ${meal.strMeal}...`);
+    try {
+      const d = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idMeal)}`).then((r) => r.json());
+      if (d.meals && d.meals[0]) meal = { ...d.meals[0], source: "themealdb" };
+    } catch (_) {}
+  }
+
   document.getElementById("recipe-title-input").value = meal.strMeal || "";
   document.getElementById("recipe-category-input").value = mapWorldCategory(meal.strCategory);
 
@@ -1281,59 +1587,73 @@ function applyWorldMealToEditor(meal) {
     .map((s) => (s || "").trim())
     .filter(Boolean);
   document.getElementById("recipe-tags-input").value = Array.from(new Set(tagParts)).join(", ");
-
-  document.getElementById("recipe-desc-input").value = `Classic ${meal.strArea || "international"} ${(meal.strCategory || "dish").toLowerCase()} auto-filled from the World Cookbook library and converted to metric units.`;
-  document.getElementById("recipe-prep-input").value = 15;
-  document.getElementById("recipe-cook-input").value = 25;
-  document.getElementById("recipe-servings-input").value = 4;
+  document.getElementById("recipe-desc-input").value = `${meal.strArea || "Global"} ${(meal.strCategory || "dish").toLowerCase()} auto-filled in metric units with smart step-by-step guidance.`;
 
   // Photo
   state.editorPhotoData = "";
   const thumb = meal.strMealThumb || "";
   document.getElementById("photo-url-input").value = thumb;
-  setEditorPhotoPreview(thumb, "Loaded dish photo from World Cookbook.");
+  setEditorPhotoPreview(thumb, "Loaded dish photo.");
 
-  // Parse up to 20 ingredients & convert to metric!
   const ingContainer = document.getElementById("ingredients-builder");
-  ingContainer.innerHTML = "";
-  for (let i = 1; i <= 20; i++) {
-    const ingName = (meal[`strIngredient${i}`] || "").trim();
-    const rawMeasure = (meal[`strMeasure${i}`] || "").trim();
-    if (!ingName) continue;
-    const { amount, unit } = parseMeasureToMetric(rawMeasure, ingName);
-    ingContainer.appendChild(createIngredientRowEl({ amount, unit, name: ingName }));
-  }
-  if (ingContainer.children.length === 0) {
-    ingContainer.appendChild(createIngredientRowEl({ unit: "g" }));
-  }
-
-  // Split instructions into clean steps & detect timers!
   const stepContainer = document.getElementById("steps-builder");
+  ingContainer.innerHTML = "";
   stepContainer.innerHTML = "";
-  const rawInst = String(meal.strInstructions || "").replace(/\r\n/g, "\n").trim();
-  let chunks = rawInst
-    .split(/\n+/)
-    .map((s) => s.replace(/^step\s*\d+[:.)]?\s*/i, "").trim())
-    .filter((s) => s.length > 8);
 
-  if (chunks.length <= 1 && rawInst.length > 140) {
-    chunks = rawInst
-      .split(/(?<=[.!?])\s+/)
-      .reduce((acc, sent) => {
-        if (!acc.length || acc[acc.length - 1].length > 120) acc.push(sent);
-        else acc[acc.length - 1] += " " + sent;
-        return acc;
-      }, []);
+  if (meal.source === "fireclassics") {
+    document.getElementById("recipe-prep-input").value = meal.prepMinutes || 15;
+    document.getElementById("recipe-cook-input").value = meal.cookMinutes || 20;
+    document.getElementById("recipe-servings-input").value = meal.servings || 4;
+    meal.ingredients.forEach((ing) => ingContainer.appendChild(createIngredientRowEl(ing)));
+    meal.steps.forEach((st, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl(
+          { text: st.text, timerMinutes: st.timerMinutes || smartDetectTimerMinutes(st.text), tip: st.tip || generateChefTipForStep(st.text) },
+          idx
+        )
+      )
+    );
+  } else if (meal.source === "dummyjson" && meal.rawDummy) {
+    const r = meal.rawDummy;
+    document.getElementById("recipe-prep-input").value = r.prepTimeMinutes || 15;
+    document.getElementById("recipe-cook-input").value = r.cookTimeMinutes || 20;
+    document.getElementById("recipe-servings-input").value = r.servings || 4;
+    (r.ingredients || []).forEach((line) => {
+      const m = parseMeasureToMetric(line, line);
+      const cleanName = line.replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch)?\s*/i, "").trim() || line;
+      ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: cleanName }));
+    });
+    const broken = smartBreakDownSteps((r.instructions || []).join("\n"));
+    broken.forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
+    if (r.caloriesPerServing) {
+      document.getElementById("nutri-kcal-input").value = r.caloriesPerServing;
+    }
+  } else {
+    document.getElementById("recipe-prep-input").value = 15;
+    document.getElementById("recipe-cook-input").value = 25;
+    document.getElementById("recipe-servings-input").value = 4;
+    for (let i = 1; i <= 20; i++) {
+      const ingName = (meal[`strIngredient${i}`] || "").trim();
+      const rawMeasure = (meal[`strMeasure${i}`] || "").trim();
+      if (!ingName) continue;
+      const { amount, unit } = parseMeasureToMetric(rawMeasure, ingName);
+      ingContainer.appendChild(createIngredientRowEl({ amount, unit, name: ingName }));
+    }
+    const broken = smartBreakDownSteps(meal.strInstructions || "");
+    (broken.length ? broken : ["Prepare and cook according to taste."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
   }
 
-  (chunks.length ? chunks : ["Prepare and cook according to taste."]).forEach((text, idx) => {
-    stepContainer.appendChild(
-      createStepRowEl({ text, timerMinutes: extractTimerFromStep(text), tip: "" }, idx)
-    );
-  });
-
+  if (ingContainer.children.length === 0) ingContainer.appendChild(createIngredientRowEl({ unit: "g" }));
   autoCalculateNutrition(false);
-  showToast(`Auto-filled "${meal.strMeal}" in metric units with nutrition!`);
+  showToast(`Loaded "${meal.strMeal}"`);
 }
 
 /* ---------------------------------------------------------
@@ -1593,12 +1913,11 @@ function renderRecipeModal() {
     .join("");
 
   const ingredientsHtml = (recipe.ingredients || [])
-    .map((ing, idx) => {
+    .map((ing) => {
       const metricQty = formatMetricQuantity(ing.amount, ing.unit, scaleFactor);
-      const isChecked = state.checkedIngredients.has(idx);
       return `
-        <li class="ingredient-item ${isChecked ? "checked" : ""}">
-          <input type="checkbox" data-ing-idx="${idx}" ${isChecked ? "checked" : ""} />
+        <li class="ingredient-item">
+          <span class="ing-dot" aria-hidden="true"></span>
           <span>
             <strong class="ing-amount">${escapeHtml(metricQty)}</strong>
             ${escapeHtml(ing.name)}
@@ -1703,7 +2022,7 @@ function renderRecipeModal() {
             <span>Ingredients</span>
             <span class="unit-note">${isScaled ? `Scaled to ${currentServings}` : "Metric"}</span>
           </h3>
-          <ul class="ingredient-list">${ingredientsHtml}</ul>
+          <ul class="ingredient-list ingredient-list-clean">${ingredientsHtml}</ul>
         </div>
 
         <div>
@@ -2407,61 +2726,32 @@ function restoreStarterRecipes() {
 }
 
 /* ---------------------------------------------------------
-   11. RETRO COZY KITCHEN RADIO (YouTube IFrame API + Visualizer)
+   11. RETRO COZY KITCHEN RADIO (Ad-Free 24/7 Live MP3 Streams!)
+   Zero YouTube ads — direct Icecast/MP3 audio + real Web Audio fallback.
    --------------------------------------------------------- */
 const radioState = {
   idx: 0,
   playing: false,
   volume: 65,
-  ytReady: false,
-  ytPlayer: null,
+  audioEl: null,
   vizRaf: null
 };
 
-function ensureYouTubeApiLoaded() {
-  if (window.YT && window.YT.Player) {
-    createYtRadioPlayer();
-    return;
-  }
-  if (document.getElementById("yt-iframe-api-script")) return;
-  const tag = document.createElement("script");
-  tag.id = "yt-iframe-api-script";
-  tag.src = "https://www.youtube.com/iframe_api";
-  document.head.appendChild(tag);
-  window.onYouTubeIframeAPIReady = () => createYtRadioPlayer();
-}
-
-function createYtRadioPlayer() {
-  if (radioState.ytPlayer || !window.YT || !window.YT.Player) return;
-  const st = RADIO_STATIONS[radioState.idx];
-  radioState.ytPlayer = new window.YT.Player("yt-radio-host", {
-    height: "1",
-    width: "1",
-    videoId: st.id,
-    playerVars: {
-      autoplay: 0,
-      controls: 0,
-      loop: 1,
-      playlist: st.id,
-      playsinline: 1
-    },
-    events: {
-      onReady: (ev) => {
-        radioState.ytReady = true;
-        ev.target.setVolume(radioState.volume);
-        if (radioState.playing) ev.target.playVideo();
-      },
-      onStateChange: (ev) => {
-        if (ev.data === window.YT.PlayerState.PLAYING) {
-          radioState.playing = true;
-          syncRadioUI();
-        } else if (ev.data === window.YT.PlayerState.PAUSED) {
+function getRadioAudio() {
+  if (!radioState.audioEl) {
+    radioState.audioEl = document.getElementById("radio-audio-el");
+    if (radioState.audioEl) {
+      radioState.audioEl.volume = radioState.volume / 100;
+      radioState.audioEl.addEventListener("error", () => {
+        if (radioState.playing) {
+          showToast("Stream unreachable — try switching station");
           radioState.playing = false;
           syncRadioUI();
         }
-      }
+      });
     }
-  });
+  }
+  return radioState.audioEl;
 }
 
 function renderRadioPresets() {
@@ -2498,27 +2788,40 @@ function syncRadioUI() {
 }
 
 function toggleRadioPlayback() {
-  ensureYouTubeApiLoaded();
-  radioState.playing = !radioState.playing;
-  if (radioState.ytReady && radioState.ytPlayer) {
-    if (radioState.playing) radioState.ytPlayer.playVideo();
-    else radioState.ytPlayer.pauseVideo();
+  const audio = getRadioAudio();
+  const st = RADIO_STATIONS[radioState.idx];
+  if (!audio) return;
+
+  if (radioState.playing) {
+    audio.pause();
+    radioState.playing = false;
+  } else {
+    if (!audio.src || audio.src !== st.url) {
+      audio.src = st.url;
+    }
+    audio.volume = radioState.volume / 100;
+    audio.play().catch(() => {
+      showToast("Press play again to start live audio");
+      radioState.playing = false;
+      syncRadioUI();
+    });
+    radioState.playing = true;
   }
   syncRadioUI();
 }
 
 function tuneRadioStation(newIdx) {
-  ensureYouTubeApiLoaded();
+  const audio = getRadioAudio();
   radioState.idx = (newIdx + RADIO_STATIONS.length) % RADIO_STATIONS.length;
   const st = RADIO_STATIONS[radioState.idx];
   radioState.playing = true;
-  if (radioState.ytReady && radioState.ytPlayer) {
-    radioState.ytPlayer.loadVideoById({ videoId: st.id });
-    radioState.ytPlayer.setVolume(radioState.volume);
-    radioState.ytPlayer.playVideo();
+  if (audio) {
+    audio.src = st.url;
+    audio.volume = radioState.volume / 100;
+    audio.play().catch(() => {});
   }
   syncRadioUI();
-  showToast(`Tuned to ${st.freq} FM — ${st.name}`);
+  showToast(`${st.freq} FM — ${st.name}`);
 }
 
 function startRadioVisualizer() {
@@ -2533,7 +2836,6 @@ function startRadioVisualizer() {
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle vintage CRT phosphor grid lines
     ctx.strokeStyle = "rgba(255, 190, 100, 0.08)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -2581,7 +2883,6 @@ function initCozyRadio() {
   const collapseBtn = document.getElementById("radio-collapse-btn");
 
   miniBtn.addEventListener("click", () => {
-    ensureYouTubeApiLoaded();
     miniBtn.classList.add("hidden");
     expanded.classList.remove("hidden");
   });
@@ -2597,9 +2898,8 @@ function initCozyRadio() {
 
   document.getElementById("radio-volume-slider").addEventListener("input", (e) => {
     radioState.volume = Number(e.target.value);
-    if (radioState.ytReady && radioState.ytPlayer) {
-      radioState.ytPlayer.setVolume(radioState.volume);
-    }
+    const audio = getRadioAudio();
+    if (audio) audio.volume = radioState.volume / 100;
   });
 
   document.getElementById("radio-station-list").addEventListener("click", (e) => {
@@ -2610,33 +2910,82 @@ function initCozyRadio() {
 }
 
 /* ---------------------------------------------------------
-   11B. MILESTONE 3: FULL-SCREEN GUIDING COOK MODE ASSISTANT
-   - Phase 1: Ingredient Prep Checklist (Mise en Place)
-   - Phase 2: Big Step-by-Step Cards + Chef Tip + Read-Aloud Voice
-   - Floating Multi-Timers Bar + Web Audio Kitchen Bell Chime
-   - High-Contrast Kitchen Dark Mode Toggle + Screen Wake Lock
+   11B. MULTI-DISH COOKING ASSISTANT HUB
+   Each ongoing dish has its OWN independent prep checklist,
+   step progress, and scoped timers! Runs seamlessly in background.
    --------------------------------------------------------- */
 const cookState = {
-  recipe: null,
-  stepIndex: -1, // -1 = Prep checklist, 0..n-1 = Steps, n = Completed!
-  prepChecked: new Set(),
-  timers: [], // { id, label, totalSec, remainingSec, running, done }
+  sessions: [], // { recipeId, recipe, stepIndex, prepChecked: Set, timers: [] }
+  activeRecipeId: null,
   tickInterval: null,
   darkMode: false,
   speaking: false
 };
 
+function getActiveSession() {
+  return cookState.sessions.find((s) => s.recipeId === cookState.activeRecipeId) || null;
+}
+
+function updateDockCookBadge() {
+  const badge = document.getElementById("dock-cook-badge");
+  const btn = document.getElementById("dock-cook-btn");
+  if (!badge || !btn) return;
+
+  const totalSessions = cookState.sessions.length;
+  const totalRunning = cookState.sessions.reduce(
+    (sum, s) => sum + s.timers.filter((t) => t.running || t.done).length,
+    0
+  );
+  const displayCount = totalRunning > 0 ? totalRunning : totalSessions;
+
+  if (displayCount > 0) {
+    badge.textContent = String(displayCount);
+    badge.classList.remove("hidden");
+    btn.classList.add("has-active-cook");
+  } else {
+    badge.classList.add("hidden");
+    btn.classList.remove("has-active-cook");
+  }
+}
+
 function formatClock(sec) {
   const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
+  const hrs = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
-function stopSpeech() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
+function requestTimerNotificationPermission() {
+  if (!("Notification" in window)) {
+    showToast("Browser notifications aren't supported here");
+    return;
   }
+  if (Notification.permission === "granted") {
+    showToast("Timer alerts already enabled");
+    return;
+  }
+  Notification.requestPermission().then((perm) => {
+    showToast(perm === "granted" ? "Timer alerts enabled!" : "Timer alerts blocked in browser settings");
+  });
+}
+
+function sendTimerDoneNotification(dishTitle, timerLabel) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification(`FireRecipe Timer Done: ${dishTitle}`, {
+        body: `${timerLabel} has finished!`,
+        icon: "assets/logo-3d.svg"
+      });
+    } catch (_) {}
+  }
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   cookState.speaking = false;
   const lbl = document.getElementById("cook-voice-label");
   const btn = document.getElementById("cook-voice-btn");
@@ -2645,26 +2994,26 @@ function stopSpeech() {
 }
 
 function speakCurrentCookStep() {
-  if (!("speechSynthesis" in window) || !cookState.recipe) {
-    showToast("Read-aloud voice isn't available in this browser.");
+  const session = getActiveSession();
+  if (!("speechSynthesis" in window) || !session) {
+    showToast("Read-aloud voice isn't available here");
     return;
   }
-
   if (cookState.speaking) {
     stopSpeech();
     return;
   }
 
-  const r = cookState.recipe;
+  const r = session.recipe;
   let textToRead = "";
-  if (cookState.stepIndex === -1) {
+  if (session.stepIndex === -1) {
     textToRead = `Prep checklist for ${r.title}. Gather ${r.ingredients.length} metric ingredients before starting step one.`;
-  } else if (cookState.stepIndex < r.steps.length) {
-    const st = r.steps[cookState.stepIndex];
-    textToRead = `Step ${cookState.stepIndex + 1}. ${st.text}`;
+  } else if (session.stepIndex < r.steps.length) {
+    const st = r.steps[session.stepIndex];
+    textToRead = `Step ${session.stepIndex + 1}. ${st.text}`;
     if (st.tip) textToRead += ` Chef tip: ${st.tip}`;
   } else {
-    textToRead = `Congratulations! ${r.title} is ready to serve. Enjoy your meal!`;
+    textToRead = `${r.title} is complete. Enjoy your meal!`;
   }
 
   window.speechSynthesis.cancel();
@@ -2672,10 +3021,8 @@ function speakCurrentCookStep() {
   utter.rate = 0.96;
   utter.onstart = () => {
     cookState.speaking = true;
-    const lbl = document.getElementById("cook-voice-label");
-    const btn = document.getElementById("cook-voice-btn");
-    if (lbl) lbl.textContent = "Stop";
-    if (btn) btn.classList.add("is-active");
+    document.getElementById("cook-voice-label").textContent = "Stop";
+    document.getElementById("cook-voice-btn").classList.add("is-active");
   };
   utter.onend = () => stopSpeech();
   utter.onerror = () => stopSpeech();
@@ -2688,21 +3035,30 @@ function ensureCookTimerLoop() {
     let anyChanged = false;
     let anyRunning = false;
 
-    cookState.timers.forEach((t) => {
-      if (t.running && !t.done) {
-        anyRunning = true;
-        t.remainingSec = Math.max(0, t.remainingSec - 1);
-        anyChanged = true;
-        if (t.remainingSec === 0) {
-          t.running = false;
-          t.done = true;
-          if (state.settings.timerSound) playKitchenChime();
-          showToast(`Timer finished: ${t.label}`);
+    cookState.sessions.forEach((sess) => {
+      sess.timers.forEach((t) => {
+        if (t.running && !t.done) {
+          anyRunning = true;
+          t.remainingSec = Math.max(0, t.remainingSec - 1);
+          anyChanged = true;
+          if (t.remainingSec === 0) {
+            t.running = false;
+            t.done = true;
+            if (state.settings.timerSound) playKitchenChime();
+            sendTimerDoneNotification(sess.recipe.title, t.label);
+            showToast(`${sess.recipe.title}: ${t.label} done!`);
+          }
         }
-      }
+      });
     });
 
-    if (anyChanged) renderCookTimersBar();
+    if (anyChanged) {
+      updateDockCookBadge();
+      if (!document.getElementById("cook-mode-overlay").classList.contains("hidden")) {
+        renderCookSessionTabs();
+        renderCookTimersBar();
+      }
+    }
     if (!anyRunning) {
       clearInterval(cookState.tickInterval);
       cookState.tickInterval = null;
@@ -2711,8 +3067,10 @@ function ensureCookTimerLoop() {
 }
 
 function addCookTimer(label, minutes) {
+  const session = getActiveSession();
+  if (!session) return;
   const secs = Math.max(10, Math.round(minutes * 60));
-  cookState.timers.push({
+  session.timers.push({
     id: `tm-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
     label,
     totalSec: secs,
@@ -2721,22 +3079,51 @@ function addCookTimer(label, minutes) {
     done: false
   });
   ensureCookTimerLoop();
+  renderCookSessionTabs();
   renderCookTimersBar();
-  showToast(`Started ${minutes}m timer for ${label}`);
+  updateDockCookBadge();
+  showToast(`Timer set: ${minutes >= 60 ? `${Math.round((minutes / 60) * 10) / 10} hr` : `${minutes} min`}`);
+}
+
+function renderCookSessionTabs() {
+  const tabsEl = document.getElementById("cook-session-tabs");
+  if (!tabsEl) return;
+
+  if (cookState.sessions.length === 0) {
+    tabsEl.classList.add("hidden");
+    return;
+  }
+
+  tabsEl.classList.remove("hidden");
+  tabsEl.innerHTML = cookState.sessions
+    .map((s) => {
+      const isAct = s.recipeId === cookState.activeRecipeId;
+      const nextTimer = s.timers.find((t) => t.running || t.done);
+      const shortName = s.recipe.title.length > 20 ? s.recipe.title.slice(0, 18) + "…" : s.recipe.title;
+      return `
+        <div class="cook-session-tab ${isAct ? "active" : ""}" data-switch-session="${escapeHtml(s.recipeId)}">
+          <span>${escapeHtml(shortName)}</span>
+          ${nextTimer ? `<span class="tab-timer-dot">${nextTimer.done ? "DONE" : formatClock(nextTimer.remainingSec)}</span>` : ""}
+          <button type="button" class="tab-close-x" data-end-session="${escapeHtml(s.recipeId)}" title="Finish &amp; close dish" aria-label="Close ${escapeHtml(s.recipe.title)}">✕</button>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function renderCookTimersBar() {
   const bar = document.getElementById("cook-timers-bar");
+  const session = getActiveSession();
   if (!bar) return;
 
-  if (cookState.timers.length === 0) {
+  if (!session || session.timers.length === 0) {
     bar.classList.add("hidden");
     bar.innerHTML = "";
     return;
   }
 
   bar.classList.remove("hidden");
-  bar.innerHTML = cookState.timers
+  bar.innerHTML = session.timers
     .map(
       (t) => `
       <div class="cook-timer-pill ${t.done ? "is-done" : ""}" data-timer-id="${escapeHtml(t.id)}">
@@ -2755,40 +3142,78 @@ function renderCookTimersBar() {
     .join("");
 }
 
-function openCookMode(recipe) {
-  if (!recipe) return;
-  cookState.recipe = recipe;
-  cookState.stepIndex = -1; // Always begin with Prep Checklist (Mise en Place)
-  cookState.prepChecked = new Set();
-  cookState.darkMode = document.documentElement.getAttribute("data-theme") === "dark";
+function openCookMode(recipe = null) {
+  if (recipe) {
+    let existing = cookState.sessions.find((s) => s.recipeId === recipe.id);
+    if (!existing) {
+      existing = {
+        recipeId: recipe.id,
+        recipe,
+        stepIndex: -1,
+        prepChecked: new Set(),
+        timers: []
+      };
+      cookState.sessions.push(existing);
+    } else {
+      existing.recipe = recipe;
+    }
+    cookState.activeRecipeId = existing.recipeId;
+  } else if (cookState.sessions.length > 0) {
+    if (!getActiveSession()) cookState.activeRecipeId = cookState.sessions[0].recipeId;
+  } else {
+    showToast("Open any dish to start Cooking Assistant!");
+    return;
+  }
 
   closeRecipeModal();
   const overlay = document.getElementById("cook-mode-overlay");
   overlay.classList.remove("hidden");
+  if (!overlay.dataset.themeInit) {
+    overlay.dataset.themeInit = "1";
+    cookState.darkMode = document.documentElement.getAttribute("data-theme") === "dark";
+  }
   overlay.classList.toggle("cook-dark", cookState.darkMode);
   document.getElementById("cook-dark-toggle-btn").classList.toggle("is-active", cookState.darkMode);
-  document.getElementById("cook-dish-title").textContent = recipe.title;
   document.body.style.overflow = "hidden";
 
   syncWakeLock();
+  updateDockCookBadge();
+  renderCookSessionTabs();
   renderCookMode();
   renderCookTimersBar();
 }
 
+// Minimize Cook Mode — keeps ALL dishes & timers running cleanly in the background!
 function closeCookMode() {
   stopSpeech();
-  clearInterval(cookState.tickInterval);
-  cookState.tickInterval = null;
   document.getElementById("cook-mode-overlay").classList.add("hidden");
   document.body.style.overflow = "";
+  updateDockCookBadge();
+}
+
+function endCookSession(recipeId) {
+  cookState.sessions = cookState.sessions.filter((s) => s.recipeId !== recipeId);
+  if (cookState.activeRecipeId === recipeId) {
+    cookState.activeRecipeId = cookState.sessions.length ? cookState.sessions[0].recipeId : null;
+  }
+  updateDockCookBadge();
+  if (!cookState.activeRecipeId) {
+    closeCookMode();
+  } else {
+    renderCookSessionTabs();
+    renderCookMode();
+    renderCookTimersBar();
+  }
 }
 
 function renderCookMode() {
-  const r = cookState.recipe;
-  if (!r) return;
+  const session = getActiveSession();
+  if (!session) return;
+  const r = session.recipe;
+  document.getElementById("cook-dish-title").textContent = r.title;
 
   const totalSteps = (r.steps || []).length;
-  const idx = cookState.stepIndex;
+  const idx = session.stepIndex;
   const phaseBadge = document.getElementById("cook-phase-badge");
   const progressFill = document.getElementById("cook-progress-fill");
   const body = document.getElementById("cook-mode-body");
@@ -2798,15 +3223,14 @@ function renderCookMode() {
   const scaleFactor = currentServings / (r.servings || 1);
 
   if (idx === -1) {
-    // PHASE 1: INGREDIENT PREP CHECKLIST (Mise en Place)
     phaseBadge.textContent = "Prep";
     progressFill.style.width = "8%";
 
-    const readyCount = cookState.prepChecked.size;
+    const readyCount = session.prepChecked.size;
     const totalIng = (r.ingredients || []).length;
     const itemsHtml = (r.ingredients || [])
       .map((ing, i) => {
-        const checked = cookState.prepChecked.has(i);
+        const checked = session.prepChecked.has(i);
         const qty = formatMetricQuantity(ing.amount, ing.unit, scaleFactor);
         return `
           <li class="cook-prep-item ${checked ? "checked" : ""}" data-prep-idx="${i}">
@@ -2835,13 +3259,12 @@ function renderCookMode() {
     `;
 
     footer.innerHTML = `
-      <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="exit">Back to Recipe</button>
+      <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="minimize">Cookbook</button>
       <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="next">
         ${ICONS.flame} <span>Begin Step 1</span>
       </button>
     `;
   } else if (idx < totalSteps) {
-    // PHASE 2: BIG STEP-BY-STEP CARD
     const step = r.steps[idx];
     const pct = Math.round(((idx + 1) / totalSteps) * 100);
     phaseBadge.textContent = `Step ${idx + 1}/${totalSteps}`;
@@ -2854,6 +3277,10 @@ function renderCookMode() {
       })
       .join("");
 
+    const timerMins = step.timerMinutes || smartDetectTimerMinutes(step.text);
+    const timerLabelText = timerMins >= 60 ? `${Math.round((timerMins / 60) * 10) / 10} hr` : `${timerMins} min`;
+    const tipText = step.tip || generateChefTipForStep(step.text);
+
     body.innerHTML = `
       <div class="cook-stage-card liquid-glass">
         <div class="cook-step-meta">
@@ -2863,49 +3290,42 @@ function renderCookMode() {
 
         <p class="cook-big-text">${escapeHtml(step.text)}</p>
 
-        ${
-          step.tip
-            ? `<div class="cook-tip-card"><strong>Chef Tip:</strong> ${escapeHtml(step.tip)}</div>`
-            : ""
-        }
+        <div class="cook-tip-card"><strong>Chef Tip:</strong> ${escapeHtml(tipText)}</div>
 
         <div class="cook-timer-launch-row">
           ${
-            step.timerMinutes > 0
-              ? `<button type="button" class="glass-btn glass-btn-accent" data-start-timer="${step.timerMinutes}" data-timer-label="Step ${idx + 1}">
-                   ${ICONS.timer} <span>Start ${step.timerMinutes} min Timer</span>
+            timerMins > 0
+              ? `<button type="button" class="glass-btn glass-btn-accent" data-start-timer="${timerMins}" data-timer-label="Step ${idx + 1}">
+                   ${ICONS.timer} <span>Start ${timerLabelText} Timer</span>
                  </button>`
               : ""
           }
-          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="1" data-timer-label="Step ${idx + 1}">+1m Timer</button>
-          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="3" data-timer-label="Step ${idx + 1}">+3m Timer</button>
-          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="5" data-timer-label="Step ${idx + 1}">+5m Timer</button>
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="1" data-timer-label="Step ${idx + 1}">+1m</button>
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="5" data-timer-label="Step ${idx + 1}">+5m</button>
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="15" data-timer-label="Step ${idx + 1}">+15m</button>
         </div>
       </div>
     `;
 
     footer.innerHTML = `
       <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="prev">
-        ${idx === 0 ? "Prep Checklist" : "Previous Step"}
+        ${idx === 0 ? "Prep Checklist" : "Previous"}
       </button>
       <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="next">
         ${idx === totalSteps - 1 ? "Finish Dish" : "Next Step"}
       </button>
     `;
 
-    if (state.settings.autoReadVoice) {
-      speakCurrentCookStep();
-    }
+    if (state.settings.autoReadVoice) speakCurrentCookStep();
   } else {
-    // PHASE 3: COMPLETION CELEBRATION
     phaseBadge.textContent = "Done";
     progressFill.style.width = "100%";
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=10" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=11" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
-        <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy. Great cooking!</p>
+        <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;">
           <button type="button" class="glass-btn" data-cook-action="share">${ICONS.share} <span>Share PNG</span></button>
           <button type="button" class="glass-btn" data-cook-action="restart">Cook Again</button>
@@ -2915,7 +3335,7 @@ function renderCookMode() {
 
     footer.innerHTML = `
       <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="prev">Last Step</button>
-      <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="exit">Done — Back to Cookbook</button>
+      <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-action="finish-close">Finish Dish</button>
     `;
 
     if (state.settings.timerSound) playKitchenChime();
@@ -3090,7 +3510,7 @@ function setupEventListeners() {
   document.getElementById("settings-btn").addEventListener("click", openSettingsModal);
   document.getElementById("add-recipe-btn").addEventListener("click", () => openEditorModal(null));
 
-  // Mobile Floating Liquid Glass Dock: Dishes | Favorites | [Search] | New | Settings
+  // Mobile Floating Liquid Glass Dock: Dishes | Favorites | [Cook] | Search | New
   document.querySelector(".mobile-glass-dock").addEventListener("click", (e) => {
     const item = e.target.closest("[data-dock]");
     if (!item) return;
@@ -3105,20 +3525,85 @@ function setupEventListeners() {
       state.activeCategory = state.activeCategory === "Favorites" ? "All" : "Favorites";
       renderCategories();
       renderRecipeGrid();
+    } else if (action === "cook") {
+      openCookMode(null);
     } else if (action === "search") {
       const pop = document.getElementById("mobile-search-popover");
       const radio = document.getElementById("cozy-radio");
       const opening = pop.classList.contains("hidden");
       pop.classList.toggle("hidden", !opening);
       radio.classList.toggle("hidden-by-search", opening);
-      if (opening) {
-        document.getElementById("mobile-search-input").focus();
-      }
+      if (opening) document.getElementById("mobile-search-input").focus();
     } else if (action === "add") {
       openEditorModal(null);
-    } else if (action === "settings") {
-      openSettingsModal();
     }
+  });
+
+  // Multi-Library Selector Dropdown
+  document.getElementById("library-dropdown-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById("library-dropdown-menu");
+    const open = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !open);
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+
+  document.getElementById("library-dropdown-menu").addEventListener("change", (e) => {
+    const id = e.target.dataset.libId;
+    if (!id) return;
+    if (e.target.checked) state.activeLibraries.add(id);
+    else state.activeLibraries.delete(id);
+    updateLibraryBadge();
+  });
+
+  document.getElementById("library-select-all-btn").addEventListener("click", () => {
+    state.activeLibraries = new Set(["themealdb", "dummyjson", "fireclassics"]);
+    document.querySelectorAll("#library-dropdown-menu [data-lib-id]").forEach((cb) => {
+      cb.checked = true;
+    });
+    updateLibraryBadge();
+  });
+
+  // Cuisine / Nation & Food-Type Discovery Chips + Surprise Me
+  document.getElementById("discover-cuisine-chips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".discover-chip");
+    if (!chip) return;
+    document.querySelectorAll(".discover-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    discoverDishesByFilter(chip.dataset.discoverType, chip.dataset.discoverVal);
+  });
+
+  document.getElementById("discover-surprise-btn").addEventListener("click", () => {
+    document.querySelectorAll(".discover-chip").forEach((c) => c.classList.remove("active"));
+    discoverDishesByFilter("surprise", "Random");
+  });
+
+  document.getElementById("discover-results").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-world-meal-idx]");
+    if (!btn) return;
+    const meal = state.lastWorldMeals[Number(btn.dataset.worldMealIdx)];
+    if (meal) applyWorldMealToEditor(meal);
+  });
+
+  // Smart Split & Auto Chef-Tips Button in Editor
+  document.getElementById("smart-split-steps-btn").addEventListener("click", () => {
+    const container = document.getElementById("steps-builder");
+    const rawLines = Array.from(container.querySelectorAll(".step-text-input"))
+      .map((el) => el.value.trim())
+      .filter(Boolean)
+      .join("\n");
+    const split = smartBreakDownSteps(rawLines);
+    if (split.length === 0) {
+      showToast("Paste or write a step first");
+      return;
+    }
+    container.innerHTML = "";
+    split.forEach((text, i) => {
+      container.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, i)
+      );
+    });
+    showToast(`Smart split into ${split.length} clear steps with tips!`);
   });
 
   // Recipe Editor Modal + World Cookbook Autofill + Smart Ingredient Search
@@ -3333,8 +3818,9 @@ function setupEventListeners() {
   });
   document.getElementById("restore-starters-btn").addEventListener("click", restoreStarterRecipes);
 
-  // Milestone 3: Guiding Cook Mode Assistant Listeners
+  // Multi-Dish Cooking Assistant Hub Listeners
   document.getElementById("cook-close-btn").addEventListener("click", closeCookMode);
+  document.getElementById("cook-notify-btn").addEventListener("click", requestTimerNotificationPermission);
   document.getElementById("cook-voice-btn").addEventListener("click", speakCurrentCookStep);
   document.getElementById("cook-dark-toggle-btn").addEventListener("click", (e) => {
     cookState.darkMode = !cookState.darkMode;
@@ -3342,10 +3828,30 @@ function setupEventListeners() {
     e.currentTarget.classList.toggle("is-active", cookState.darkMode);
   });
 
+  document.getElementById("cook-session-tabs").addEventListener("click", (e) => {
+    const closeX = e.target.closest("[data-end-session]");
+    if (closeX) {
+      e.stopPropagation();
+      endCookSession(closeX.dataset.endSession);
+      return;
+    }
+    const tab = e.target.closest("[data-switch-session]");
+    if (tab) {
+      stopSpeech();
+      cookState.activeRecipeId = tab.dataset.switchSession;
+      renderCookSessionTabs();
+      renderCookMode();
+      renderCookTimersBar();
+    }
+  });
+
   document.getElementById("cook-mode-body").addEventListener("click", (e) => {
+    const session = getActiveSession();
+    if (!session) return;
+
     const scaleBtn = e.target.closest("[data-cook-scale]");
-    if (scaleBtn && cookState.recipe) {
-      adjustRecipeServings(cookState.recipe.id, Number(scaleBtn.dataset.cookScale));
+    if (scaleBtn) {
+      adjustRecipeServings(session.recipe.id, Number(scaleBtn.dataset.cookScale));
       renderCookMode();
       return;
     }
@@ -3353,9 +3859,8 @@ function setupEventListeners() {
     const prepItem = e.target.closest("[data-prep-idx]");
     if (prepItem) {
       const i = Number(prepItem.dataset.prepIdx);
-      const isChecked = !cookState.prepChecked.has(i);
-      if (isChecked) cookState.prepChecked.add(i);
-      else cookState.prepChecked.delete(i);
+      if (session.prepChecked.has(i)) session.prepChecked.delete(i);
+      else session.prepChecked.add(i);
       renderCookMode();
       return;
     }
@@ -3363,7 +3868,7 @@ function setupEventListeners() {
     const jumpBtn = e.target.closest("[data-cook-jump]");
     if (jumpBtn) {
       stopSpeech();
-      cookState.stepIndex = Number(jumpBtn.dataset.cookJump);
+      session.stepIndex = Number(jumpBtn.dataset.cookJump);
       renderCookMode();
       return;
     }
@@ -3375,38 +3880,47 @@ function setupEventListeners() {
     }
 
     const actionBtn = e.target.closest("[data-cook-action]");
-    if (actionBtn && cookState.recipe) {
-      if (actionBtn.dataset.cookAction === "share") shareRecipeAsPng(cookState.recipe);
+    if (actionBtn) {
+      if (actionBtn.dataset.cookAction === "share") shareRecipeAsPng(session.recipe);
       else if (actionBtn.dataset.cookAction === "restart") {
-        cookState.stepIndex = -1;
-        cookState.prepChecked.clear();
+        session.stepIndex = -1;
+        session.prepChecked.clear();
         renderCookMode();
       }
     }
   });
 
   document.getElementById("cook-mode-footer").addEventListener("click", (e) => {
+    const session = getActiveSession();
+    if (!session) return;
+    const finishBtn = e.target.closest("[data-cook-action='finish-close']");
+    if (finishBtn) {
+      endCookSession(session.recipeId);
+      return;
+    }
     const nav = e.target.closest("[data-cook-nav]");
-    if (!nav || !cookState.recipe) return;
+    if (!nav) return;
     stopSpeech();
     const action = nav.dataset.cookNav;
-    if (action === "exit") {
+    if (action === "minimize") {
       closeCookMode();
     } else if (action === "next") {
-      cookState.stepIndex = Math.min(cookState.recipe.steps.length, cookState.stepIndex + 1);
+      session.stepIndex = Math.min(session.recipe.steps.length, session.stepIndex + 1);
       renderCookMode();
     } else if (action === "prev") {
-      cookState.stepIndex = Math.max(-1, cookState.stepIndex - 1);
+      session.stepIndex = Math.max(-1, session.stepIndex - 1);
       renderCookMode();
     }
   });
 
   document.getElementById("cook-timers-bar").addEventListener("click", (e) => {
+    const session = getActiveSession();
+    if (!session) return;
     const btn = e.target.closest("[data-timer-action]");
     if (!btn) return;
     const pill = btn.closest("[data-timer-id]");
     const id = pill?.dataset.timerId;
-    const t = cookState.timers.find((x) => x.id === id);
+    const t = session.timers.find((x) => x.id === id);
     if (!t) return;
     const act = btn.dataset.timerAction;
     if (act === "toggle") {
@@ -3418,25 +3932,35 @@ function setupEventListeners() {
       t.running = true;
       ensureCookTimerLoop();
     } else if (act === "remove") {
-      cookState.timers = cookState.timers.filter((x) => x.id !== id);
+      session.timers = session.timers.filter((x) => x.id !== id);
     }
+    renderCookSessionTabs();
     renderCookTimersBar();
+    updateDockCookBadge();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#library-dropdown-wrap")) {
+      const m = document.getElementById("library-dropdown-menu");
+      if (m) m.classList.add("hidden");
+    }
   });
 
   document.addEventListener("visibilitychange", syncWakeLock);
 
   document.addEventListener("keydown", (e) => {
     const cookOpen = !document.getElementById("cook-mode-overlay").classList.contains("hidden");
-    if (cookOpen && cookState.recipe) {
+    const session = getActiveSession();
+    if (cookOpen && session) {
       if (e.key === "ArrowRight") {
         stopSpeech();
-        cookState.stepIndex = Math.min(cookState.recipe.steps.length, cookState.stepIndex + 1);
+        session.stepIndex = Math.min(session.recipe.steps.length, session.stepIndex + 1);
         renderCookMode();
         return;
       }
       if (e.key === "ArrowLeft") {
         stopSpeech();
-        cookState.stepIndex = Math.max(-1, cookState.stepIndex - 1);
+        session.stepIndex = Math.max(-1, session.stepIndex - 1);
         renderCookMode();
         return;
       }
