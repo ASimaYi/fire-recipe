@@ -5985,7 +5985,12 @@ input[type="search"]::-webkit-search-results-decoration {
   text-overflow: ellipsis;
 }
 
+.list-row-sub {
+  display: none;
+}
+
 .recipe-grid.view-list .list-row-sub {
+  display: block;
   font-size: 0.72rem;
   color: var(--text-muted);
   margin-top: 2px;
@@ -6976,7 +6981,7 @@ input[type="search"]::-webkit-search-results-decoration {
   color: #fff !important;
 }
 
-/* 5. Consistent A-Z Scrub Bar */
+/* 5. Consistent A-Z Scrub Bar (List view only, always stays on screen!) */
 .az-scrub-bar {
   z-index: 62 !important;
 }
