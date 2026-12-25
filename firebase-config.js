@@ -9,12 +9,13 @@
  * Firestore Security Rules restrict read/write strictly to request.auth.uid.
  */
 export const FIREBASE_CONFIG = {
-  apiKey: "REPLACE_WITH_YOUR_API_KEY",
-  authDomain: "REPLACE_WITH_YOUR_PROJECT.firebaseapp.com",
-  projectId: "REPLACE_WITH_YOUR_PROJECT_ID",
-  storageBucket: "REPLACE_WITH_YOUR_PROJECT.firebasestorage.app",
-  messagingSenderId: "REPLACE_WITH_SENDER_ID",
-  appId: "REPLACE_WITH_APP_ID"
+  apiKey: "AIzaSyCYPETRdq-Oy9dcs0n0nth1lKjcn_Uupm8",
+  authDomain: "firerecipe-8994d.firebaseapp.com",
+  projectId: "firerecipe-8994d",
+  storageBucket: "firerecipe-8994d.firebasestorage.app",
+  messagingSenderId: "733158686668",
+  appId: "1:733158686668:web:231d45a8f8b885e678a769",
+  measurementId: "G-RJ29ENGQP4"
 };
 
 export function isFirebaseConfigured() {
