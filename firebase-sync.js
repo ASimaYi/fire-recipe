@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=19";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=20";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -279,9 +279,272 @@ async function batchUploadRecipes(uid, recipes) {
   return { skippedPhotos };
 }
 
+async function checkIsAdmin(uid) {
+  if (!uid) return false;
+  const inst = await ensureInitialized();
+  if (!inst) return false;
+  try {
+    const snap = await inst.fsMod.getDoc(inst.fsMod.doc(inst.db, "admins", uid));
+    return snap.exists();
+  } catch (_) {
+    return false;
+  }
+}
+
+function toMillis(val) {
+  if (!val) return 0;
+  if (typeof val === "number") return val;
+  if (typeof val.toMillis === "function") return val.toMillis();
+  if (typeof val.seconds === "number") return val.seconds * 1000;
+  return 0;
+}
+
+function normalizeCommunityPost(docSnap) {
+  const d = docSnap.data() || {};
+  return {
+    ...d,
+    postId: docSnap.id,
+    id: docSnap.id,
+    likesCount: Number.isFinite(Number(d.likesCount)) ? Number(d.likesCount) : 0,
+    isFeatured: Boolean(d.isFeatured),
+    createdAtMs: toMillis(d.createdAt),
+    updatedAtMs: toMillis(d.updatedAt)
+  };
+}
+
+function sanitizeCommunityPayload(recipe) {
+  const clean = sanitizeRecipeForCloud(recipe);
+  const skippedPhoto = Boolean(clean._photoSkippedOversize);
+  delete clean._photoSkippedOversize;
+  delete clean.favorite;
+  delete clean.email;
+  delete clean.authorEmail;
+  delete clean.updatedAt;
+  delete clean.createdAt;
+  clean.title = String(clean.title || "Untitled Dish").slice(0, 200);
+  clean.description = String(clean.description || "").slice(0, 1200);
+  clean.category = String(clean.category || "Dinner").slice(0, 40);
+  clean.tags = Array.isArray(clean.tags) ? clean.tags.slice(0, 12).map((t) => String(t).slice(0, 32)) : [];
+  clean.ingredients = Array.isArray(clean.ingredients) ? clean.ingredients.slice(0, 100) : [];
+  clean.steps = Array.isArray(clean.steps) ? clean.steps.slice(0, 100) : [];
+  clean.prepMinutes = Math.max(0, Math.round(Number(clean.prepMinutes) || 0));
+  clean.cookMinutes = Math.max(0, Math.round(Number(clean.cookMinutes) || 0));
+  clean.servings = Math.max(1, Math.round(Number(clean.servings) || 2));
+  return { clean, skippedPhoto };
+}
+
+async function fetchCommunityPosts({ sortBy = "newest", pageSize = 20, cursor = null } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst) return { posts: [], nextCursor: null, hasMore: false, unconfigured: true };
+  const { collection, query, orderBy, limit, startAfter, getDocs } = inst.fsMod;
+  const col = collection(inst.db, "communityRecipes");
+  const primaryField = sortBy === "popular" ? "likesCount" : "createdAt";
+
+  const constraints = [orderBy(primaryField, "desc")];
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(pageSize + 1));
+
+  const snap = await getDocs(query(col, ...constraints));
+  const docs = snap.docs || [];
+  const hasMore = docs.length > pageSize;
+  const sliced = hasMore ? docs.slice(0, pageSize) : docs;
+  const posts = sliced.map(normalizeCommunityPost);
+  const nextCursor = sliced.length ? sliced[sliced.length - 1] : null;
+  return { posts, nextCursor, hasMore, unconfigured: false };
+}
+
+async function fetchUserLikedPostIds(uid, postIds) {
+  const liked = new Set();
+  if (!uid || !Array.isArray(postIds) || !postIds.length) return liked;
+  const inst = await ensureInitialized();
+  if (!inst) return liked;
+  const { doc, getDoc } = inst.fsMod;
+  await Promise.all(
+    postIds.map(async (postId) => {
+      try {
+        const snap = await getDoc(doc(inst.db, "communityRecipes", String(postId), "likes", uid));
+        if (snap.exists()) liked.add(String(postId));
+      } catch (_) {}
+    })
+  );
+  return liked;
+}
+
+async function publishCommunityPost(user, recipe) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!user?.uid) throw new Error("Sign in to share recipes with the community.");
+  const { doc, getDoc, setDoc, updateDoc, serverTimestamp } = inst.fsMod;
+
+  const postId = `${user.uid}_${recipe.id}`;
+  const ref = doc(inst.db, "communityRecipes", postId);
+  const { clean, skippedPhoto } = sanitizeCommunityPayload(recipe);
+  const authorName = String(user.displayName || "FireRecipe Chef").trim().slice(0, 80) || "FireRecipe Chef";
+
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    await updateDoc(ref, {
+      title: clean.title,
+      description: clean.description,
+      category: clean.category,
+      tags: clean.tags,
+      prepMinutes: clean.prepMinutes,
+      cookMinutes: clean.cookMinutes,
+      servings: clean.servings,
+      ingredients: clean.ingredients,
+      steps: clean.steps,
+      nutrition: clean.nutrition || null,
+      photo: clean.photo || "",
+      authorName,
+      updatedAt: serverTimestamp()
+    });
+    return { postId, updated: true, skippedPhoto };
+  }
+
+  await setDoc(ref, {
+    ...clean,
+    postId,
+    sourceRecipeId: String(recipe.id),
+    authorUid: user.uid,
+    authorName,
+    likesCount: 0,
+    isFeatured: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+  return { postId, updated: false, skippedPhoto };
+}
+
+async function updateCommunityPostAsAdmin(postId, patch) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, updateDoc, serverTimestamp } = inst.fsMod;
+  const safePatch = { ...patch, updatedAt: serverTimestamp() };
+  delete safePatch.authorUid;
+  delete safePatch.likesCount;
+  delete safePatch.email;
+  delete safePatch.authorEmail;
+  await updateDoc(doc(inst.db, "communityRecipes", String(postId)), safePatch);
+}
+
+async function deleteCommunityPost(postId) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, deleteDoc } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "communityRecipes", String(postId)));
+}
+
+async function toggleCommunityLike(uid, postId) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!uid) throw new Error("Sign in to like community dishes.");
+  const { doc, runTransaction, serverTimestamp } = inst.fsMod;
+  const postRef = doc(inst.db, "communityRecipes", String(postId));
+  const likeRef = doc(inst.db, "communityRecipes", String(postId), "likes", uid);
+
+  return runTransaction(inst.db, async (tx) => {
+    const [postSnap, likeSnap] = await Promise.all([tx.get(postRef), tx.get(likeRef)]);
+    if (!postSnap.exists()) throw new Error("This dish is no longer available.");
+    const current = Number(postSnap.data().likesCount) || 0;
+    if (likeSnap.exists()) {
+      const next = Math.max(0, current - 1);
+      tx.delete(likeRef);
+      tx.update(postRef, { likesCount: next });
+      return { liked: false, likesCount: next };
+    }
+    const next = current + 1;
+    tx.set(likeRef, { uid, createdAt: serverTimestamp() });
+    tx.update(postRef, { likesCount: next });
+    return { liked: true, likesCount: next };
+  });
+}
+
+async function reportCommunityPost(uid, postId, postTitle, reason, note = "") {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!uid) throw new Error("Sign in to report a post.");
+  const { collection, addDoc, serverTimestamp } = inst.fsMod;
+  await addDoc(collection(inst.db, "communityReports"), {
+    postId: String(postId).slice(0, 200),
+    postTitle: String(postTitle || "Untitled").slice(0, 200),
+    reporterUid: uid,
+    reason: String(reason || "Other").slice(0, 120),
+    note: String(note || "").slice(0, 600),
+    createdAt: serverTimestamp()
+  });
+}
+
+async function fetchCommunityReports() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, query, orderBy, limit, getDocs } = inst.fsMod;
+  const snap = await getDocs(query(collection(inst.db, "communityReports"), orderBy("createdAt", "desc"), limit(50)));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), createdAtMs: toMillis(d.data().createdAt) }));
+}
+
+async function deleteCommunityReport(reportId) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, deleteDoc } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "communityReports", String(reportId)));
+}
+
+async function fetchStarterRecipes() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, getDocs } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "starterRecipes"));
+  const items = [];
+  snap.forEach((docSnap) => {
+    const d = docSnap.data();
+    if (d && d.title && Array.isArray(d.ingredients) && Array.isArray(d.steps)) {
+      items.push({ ...d, id: d.id || docSnap.id });
+    }
+  });
+  items.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+  return items;
+}
+
+async function upsertStarterRecipe(recipe) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  const clean = sanitizeRecipeForCloud(recipe);
+  delete clean._photoSkippedOversize;
+  clean.updatedAt = serverTimestamp();
+  await setDoc(doc(inst.db, "starterRecipes", String(clean.id)), clean);
+}
+
+async function deleteStarterRecipe(recipeId) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, deleteDoc } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "starterRecipes", String(recipeId)));
+}
+
+async function fetchAppConfig() {
+  const inst = await ensureInitialized();
+  if (!inst) return null;
+  const { doc, getDoc } = inst.fsMod;
+  const snap = await getDoc(doc(inst.db, "appConfig", "global"));
+  return snap.exists() ? snap.data() : null;
+}
+
+async function updateAppConfig(patch) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  await setDoc(
+    doc(inst.db, "appConfig", "global"),
+    { ...patch, updatedAt: serverTimestamp() },
+    { merge: true }
+  );
+}
+
 window.FireRecipeCloud = {
   isConfigured: isFirebaseConfigured,
   init,
+  checkIsAdmin,
   signUpWithEmail,
   signInWithEmail,
   signInWithGoogle,
@@ -291,7 +554,21 @@ window.FireRecipeCloud = {
   pushProfile,
   upsertRecipeDoc,
   deleteRecipeDoc,
-  batchUploadRecipes
+  batchUploadRecipes,
+  fetchCommunityPosts,
+  fetchUserLikedPostIds,
+  publishCommunityPost,
+  updateCommunityPostAsAdmin,
+  deleteCommunityPost,
+  toggleCommunityLike,
+  reportCommunityPost,
+  fetchCommunityReports,
+  deleteCommunityReport,
+  fetchStarterRecipes,
+  upsertStarterRecipe,
+  deleteStarterRecipe,
+  fetchAppConfig,
+  updateAppConfig
 };
 
 window.dispatchEvent(new CustomEvent("firerecipe:cloud-ready"));
