@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=29" />
+  <link rel="manifest" href="manifest.json?v=30" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=29" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=30" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=29" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=30" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -401,7 +401,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=29" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=30" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -488,57 +488,149 @@
     </button>
   </div>
 
-  <!-- Floating Worldchat Popover (Expands directly from 3D Chat Orb!) -->
-  <section id="worldchat-popover" class="worldchat-popover liquid-glass-modal hidden" role="dialog" aria-label="Worldchat">
+  <!-- Floating Worldchat & Friends Popover (Expands directly from Chat pill!) -->
+  <section id="worldchat-popover" class="worldchat-popover liquid-glass-modal hidden" role="dialog" aria-label="Chat and Friends">
     <div class="worldchat-pop-header">
-      <div class="worldchat-pop-title">
-        <span class="worldchat-live-dot" aria-hidden="true"></span>
-        <strong>Worldchat</strong>
+      <div class="chat-mode-tabs" role="tablist" aria-label="Chat mode">
+        <button type="button" class="chat-mode-tab active" id="chat-tab-world" data-chat-mode="world" role="tab" aria-selected="true">
+          <span class="worldchat-live-dot" aria-hidden="true"></span>
+          <span>World</span>
+        </button>
+        <button type="button" class="chat-mode-tab" id="chat-tab-friends" data-chat-mode="friends" role="tab" aria-selected="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span>Friends</span>
+        </button>
       </div>
-      <div class="setting-inline-actions">
+      <div class="setting-inline-actions wc-head-actions">
         <button type="button" id="wc-admin-pin-toggle" class="glass-btn glass-btn-sm hidden" title="Pin Announcement">Pin</button>
-        <button type="button" id="wc-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge Expired Chat">Purge</button>
-        <button type="button" id="close-worldchat-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Close Worldchat">
+        <button type="button" id="wc-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge expired (24h+) Worldchat &amp; Friendchat messages">Purge</button>
+        <button type="button" id="wc-admin-clear-all-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Delete ALL current Worldchat &amp; Friendchat messages and photos">Clear All</button>
+        <button type="button" id="close-worldchat-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Close Chat">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
         </button>
       </div>
     </div>
 
-    <!-- Admin-only inline Announcement Publisher (moved out of Admin Studio Config!) -->
-    <form id="wc-admin-pin-form" class="wc-admin-pin-form hidden">
-      <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="200" placeholder="Announcement from King of FireRecipe..." />
-      <div class="wc-pin-dates">
-        <input type="datetime-local" id="admin-cfg-announcement-start" class="glass-input" title="Start time (optional)" />
-        <input type="datetime-local" id="admin-cfg-announcement-end" class="glass-input" title="End time (optional)" />
-      </div>
-      <div class="wc-pin-actions">
-        <button type="submit" class="glass-btn glass-btn-accent glass-btn-sm">Pin &amp; Sync</button>
-        <button type="button" id="wc-clear-pin-btn" class="glass-btn glass-btn-sm">Clear Pin</button>
-      </div>
-    </form>
+    <!-- WORLDCHAT VIEW -->
+    <div id="chat-world-panel" class="chat-view-panel">
+      <!-- Admin-only inline Announcement Publisher -->
+      <form id="wc-admin-pin-form" class="wc-admin-pin-form hidden">
+        <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="200" placeholder="Announcement from King of FireRecipe..." />
+        <div class="wc-pin-dates">
+          <input type="datetime-local" id="admin-cfg-announcement-start" class="glass-input" title="Start time (optional)" />
+          <input type="datetime-local" id="admin-cfg-announcement-end" class="glass-input" title="End time (optional)" />
+        </div>
+        <div class="wc-pin-actions">
+          <button type="submit" class="glass-btn glass-btn-accent glass-btn-sm">Pin &amp; Sync</button>
+          <button type="button" id="wc-clear-pin-btn" class="glass-btn glass-btn-sm">Clear Pin</button>
+        </div>
+      </form>
 
-    <div id="worldchat-pinned-banner" class="worldchat-pinned hidden" role="status">
-      <span class="worldchat-crown" aria-hidden="true">👑</span>
-      <div class="worldchat-pinned-body">
-        <strong>King of FireRecipe</strong>
-        <p id="worldchat-pinned-text"></p>
+      <div id="worldchat-pinned-banner" class="worldchat-pinned hidden" role="status">
+        <span class="worldchat-crown" aria-hidden="true">👑</span>
+        <div class="worldchat-pinned-body">
+          <strong>King of FireRecipe</strong>
+          <p id="worldchat-pinned-text"></p>
+        </div>
       </div>
+
+      <div id="worldchat-messages" class="worldchat-messages wc-compact-list" role="log" aria-live="polite"></div>
+
+      <div id="wc-photo-preview-bar" class="chat-photo-preview-bar hidden">
+        <img id="wc-photo-preview-img" src="" alt="Attachment preview" />
+        <span class="setting-hint">Compressed photo ready</span>
+        <button type="button" id="wc-photo-remove-btn" class="glass-btn glass-btn-sm" aria-label="Remove photo">×</button>
+      </div>
+
+      <form id="worldchat-form" class="worldchat-form">
+        <div class="chat-photo-picker-wrap">
+          <button type="button" id="wc-photo-btn" class="glass-btn glass-btn-sm chat-attach-btn" aria-label="Attach photo" title="Send photo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          </button>
+          <div id="wc-photo-menu" class="chat-photo-menu liquid-glass-strong hidden" role="menu">
+            <button type="button" id="wc-take-photo-btn" role="menuitem">Take Photo</button>
+            <button type="button" id="wc-choose-photo-btn" role="menuitem">Choose Photo</button>
+          </div>
+          <input type="file" id="wc-camera-input" accept="image/*" capture="environment" hidden />
+          <input type="file" id="wc-gallery-input" accept="image/*" hidden />
+        </div>
+        <input
+          type="text"
+          id="worldchat-input"
+          class="glass-input"
+          maxlength="400"
+          placeholder="Say hi to chefs..."
+          autocomplete="off"
+        />
+        <button type="submit" id="worldchat-send-btn" class="glass-btn glass-btn-accent glass-btn-sm">Send</button>
+      </form>
     </div>
 
-    <div id="worldchat-messages" class="worldchat-messages" role="log" aria-live="polite"></div>
+    <!-- FRIENDS & 24H PRIVATE CHAT VIEW -->
+    <div id="chat-friends-panel" class="chat-view-panel hidden">
+      <!-- Directory / Search View -->
+      <div id="friends-directory-view" class="friends-view">
+        <div class="friends-search-row">
+          <input type="search" id="friends-search-input" class="glass-input" placeholder="Find chefs by name..." autocomplete="off" />
+          <button type="button" id="friends-refresh-btn" class="glass-btn glass-btn-sm" aria-label="Refresh chefs">↻</button>
+        </div>
 
-    <form id="worldchat-form" class="worldchat-form">
-      <input
-        type="text"
-        id="worldchat-input"
-        class="glass-input"
-        maxlength="400"
-        placeholder="Say hi to chefs around the world..."
-        autocomplete="off"
-      />
-      <button type="submit" id="worldchat-send-btn" class="glass-btn glass-btn-accent glass-btn-sm">Send</button>
-    </form>
+        <div id="friend-profile-card" class="friend-profile-card hidden"></div>
+
+        <div class="friends-list-scroll">
+          <div class="friends-section-label">Your Friends</div>
+          <div id="friends-list" class="friends-list"></div>
+          <div class="friends-section-label">All Chefs</div>
+          <div id="all-chefs-list" class="friends-list"></div>
+        </div>
+      </div>
+
+      <!-- Private 1-on-1 Thread View -->
+      <div id="friendchat-thread-view" class="friends-view hidden">
+        <div class="fc-thread-head">
+          <button type="button" id="fc-back-btn" class="glass-btn glass-btn-sm">‹ Back</button>
+          <div id="fc-thread-peer" class="fc-thread-peer"></div>
+          <button type="button" id="fc-toggle-friend-btn" class="glass-btn glass-btn-sm"></button>
+        </div>
+        <div id="friendchat-messages" class="worldchat-messages wc-compact-list" role="log" aria-live="polite"></div>
+        <div id="fc-photo-preview-bar" class="chat-photo-preview-bar hidden">
+          <img id="fc-photo-preview-img" src="" alt="Attachment preview" />
+          <span class="setting-hint">Compressed photo ready</span>
+          <button type="button" id="fc-photo-remove-btn" class="glass-btn glass-btn-sm" aria-label="Remove photo">×</button>
+        </div>
+        <form id="friendchat-form" class="worldchat-form">
+          <div class="chat-photo-picker-wrap">
+            <button type="button" id="fc-photo-btn" class="glass-btn glass-btn-sm chat-attach-btn" aria-label="Attach photo" title="Send photo">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            </button>
+            <div id="fc-photo-menu" class="chat-photo-menu liquid-glass-strong hidden" role="menu">
+              <button type="button" id="fc-take-photo-btn" role="menuitem">Take Photo</button>
+              <button type="button" id="fc-choose-photo-btn" role="menuitem">Choose Photo</button>
+            </div>
+            <input type="file" id="fc-camera-input" accept="image/*" capture="environment" hidden />
+            <input type="file" id="fc-gallery-input" accept="image/*" hidden />
+          </div>
+          <input
+            type="text"
+            id="friendchat-input"
+            class="glass-input"
+            maxlength="400"
+            placeholder="Message privately (24h)..."
+            autocomplete="off"
+          />
+          <button type="submit" id="friendchat-send-btn" class="glass-btn glass-btn-accent glass-btn-sm">Send</button>
+        </form>
+      </div>
+    </div>
   </section>
+
+  <!-- Chat Image Zoom Lightbox -->
+  <div id="chat-image-lightbox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="View chat photo">
+    <div class="chat-lightbox-card liquid-glass-modal">
+      <button type="button" id="close-chat-lightbox-btn" class="glass-btn glass-btn-sm chat-lightbox-close" aria-label="Close photo">Close</button>
+      <img id="chat-lightbox-img" src="" alt="Chat photo" />
+    </div>
+  </div>
 
   <!-- =========================================================
        MOBILE FLOATING 5-TAB SLIDING LIQUID GLASS DOCK
@@ -701,16 +793,13 @@
             </div>
           </div>
 
-          <!-- Quick Launch to Wiki + Smart Paste Recipe Text Analyzer -->
+          <!-- Quick Launch to Wiki -->
           <div class="editor-wiki-callout">
             <div>
-              <strong>Explore Wiki or Paste Any Recipe Text</strong>
-              <small>Browse 3,200+ dishes across 8 libraries (120+ nations), or paste raw EN/VI recipe text to auto-fill ingredients, steps &amp; timers.</small>
+              <strong>Explore All Cookbook Libraries</strong>
+              <small>Browse 3,200+ dishes across 8 libraries (120+ nations) by country, style, steak &amp; grill, seafood, desserts, or servings.</small>
             </div>
             <div class="setting-inline-actions">
-              <button type="button" id="open-paste-recipe-btn" class="glass-btn glass-btn-sm">
-                Paste Text
-              </button>
               <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
                 Open Wiki →
               </button>
@@ -1564,10 +1653,11 @@
           <p class="settings-subtitle">Moderation queue, global default dishes, and live app config.</p>
         </div>
 
-        <div class="theme-segmented admin-tabs admin-tabs-5" role="tablist" aria-label="Admin sections">
+        <div class="theme-segmented admin-tabs admin-tabs-6" role="tablist" aria-label="Admin sections">
           <button type="button" class="seg-btn active" data-admin-tab="users" role="tab" aria-selected="true" id="admin-tab-users-btn">Users</button>
           <button type="button" class="seg-btn" data-admin-tab="review" role="tab" aria-selected="false" id="admin-tab-review-btn">Review</button>
           <button type="button" class="seg-btn" data-admin-tab="reports" role="tab" aria-selected="false">Reports</button>
+          <button type="button" class="seg-btn" data-admin-tab="chats" role="tab" aria-selected="false" id="admin-tab-chats-btn">Chats</button>
           <button type="button" class="seg-btn" data-admin-tab="starters" role="tab" aria-selected="false">Classics</button>
           <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">Config</button>
         </div>
@@ -1619,6 +1709,19 @@
             <button type="button" id="admin-refresh-reports-btn" class="glass-btn glass-btn-sm">Refresh</button>
           </div>
           <div id="admin-reports-list" class="admin-list"></div>
+        </div>
+
+        <!-- Tab: Quiet Private Chat Moderation & Storage Purge -->
+        <div id="admin-panel-chats" class="admin-panel hidden">
+          <div class="admin-chat-purge-bar">
+            <span class="setting-hint">Storage cleanup (Worldchat + Private)</span>
+            <div class="setting-inline-actions">
+              <button type="button" id="admin-chats-purge-expired-btn" class="glass-btn glass-btn-sm">Purge 24h+</button>
+              <button type="button" id="admin-chats-purge-all-btn" class="glass-btn glass-btn-danger glass-btn-sm">Clear All</button>
+              <button type="button" id="admin-refresh-chats-btn" class="glass-btn glass-btn-sm">Refresh</button>
+            </div>
+          </div>
+          <div id="admin-chats-list" class="admin-list"></div>
         </div>
 
         <!-- Tab 2: Live FireRecipe Foundation Classics Editor -->
@@ -1824,49 +1927,8 @@
     </div>
   </div>
 
-  <!-- Smart Natural Language Recipe Text Parser Modal (EN & VI, 100% Free On-Device!) -->
-  <div id="paste-recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="paste-recipe-title">
-    <div class="modal-card merge-card liquid-glass-modal">
-      <div class="modal-sheet-header">
-        <div class="sheet-grabber" aria-hidden="true"></div>
-        <div class="modal-sheet-nav">
-          <button id="close-paste-recipe-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>Back</span>
-          </button>
-          <span class="subtle-badge">Smart Parser</span>
-        </div>
-      </div>
-      <div class="auth-content-pad">
-        <h2 id="paste-recipe-title" class="settings-title">Paste Recipe Text</h2>
-        <p class="settings-subtitle">Paste any English or Vietnamese recipe from notes, chats, or websites — we’ll detect title, servings, times, metric ingredients, steps &amp; timers automatically!</p>
-        <textarea
-          id="paste-recipe-textarea"
-          class="glass-input paste-recipe-textarea"
-          rows="9"
-          placeholder="Example:
-Garlic Butter Shrimp
-Serves 2 | Prep: 10 min | Cook: 8 min
-
-Ingredients:
-400g shrimp
-3 tbsp butter
-4 cloves garlic
-
-Steps:
-1. Melt butter in a skillet over medium heat for 1 minute.
-2. Add garlic and cook for 30 seconds.
-3. Add shrimp and sear for 4 minutes until pink."
-        ></textarea>
-        <div class="merge-actions">
-          <button type="button" id="analyze-paste-recipe-btn" class="glass-btn glass-btn-accent merge-action-btn">Analyze &amp; Auto-Fill</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="i18n.js?v=29" defer></script>
-  <script type="module" src="firebase-sync.js?v=29"></script>
-  <script src="app.js?v=29" defer></script>
+  <script src="i18n.js?v=30" defer></script>
+  <script type="module" src="firebase-sync.js?v=30"></script>
+  <script src="app.js?v=30" defer></script>
 </body>
 </html>
