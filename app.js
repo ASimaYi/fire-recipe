@@ -3256,7 +3256,14 @@ function renderRecipeModal() {
         ${tagsHtml}
         ${
           isCommunityView
-            ? `<span class="community-author-badge">${ICONS.globe} by ${escapeHtml(recipe.authorName || "FireRecipe Chef")}</span>`
+            ? (() => {
+                const aName = recipe.authorName || "FireRecipe Chef";
+                const aInit = aName.slice(0, 2).toUpperCase();
+                const aAv = recipe.authorPhotoURL
+                  ? `<img class="community-author-avatar" src="${escapeHtml(recipe.authorPhotoURL)}" alt="" />`
+                  : `<span class="community-author-avatar">${escapeHtml(aInit)}</span>`;
+                return `<button type="button" class="community-author-badge" data-open-chef-uid="${escapeHtml(recipe.authorUid || "")}" data-open-chef-name="${escapeHtml(aName)}" data-open-chef-photo="${escapeHtml(recipe.authorPhotoURL || "")}">${aAv}<span>by ${escapeHtml(aName)}</span></button>`;
+              })()
             : `<span class="metric-chip">Metric (g / kg / ml)</span>`
         }
       </div>
@@ -7480,11 +7487,12 @@ async function refreshAdminStatus() {
 function formatCommunityError(err) {
   const code = err?.code || "";
   const msg = String(err?.message || "");
-  if (code === "permission-denied" || msg.toLowerCase().includes("insufficient permissions")) {
-    return "Community rules aren't published yet. Paste firestore.rules into Firebase Console → Firestore → Rules → Publish.";
-  }
+  if (code || msg) console.warn("[FireRecipe Community]", code, msg, err);
   if (!window.FireRecipeCloud?.isConfigured()) {
     return "Firebase isn't connected yet. Add your project keys in firebase-config.js to load community dishes.";
+  }
+  if (code === "permission-denied" || msg.toLowerCase().includes("insufficient permissions")) {
+    return "Permission denied by Firestore rules. Verify your account is approved and latest firestore.rules are published.";
   }
   return msg || "Couldn't load community dishes right now. Try refreshing.";
 }
@@ -7609,7 +7617,14 @@ function renderCommunityGrid(gridEl, emptyEl, countEl, loadMoreWrap) {
 
           <div class="card-body">
             <div class="community-meta-line">
-              <span class="community-author-badge">by ${escapeHtml(post.authorName || "FireRecipe Chef")}</span>
+              ${(() => {
+                const aName = post.authorName || "FireRecipe Chef";
+                const aInit = aName.slice(0, 2).toUpperCase();
+                const aAv = post.authorPhotoURL
+                  ? `<img class="community-author-avatar" src="${escapeHtml(post.authorPhotoURL)}" alt="" />`
+                  : `<span class="community-author-avatar">${escapeHtml(aInit)}</span>`;
+                return `<button type="button" class="community-author-badge" data-open-chef-uid="${escapeHtml(post.authorUid || "")}" data-open-chef-name="${escapeHtml(aName)}" data-open-chef-photo="${escapeHtml(post.authorPhotoURL || "")}">${aAv}<span>by ${escapeHtml(aName)}</span></button>`;
+              })()}
               ${post.createdAtMs ? `<span class="community-date-badge">• ${escapeHtml(new Date(post.createdAtMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }))}</span>` : ""}
             </div>
             <h2 class="card-title">${escapeHtml(post.title)}</h2>
@@ -7906,12 +7921,14 @@ function switchAdminTab(tab) {
   document.getElementById("admin-panel-users")?.classList.toggle("hidden", tab !== "users");
   document.getElementById("admin-panel-review")?.classList.toggle("hidden", tab !== "review");
   document.getElementById("admin-panel-reports")?.classList.toggle("hidden", tab !== "reports");
+  document.getElementById("admin-panel-chats")?.classList.toggle("hidden", tab !== "chats");
   document.getElementById("admin-panel-starters")?.classList.toggle("hidden", tab !== "starters");
   document.getElementById("admin-panel-config")?.classList.toggle("hidden", tab !== "config");
 
   if (tab === "users") loadAdminUsers();
   if (tab === "review" && typeof loadAdminReviewQueue === "function") loadAdminReviewQueue();
   if (tab === "reports") loadAdminReports();
+  if (tab === "chats" && typeof loadAdminChats === "function") loadAdminChats();
   if (tab === "starters") loadAdminStarters();
   if (tab === "config") syncAdminConfigFormUI();
 }
@@ -9448,8 +9465,12 @@ function renderWikiGrid() {
     .map((it, idx) => {
       const cachedPhoto = typeof getCachedWikiPhoto === "function" ? getCachedWikiPhoto(it.strMeal) : "";
       const thumb = it.strMealThumb && it.strMealThumb !== DEFAULT_COVER ? it.strMealThumb : cachedPhoto || DEFAULT_COVER;
-      const macros = typeof getWikiCardMacros === "function" ? getWikiCardMacros(it) : { kcal: 420, pro: 22, estimated: true };
+      const macros = typeof getWikiCardMacros === "function" ? getWikiCardMacros(it) : null;
+      const defaultServings = Math.max(1, parseInt(it.servings || it.rawUnitools?.servings || it.rawRecipeDb?.servings || it.rawDummy?.servings || 4, 10) || 4);
       const needsPhoto = thumb === DEFAULT_COVER;
+      const macrosHtml = macros
+        ? `<span>${macros.kcal} kcal</span><span>${macros.pro}g protein</span>`
+        : "";
       return `
         <article class="wiki-card liquid-glass" data-wiki-title="${escapeHtml(it.strMeal)}">
           <div class="wiki-card-cover">
@@ -9459,7 +9480,7 @@ function renderWikiGrid() {
           <div class="wiki-card-body">
             <h3 class="wiki-card-title">${escapeHtml(it.strMeal)}</h3>
             <div class="wiki-card-meta">${escapeHtml(it.strArea || "Global")} • ${escapeHtml(it.strCategory || "Dish")}</div>
-            <div class="wiki-card-macros"><span>${macros.estimated ? "~" : ""}${macros.kcal} kcal</span><span>${macros.estimated ? "~" : ""}${macros.pro}g protein</span>${macros.estimated ? `<span class="wiki-est-tag">est.</span>` : ""}</div>
+            <div class="wiki-card-macros">${macrosHtml}<span class="wiki-servings-tag">${defaultServings} servings</span></div>
             <div class="wiki-card-actions">
               <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-wiki-add-idx="${idx}">+ Add to Cookbook</button>
             </div>
@@ -9859,13 +9880,19 @@ function scheduleWikiPhotoResolution() {
   runWikiPhotoQueue();
 }
 
-// 2. Guaranteed Macros on EVERY Wiki Card (real values when available + smart category estimate)
+// 2. Real-Only Macros on Wiki Cards (no fake category guesses — servings shown on every card!)
 function getWikiCardMacros(it) {
+  if (it?.rawUnitools?.nutritionPerServing) {
+    const n = it.rawUnitools.nutritionPerServing;
+    const kcal = Math.round(Number(n.calories || n.kcal || 0));
+    const pro = Math.round(Number(n.proteinG || n.protein || 0));
+    if (kcal > 0) return { kcal, pro: pro || 0, estimated: false };
+  }
   if (it.rawRecipeDb?.calories && Number(it.rawRecipeDb.calories) > 0) {
     const s = Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4);
     return {
       kcal: Math.round(Number(it.rawRecipeDb.calories) / s),
-      pro: Math.round((Number(it.rawRecipeDb.protein) || 18) / s),
+      pro: Math.round((Number(it.rawRecipeDb.protein) || 0) / s),
       estimated: false
     };
   }
@@ -9873,33 +9900,11 @@ function getWikiCardMacros(it) {
     const kcal = Math.round(Number(it.rawDummy.caloriesPerServing));
     return {
       kcal,
-      pro: Math.max(6, Math.round((kcal * 0.22) / 4)),
+      pro: Math.max(0, Math.round((kcal * 0.2) / 4)),
       estimated: false
     };
   }
-  if (it.source === "fireclassics" && Array.isArray(it.ingredients)) {
-    // Quick ingredient sum estimate using kcal estimator heuristics
-    const cat = `${it.strCategory || ""} ${it.strMeal || ""}`.toLowerCase();
-    if (/steak|ribeye|sirloin|beef/.test(cat)) return { kcal: 560, pro: 44, estimated: true };
-    if (/salmon|fish|seafood/.test(cat)) return { kcal: 480, pro: 36, estimated: true };
-    if (/chicken/.test(cat)) return { kcal: 440, pro: 38, estimated: true };
-    if (/pasta|carbonara/.test(cat)) return { kcal: 590, pro: 22, estimated: true };
-    if (/burger/.test(cat)) return { kcal: 620, pro: 31, estimated: true };
-    if (/omelette|breakfast/.test(cat)) return { kcal: 340, pro: 19, estimated: true };
-    if (/salad/.test(cat)) return { kcal: 290, pro: 11, estimated: true };
-    if (/mousse|dessert/.test(cat)) return { kcal: 380, pro: 6, estimated: true };
-  }
-  const hay = `${it.strCategory || ""} ${it.strMeal || ""} ${it.strTags || ""}`.toLowerCase();
-  if (/drink|cocktail|martini|margarita|mojito|tea|smoothie/.test(hay)) return { kcal: 175, pro: 1, estimated: true };
-  if (/dessert|cake|cookie|pie|tart|mousse|brownie|pudding|sweet/.test(hay)) return { kcal: 380, pro: 5, estimated: true };
-  if (/steak|ribeye|sirloin|beef|burger|lamb|brisket/.test(hay)) return { kcal: 540, pro: 38, estimated: true };
-  if (/pork|bacon|ribs|ham/.test(hay)) return { kcal: 510, pro: 30, estimated: true };
-  if (/chicken|turkey|duck|poultry/.test(hay)) return { kcal: 430, pro: 34, estimated: true };
-  if (/seafood|fish|salmon|shrimp|prawn|tuna|crab|lobster/.test(hay)) return { kcal: 370, pro: 31, estimated: true };
-  if (/pasta|noodle|spaghetti|ramen|pho|risotto|lasagna/.test(hay)) return { kcal: 490, pro: 18, estimated: true };
-  if (/salad|soup|broth|starter|vegan|vegetarian/.test(hay)) return { kcal: 280, pro: 11, estimated: true };
-  if (/breakfast|egg|omelette|pancake|waffle/.test(hay)) return { kcal: 360, pro: 15, estimated: true };
-  return { kcal: 420, pro: 22, estimated: true };
+  return null;
 }
 
 // 3. Scheduled Announcement Active Checker (used by both top banner & Worldchat pinned King banner!)
@@ -9946,7 +9951,7 @@ function renderWorldChatMessages(msgs) {
   const box = document.getElementById("worldchat-messages");
   if (!box) return;
   if (!msgs.length) {
-    box.innerHTML = `<div class="admin-empty-note">No messages in the last 24 hours. Start the conversation!</div>`;
+    box.innerHTML = `<div class="admin-empty-note">No messages in the last 24 hours. Say hello!</div>`;
     return;
   }
   const myUid = authState.user?.uid || "";
@@ -9958,23 +9963,33 @@ function renderWorldChatMessages(msgs) {
       const avatarHtml = m.authorPhotoURL
         ? `<img class="wc-avatar" src="${escapeHtml(m.authorPhotoURL)}" alt="" />`
         : `<span class="wc-avatar">${escapeHtml(initials)}</span>`;
-      const reactButtons = WORLDCHAT_EMOJIS.map((em) => {
-        const users = Array.isArray(m.reactions?.[em]) ? m.reactions[em] : [];
-        const active = myUid && users.includes(myUid);
-        return `<button type="button" class="wc-react-btn ${active ? "is-active" : ""}" data-wc-react="${escapeHtml(em)}" data-wc-id="${escapeHtml(m.id)}">${em}${users.length ? ` <span>${users.length}</span>` : ""}</button>`;
-      }).join("");
+      const activeReactPills = WORLDCHAT_EMOJIS.filter((em) => Array.isArray(m.reactions?.[em]) && m.reactions[em].length > 0)
+        .map((em) => {
+          const users = m.reactions[em];
+          const active = myUid && users.includes(myUid);
+          return `<button type="button" class="wc-react-btn ${active ? "is-active" : ""}" data-wc-react="${escapeHtml(em)}" data-wc-id="${escapeHtml(m.id)}">${em} <span>${users.length}</span></button>`;
+        })
+        .join("");
+      const imgHtml = m.imageDataUrl
+        ? `<img class="wc-msg-image" src="${escapeHtml(m.imageDataUrl)}" data-lightbox-src="${escapeHtml(m.imageDataUrl)}" alt="Chat photo" loading="lazy" />`
+        : "";
       return `
         <div class="wc-msg ${isMine ? "is-mine" : ""}">
-          ${avatarHtml}
+          <button type="button" class="wc-avatar-btn" data-open-chef-uid="${escapeHtml(m.uid || "")}" data-open-chef-name="${escapeHtml(m.authorName || "Chef")}" data-open-chef-photo="${escapeHtml(m.authorPhotoURL || "")}" aria-label="View ${escapeHtml(m.authorName || "Chef")}">${avatarHtml}</button>
           <div class="wc-body">
-            <div class="wc-meta">
-              <strong>${escapeHtml(m.authorName)}</strong>
-              <small>${escapeHtml(formatRelativeTimeShort(m.createdAtMs))}</small>
+            <div class="wc-line">
+              <button type="button" class="wc-author-btn" data-open-chef-uid="${escapeHtml(m.uid || "")}" data-open-chef-name="${escapeHtml(m.authorName || "Chef")}" data-open-chef-photo="${escapeHtml(m.authorPhotoURL || "")}">${escapeHtml(m.authorName)}</button>
+              ${m.text ? `<span class="wc-line-text">${escapeHtml(m.text)}</span>` : ""}
+              <span class="wc-line-meta">
+                <small>${escapeHtml(formatRelativeTimeShort(m.createdAtMs))}</small>
+                <button type="button" class="wc-react-add-btn" data-wc-toggle-react="${escapeHtml(m.id)}" title="React">+</button>
+                ${canDel ? `<button type="button" class="wc-del-icon-btn" data-wc-del="${escapeHtml(m.id)}" title="Delete message" aria-label="Delete message">×</button>` : ""}
+              </span>
             </div>
-            <p class="wc-text">${escapeHtml(m.text)}</p>
-            <div class="wc-actions">
-              ${reactButtons}
-              ${canDel ? `<button type="button" class="wc-del-btn" data-wc-del="${escapeHtml(m.id)}">Delete</button>` : ""}
+            ${imgHtml}
+            ${activeReactPills ? `<div class="wc-compact-actions">${activeReactPills}</div>` : ""}
+            <div class="wc-compact-actions wc-react-drawer hidden" id="wc-react-drawer-${escapeHtml(m.id)}">
+              ${WORLDCHAT_EMOJIS.map((em) => `<button type="button" class="wc-react-btn" data-wc-react="${escapeHtml(em)}" data-wc-id="${escapeHtml(m.id)}">${em}</button>`).join("")}
             </div>
           </div>
         </div>
@@ -10172,7 +10187,7 @@ applyGlobalAppConfig = function (cfg) {
     syncCommunitySubtabVisibility();
   });
 
-  // Worldchat Send / Reactions / Delete
+  // Worldchat Send / Reactions / Delete / Photo / Lightbox
   document.getElementById("worldchat-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!authState.user) {
@@ -10181,16 +10196,29 @@ applyGlobalAppConfig = function (cfg) {
       return;
     }
     const inp = document.getElementById("worldchat-input");
-    const text = inp?.value.trim();
-    if (!text) return;
+    const text = inp?.value.trim() || "";
+    const img = window.__wcPendingPhoto || "";
+    if (!text && !img) return;
     try {
-      await window.FireRecipeCloud.sendWorldChatMessage(authState.user, text, authState.user.photoURL || "");
-      inp.value = "";
+      await window.FireRecipeCloud.sendWorldChatMessage(authState.user, text, authState.user.photoURL || "", img);
+      if (inp) inp.value = "";
+      if (typeof clearChatPhotoPreview === "function") clearChatPhotoPreview("wc");
     } catch (err) {
       showToast(err.message || "Could not send message.");
     }
   });
   document.getElementById("worldchat-messages")?.addEventListener("click", async (e) => {
+    const lbImg = e.target.closest("[data-lightbox-src]");
+    if (lbImg && typeof openChatLightbox === "function") {
+      openChatLightbox(lbImg.dataset.lightboxSrc);
+      return;
+    }
+    const toggleBtn = e.target.closest("[data-wc-toggle-react]");
+    if (toggleBtn) {
+      const dr = document.getElementById(`wc-react-drawer-${toggleBtn.dataset.wcToggleReact}`);
+      if (dr) dr.classList.toggle("hidden");
+      return;
+    }
     const reactBtn = e.target.closest("[data-wc-react]");
     if (reactBtn) {
       if (!authState.user) {
@@ -10208,7 +10236,9 @@ applyGlobalAppConfig = function (cfg) {
       try {
         await window.FireRecipeCloud.deleteWorldChatMessage(delBtn.dataset.wcDel);
         showToast("Message deleted.");
-      } catch (_) {}
+      } catch (err) {
+        showToast(err?.message || "Could not delete message.");
+      }
     }
   });
 
@@ -10302,9 +10332,15 @@ applyGlobalAppConfig = function (cfg) {
       const dataUrl = await compressAvatarToDataUrl(file);
       await window.FireRecipeCloud.updateUserPhotoURL(authState.user, dataUrl);
       authState.user.photoURL = dataUrl;
+      if (typeof communityState !== "undefined" && Array.isArray(communityState.posts)) {
+        communityState.posts.forEach((p) => {
+          if (p.authorUid === authState.user.uid) p.authorPhotoURL = dataUrl;
+        });
+        if (state.activeCategory === "Community") renderRecipeGrid();
+      }
       updateAccountUI();
       document.getElementById("remove-avatar-btn")?.classList.remove("hidden");
-      showToast("Selfie avatar updated!");
+      showToast("Selfie avatar synced everywhere!");
     } catch (err) {
       showToast(err.message || "Could not upload selfie.");
     } finally {
@@ -10316,9 +10352,15 @@ applyGlobalAppConfig = function (cfg) {
     try {
       await window.FireRecipeCloud.updateUserPhotoURL(authState.user, "");
       authState.user.photoURL = "";
+      if (typeof communityState !== "undefined" && Array.isArray(communityState.posts)) {
+        communityState.posts.forEach((p) => {
+          if (p.authorUid === authState.user.uid) p.authorPhotoURL = "";
+        });
+        if (state.activeCategory === "Community") renderRecipeGrid();
+      }
       updateAccountUI();
       document.getElementById("remove-avatar-btn")?.classList.add("hidden");
-      showToast("Avatar removed.");
+      showToast("Avatar removed everywhere.");
     } catch (_) {}
   });
 
@@ -10528,8 +10570,10 @@ function updateWcUnreadBadge() {
 function syncWcAdminButtons() {
   const pinBtn = document.getElementById("wc-admin-pin-toggle");
   const purgeBtn = document.getElementById("wc-admin-purge-btn");
+  const clearAllBtn = document.getElementById("wc-admin-clear-all-btn");
   if (pinBtn) pinBtn.classList.toggle("hidden", !authState.isAdmin);
   if (purgeBtn) purgeBtn.classList.toggle("hidden", !authState.isAdmin);
+  if (clearAllBtn) clearAllBtn.classList.toggle("hidden", !authState.isAdmin);
 }
 
 function startGlobalWorldChatWatcher() {
@@ -11056,17 +11100,7 @@ async function getUnitoolsRecipes() {
   return __unitoolsPromise;
 }
 
-// Upgrade getWikiCardMacros to read real Unitools nutritionPerServing!
-const __origGetWikiCardMacrosV29 = getWikiCardMacros;
-getWikiCardMacros = function (it) {
-  if (it?.rawUnitools?.nutritionPerServing) {
-    const n = it.rawUnitools.nutritionPerServing;
-    const kcal = Math.round(Number(n.calories || n.kcal || 0));
-    const pro = Math.round(Number(n.proteinG || n.protein || 0));
-    if (kcal > 0) return { kcal, pro: pro || 14, estimated: false };
-  }
-  return __origGetWikiCardMacrosV29(it);
-};
+// Unitools nutrition is now read directly inside getWikiCardMacros() above!
 
 // 2. Vietnamese -> English Smart Culinary Search Expansion (Offline Dict + Free gtx!)
 const VI_TO_EN_CULINARY = {
@@ -11218,115 +11252,621 @@ runWikiPhotoQueue = async function () {
   __wikiPhotoWorkerRunning = false;
 };
 
-// 4. Instant On-Device EN/VI "Paste Recipe Text" Smart Parser
-function parseNaturalLanguageRecipe(rawText) {
-  const lines = String(rawText || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return null;
+/* =========================================================
+   V30 ENGINE: FRIENDS DIRECTORY & 24H PRIVATE FRIENDCHAT,
+   CHAT IMAGE COMPRESS + LIGHTBOX, CLEAR ALL, QUIET ADMIN
+   CHATS TAB, PUBLIC PROFILES & INTERACTIVE CHAPTER TOUR
+   ========================================================= */
 
-  let title = "";
-  let servings = 4;
-  let prepMinutes = 15;
-  let cookMinutes = 20;
-  const ingredients = [];
-  const stepLines = [];
-  let section = "header"; // header | ingredients | steps
+window.__wcPendingPhoto = "";
+window.__fcPendingPhoto = "";
+const __socialState = {
+  chatMode: "world", // "world" | "friends"
+  profiles: [],
+  friendIds: new Set(),
+  selectedProfile: null,
+  activePeer: null,
+  fcUnsub: null,
+  loadedProfilesOnce: false
+};
 
-  const ingHeaderRe = /^(ingredients?|nguyên liệu|nguyen lieu)\s*:?$/i;
-  const stepHeaderRe = /^(steps?|directions?|instructions?|method|cách làm|cach lam|thực hiện|bước làm)\s*:?$/i;
-  const servRe = /(?:serves?|servings?|khẩu phần|phần ăn)[:\s]*(\d+)|(\d+)\s*(?:servings?|phần)/i;
-  const prepRe = /(?:prep|chuẩn bị)[:\s]*(\d+)\s*(?:min|mins|minutes?|m|phút)?/i;
-  const cookRe = /(?:cook|nấu)[:\s]*(\d+)\s*(?:min|mins|minutes?|m|phút)?/i;
-  const ingLineRe = /^[-•*]\s*(.+)$|^(\d[\d\s\/.,]*)\s*(g|kg|ml|l|tbsp|tsp|cups?|oz|lbs?|cloves?|pinch|quả|muỗng|thìa|tép)?\s+(.+)$/i;
-  const stepNumRe = /^(?:step\s*\d+|bước\s*\d+|\d+[.)])\s*[:.-]?\s*(.+)$/i;
-
-  for (const line of lines) {
-    if (ingHeaderRe.test(line)) { section = "ingredients"; continue; }
-    if (stepHeaderRe.test(line)) { section = "steps"; continue; }
-
-    const sMatch = line.match(servRe);
-    if (sMatch && section === "header") servings = Math.max(1, Number(sMatch[1] || sMatch[2]) || 4);
-    const pMatch = line.match(prepRe);
-    if (pMatch && section === "header") prepMinutes = Math.max(0, Number(pMatch[1]) || 15);
-    const cMatch = line.match(cookRe);
-    if (cMatch && section === "header") cookMinutes = Math.max(0, Number(cMatch[1]) || 20);
-
-    if (section === "header") {
-      if (!title && !servRe.test(line) && !prepRe.test(line) && !cookRe.test(line)) {
-        title = line.replace(/^#+\s*/, "").slice(0, 120);
-      } else if (ingLineRe.test(line)) {
-        section = "ingredients";
-      } else if (stepNumRe.test(line)) {
-        section = "steps";
-      } else {
-        continue;
-      }
+function compressChatImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Please pick an image file."));
+      return;
     }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        const maxW = 640;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#181412";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        let dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+        if (dataUrl.length > 110000) dataUrl = canvas.toDataURL("image/jpeg", 0.55);
+        if (dataUrl.length > 170000) dataUrl = canvas.toDataURL("image/jpeg", 0.4);
+        resolve(dataUrl);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
-    if (section === "ingredients") {
-      const cleaned = line.replace(/^[-•*]\s*/, "").trim();
-      const m = parseMeasureToMetric(cleaned, cleaned);
-      const nameOnly = cleaned.replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch|quả|muỗng|thìa|tép)?\s*/i, "").trim() || cleaned;
-      ingredients.push({ amount: m.amount, unit: m.unit, name: nameOnly });
-    } else if (section === "steps") {
-      const sm = line.match(stepNumRe);
-      stepLines.push(sm ? sm[1].trim() : line);
+function clearChatPhotoPreview(prefix) {
+  if (prefix === "wc") window.__wcPendingPhoto = "";
+  else window.__fcPendingPhoto = "";
+  document.getElementById(`${prefix}-photo-preview-bar`)?.classList.add("hidden");
+  const imgEl = document.getElementById(`${prefix}-photo-preview-img`);
+  if (imgEl) imgEl.src = "";
+}
+
+function setChatPhotoPreview(prefix, dataUrl) {
+  if (prefix === "wc") window.__wcPendingPhoto = dataUrl;
+  else window.__fcPendingPhoto = dataUrl;
+  const imgEl = document.getElementById(`${prefix}-photo-preview-img`);
+  if (imgEl) imgEl.src = dataUrl;
+  document.getElementById(`${prefix}-photo-preview-bar`)?.classList.remove("hidden");
+}
+
+function openChatLightbox(src) {
+  const modal = document.getElementById("chat-image-lightbox");
+  const img = document.getElementById("chat-lightbox-img");
+  if (!modal || !img || !src) return;
+  img.src = src;
+  modal.classList.remove("hidden");
+}
+
+function closeChatLightbox() {
+  document.getElementById("chat-image-lightbox")?.classList.add("hidden");
+}
+
+function setChatPopoverMode(mode) {
+  __socialState.chatMode = mode === "friends" ? "friends" : "world";
+  document.getElementById("chat-tab-world")?.classList.toggle("active", __socialState.chatMode === "world");
+  document.getElementById("chat-tab-world")?.setAttribute("aria-selected", String(__socialState.chatMode === "world"));
+  document.getElementById("chat-tab-friends")?.classList.toggle("active", __socialState.chatMode === "friends");
+  document.getElementById("chat-tab-friends")?.setAttribute("aria-selected", String(__socialState.chatMode === "friends"));
+  document.getElementById("chat-world-panel")?.classList.toggle("hidden", __socialState.chatMode !== "world");
+  document.getElementById("chat-friends-panel")?.classList.toggle("hidden", __socialState.chatMode !== "friends");
+  if (__socialState.chatMode === "friends") {
+    loadFriendsDirectory();
+  }
+}
+
+function renderAvatarSmall(name, photoURL, cls = "wc-avatar") {
+  const init = (name || "C").slice(0, 2).toUpperCase();
+  return photoURL
+    ? `<img class="${cls}" src="${escapeHtml(photoURL)}" alt="" />`
+    : `<span class="${cls}">${escapeHtml(init)}</span>`;
+}
+
+async function loadFriendsDirectory() {
+  if (!window.FireRecipeCloud?.fetchPublicProfiles) return;
+  try {
+    const profiles = await window.FireRecipeCloud.fetchPublicProfiles();
+    __socialState.profiles = profiles;
+    __socialState.loadedProfilesOnce = true;
+    if (authState.user?.uid) {
+      const fids = await window.FireRecipeCloud.fetchFriends(authState.user.uid);
+      __socialState.friendIds = new Set(fids);
+    } else {
+      __socialState.friendIds = new Set();
+    }
+  } catch (_) {}
+  renderFriendsDirectory();
+}
+
+function renderFriendsDirectory() {
+  const q = (document.getElementById("friends-search-input")?.value || "").trim().toLowerCase();
+  const myUid = authState.user?.uid || "";
+  const friendsEl = document.getElementById("friends-list");
+  const allEl = document.getElementById("all-chefs-list");
+  const profileCard = document.getElementById("friend-profile-card");
+  if (!friendsEl || !allEl) return;
+
+  if (profileCard) {
+    const p = __socialState.selectedProfile;
+    if (p && p.uid) {
+      const isMe = myUid && p.uid === myUid;
+      const isFriend = __socialState.friendIds.has(p.uid);
+      profileCard.classList.remove("hidden");
+      profileCard.innerHTML = `
+        ${renderAvatarSmall(p.displayName, p.photoURL, "fp-avatar")}
+        <div class="fp-info">
+          <strong>${escapeHtml(p.displayName || "Chef")}</strong>
+          <small style="display:block;color:var(--text-muted)">${isMe ? "You" : isFriend ? "Friend" : "FireRecipe Chef"}</small>
+        </div>
+        <div class="setting-inline-actions">
+          ${!isMe ? `<button type="button" class="glass-btn glass-btn-sm ${isFriend ? "" : "glass-btn-accent"}" data-fp-toggle-friend="${escapeHtml(p.uid)}">${isFriend ? "Unfriend" : "+ Add"}</button>` : ""}
+          ${!isMe ? `<button type="button" class="glass-btn glass-btn-sm" data-fp-message="${escapeHtml(p.uid)}">Chat</button>` : ""}
+          <button type="button" class="glass-btn glass-btn-sm" data-fp-close="1">×</button>
+        </div>
+      `;
+    } else {
+      profileCard.classList.add("hidden");
+      profileCard.innerHTML = "";
     }
   }
 
-  const parsedSteps = smartBreakDownSteps(stepLines.join("\n"));
-  return {
-    title: title || "Custom Recipe",
-    servings,
-    prepMinutes,
-    cookMinutes,
-    ingredients: ingredients.length ? ingredients : [{ amount: 100, unit: "g", name: "Main ingredient" }],
-    steps: (parsedSteps.length ? parsedSteps : ["Prepare and cook to taste."]).map((text) => ({
-      text,
-      timerMinutes: smartDetectTimerMinutes(text),
-      tip: generateChefTipForStep(text)
-    }))
-  };
+  const filtered = __socialState.profiles.filter(
+    (p) => (!myUid || p.uid !== myUid) && (!q || p.displayName.toLowerCase().includes(q))
+  );
+  const friends = filtered.filter((p) => __socialState.friendIds.has(p.uid));
+  const others = filtered.filter((p) => !__socialState.friendIds.has(p.uid));
+
+  friendsEl.innerHTML = friends.length
+    ? friends
+        .map(
+          (p) => `
+      <div class="friend-row">
+        ${renderAvatarSmall(p.displayName, p.photoURL)}
+        <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
+        <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-message="${escapeHtml(p.uid)}">Chat</button>
+        <button type="button" class="glass-btn glass-btn-sm" data-fp-toggle-friend="${escapeHtml(p.uid)}">Remove</button>
+      </div>`
+        )
+        .join("")
+    : `<div class="admin-empty-note">${authState.user ? "No friends added yet. Tap + Add below!" : "Sign in to add friends & chat privately."}</div>`;
+
+  allEl.innerHTML = others.length
+    ? others
+        .map(
+          (p) => `
+      <div class="friend-row">
+        ${renderAvatarSmall(p.displayName, p.photoURL)}
+        <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
+        <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-toggle-friend="${escapeHtml(p.uid)}">+ Add</button>
+        <button type="button" class="glass-btn glass-btn-sm" data-fp-message="${escapeHtml(p.uid)}">Chat</button>
+      </div>`
+        )
+        .join("")
+    : `<div class="admin-empty-note">No other chefs found yet.</div>`;
 }
 
-// Wire v29 Paste Recipe Text Modal
-(function setupV29Events() {
-  const openPaste = () => {
-    const m = document.getElementById("paste-recipe-modal");
-    if (!m) return;
-    m.classList.remove("hidden");
-    document.getElementById("paste-recipe-textarea")?.focus();
-  };
-  const closePaste = () => {
-    document.getElementById("paste-recipe-modal")?.classList.add("hidden");
-  };
-  document.getElementById("open-paste-recipe-btn")?.addEventListener("click", openPaste);
-  document.getElementById("close-paste-recipe-btn")?.addEventListener("click", closePaste);
-  document.getElementById("analyze-paste-recipe-btn")?.addEventListener("click", () => {
-    const raw = document.getElementById("paste-recipe-textarea")?.value || "";
-    const parsed = parseNaturalLanguageRecipe(raw);
-    if (!parsed) {
-      showToast("Paste a recipe first so we can analyze it!");
+function openChefProfileInFriends(uid, name, photoURL) {
+  if (!uid) return;
+  const known = __socialState.profiles.find((p) => p.uid === uid);
+  __socialState.selectedProfile = known || { uid, displayName: name || "Chef", photoURL: photoURL || "" };
+  closeRecipeModal({ restoreFocus: false });
+  openWorldChatPopover();
+  setChatPopoverMode("friends");
+  document.getElementById("friends-directory-view")?.classList.remove("hidden");
+  document.getElementById("friendchat-thread-view")?.classList.add("hidden");
+  renderFriendsDirectory();
+}
+
+function renderFriendChatMessages(msgs) {
+  const box = document.getElementById("friendchat-messages");
+  if (!box) return;
+  if (!msgs.length) {
+    box.innerHTML = `<div class="admin-empty-note">No messages in the last 24 hours. Start a private chat!</div>`;
+    return;
+  }
+  const myUid = authState.user?.uid || "";
+  box.innerHTML = msgs
+    .map((m) => {
+      const isMine = myUid && m.uid === myUid;
+      const canDel = isMine || authState.isAdmin;
+      const imgHtml = m.imageDataUrl
+        ? `<img class="wc-msg-image" src="${escapeHtml(m.imageDataUrl)}" data-lightbox-src="${escapeHtml(m.imageDataUrl)}" alt="Chat photo" loading="lazy" />`
+        : "";
+      return `
+        <div class="wc-msg ${isMine ? "is-mine" : ""}">
+          ${renderAvatarSmall(m.authorName, m.authorPhotoURL)}
+          <div class="wc-body">
+            <div class="wc-line">
+              <strong style="font-size:0.78rem">${escapeHtml(m.authorName)}</strong>
+              ${m.text ? `<span class="wc-line-text">${escapeHtml(m.text)}</span>` : ""}
+              <span class="wc-line-meta">
+                <small>${escapeHtml(formatRelativeTimeShort(m.createdAtMs))}</small>
+                ${canDel ? `<button type="button" class="wc-del-icon-btn" data-fc-del="${escapeHtml(m.id)}" data-fc-chat="${escapeHtml(m.chatId)}" title="Delete message">×</button>` : ""}
+              </span>
+            </div>
+            ${imgHtml}
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function openFriendThread(peer) {
+  if (!authState.user) {
+    openAuthModal();
+    showToast("Sign in to chat privately.");
+    return;
+  }
+  if (!peer?.uid) return;
+  __socialState.activePeer = peer;
+  document.getElementById("friends-directory-view")?.classList.add("hidden");
+  document.getElementById("friendchat-thread-view")?.classList.remove("hidden");
+  const head = document.getElementById("fc-thread-peer");
+  if (head) head.innerHTML = `${renderAvatarSmall(peer.displayName, peer.photoURL)} <span>${escapeHtml(peer.displayName || "Chef")}</span>`;
+  const toggleBtn = document.getElementById("fc-toggle-friend-btn");
+  if (toggleBtn) {
+    const isFriend = __socialState.friendIds.has(peer.uid);
+    toggleBtn.textContent = isFriend ? "Unfriend" : "+ Add";
+  }
+  if (__socialState.fcUnsub) __socialState.fcUnsub();
+  __socialState.fcUnsub = window.FireRecipeCloud.subscribeFriendChat(
+    authState.user.uid,
+    peer.uid,
+    (msgs) => renderFriendChatMessages(msgs),
+    (err) => {
+      const box = document.getElementById("friendchat-messages");
+      if (box) box.innerHTML = `<div class="admin-empty-note">${escapeHtml(err || "Private chat unavailable.")}</div>`;
+    }
+  );
+}
+
+// Quiet Admin Studio -> Chats Moderation & Storage Cleanup Tab
+async function loadAdminChats() {
+  const list = document.getElementById("admin-chats-list");
+  if (!list || !authState.isAdmin) return;
+  list.innerHTML = `<div class="admin-empty-note">Loading chat threads...</div>`;
+  try {
+    const threads = await window.FireRecipeCloud.fetchAllFriendChatsForAdmin();
+    if (!threads.length) {
+      list.innerHTML = `<div class="admin-empty-note">No active private chat threads right now.</div>`;
       return;
     }
-    document.getElementById("recipe-title-input").value = parsed.title;
-    document.getElementById("recipe-servings-input").value = parsed.servings;
-    document.getElementById("recipe-prep-input").value = parsed.prepMinutes;
-    document.getElementById("recipe-cook-input").value = parsed.cookMinutes;
-    const ingBox = document.getElementById("ingredients-builder");
-    const stepBox = document.getElementById("steps-builder");
-    if (ingBox) {
-      ingBox.innerHTML = "";
-      parsed.ingredients.forEach((ing) => ingBox.appendChild(createIngredientRowEl(ing)));
+    list.innerHTML = threads
+      .map(
+        (t) => `
+      <div class="admin-chat-thread-card">
+        <div class="admin-chat-thread-head">
+          <span>${escapeHtml(t.chatId.slice(0, 26))}… (${t.messages.length} msgs)</span>
+          <small style="color:var(--text-muted)">${t.lastAtMs ? escapeHtml(formatRelativeTimeShort(t.lastAtMs)) : ""}</small>
+        </div>
+        ${t.messages
+          .slice(0, 8)
+          .map(
+            (m) => `
+          <div class="admin-chat-msg-row">
+            <strong>${escapeHtml(m.authorName || "Chef")}:</strong>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(m.text || (m.imageDataUrl ? "[Photo]" : ""))}</span>
+            <button type="button" class="wc-del-icon-btn" data-admin-del-fc-msg="${escapeHtml(m.id)}" data-admin-del-fc-chat="${escapeHtml(t.chatId)}">×</button>
+          </div>`
+          )
+          .join("")}
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err?.message || "Could not load chat threads.")}</div>`;
+  }
+}
+
+// Sync publicProfiles whenever a user logs in & approved
+const __origUpdateAccountUIV30 = updateAccountUI;
+updateAccountUI = function () {
+  __origUpdateAccountUIV30();
+  if (authState.user?.uid && window.FireRecipeCloud?.upsertPublicProfile && isUserApproved()) {
+    window.FireRecipeCloud.upsertPublicProfile(authState.user.uid, {
+      displayName: authState.user.displayName || "Chef",
+      photoURL: authState.user.photoURL || ""
+    });
+  }
+};
+
+// Detailed Interactive Click-Through Chapter Tour (~16 steps!)
+const V30_CHAPTER_TOUR = [
+  { title: "Welcome & Language", body: "Choose English or Tiếng Việt below! Switching updates the app name & translates recipes automatically.", desktopSelector: "#settings-btn", mobileSelector: "#settings-btn", radius: 18, showLangPicker: true },
+  { title: "Your Cookbook Tabs", body: "Switch smoothly between Dishes and Favorites anytime using the sliding orange pill.", desktopSelector: "#desktop-sliding-nav", mobileSelector: "#mobile-glass-dock", radius: 26 },
+  { title: "Tap View to Organize", body: "Tap the View button to open layouts (Gallery, Compact, List), Sort A–Z, and duplicate cleanup.", desktopSelector: "#view-dropdown-btn", mobileSelector: "#view-dropdown-btn", radius: 16, advanceOnClick: true, openAction: () => document.getElementById("view-dropdown-menu")?.classList.remove("hidden") },
+  { title: "Inside View Menu", body: "Pick Gallery for rich cards, Compact for more dishes, or List for the lean A–Z scrub bar. You can also clean duplicates here!", desktopSelector: "#view-dropdown-menu", mobileSelector: "#view-dropdown-menu", radius: 18, leaveAction: () => closeViewDropdown() },
+  { title: "Scale Servings Live", body: "Tap − or + on any dish card to recalculate metric ingredients (g, kg, ml, L) instantly.", desktopSelector: ".card-servings-stepper", mobileSelector: ".card-servings-stepper", radius: 16 },
+  { title: "Tap Explore", body: "Tap Explore to discover Community recipes from chefs and browse the 3,200+ dish Wiki!", desktopSelector: '[data-nav-tab="Community"]', mobileSelector: '[data-dock="community"]', radius: 18, advanceOnClick: true, openAction: () => { state.activeCategory = "Community"; renderCategories(); renderRecipeGrid(); } },
+  { title: "Community & Wiki Switcher", body: "Switch between Community (shared dishes — tap author avatars to add friends!) and Wiki (8 global libraries).", desktopSelector: "#explore-subtabs", mobileSelector: "#explore-subtabs", radius: 18, openAction: () => { window.__exploreSubTab = "wiki"; if (typeof syncExploreSubtabUI === "function") syncExploreSubtabUI(); ensureWikiCatalogLoaded(); renderWikiGrid(); } },
+  { title: "Search Wiki in EN or VI", body: "Search any dish, ingredient, or country in English or Vietnamese (try 'gà' or 'steak'), filter by library, and tap + Add!", desktopSelector: "#wiki-search-input", mobileSelector: "#wiki-search-input", radius: 16, leaveAction: () => { state.activeCategory = "All"; renderCategories(); renderRecipeGrid(); } },
+  { title: "Smart Global Search", body: "Search checks Saved dishes first, then Community and all 8 Global Libraries with one-tap + Add.", desktopSelector: "#menubar-search-wrap", mobileSelector: '[data-dock="search"]', radius: 18 },
+  { title: "Tap + New to Create", body: "Tap + New to add your own dish, auto-calculate nutrition, or pick from 3,200+ dishes.", desktopSelector: "#add-recipe-btn", mobileSelector: '[data-dock="new"]', radius: 18, advanceOnClick: true, openAction: () => openEditorModal(null) },
+  { title: "Inside Recipe Editor", body: "Use Open Wiki to jump to global dishes, search online photos, type metric ingredients, and get smart chef tips.", desktopSelector: "#editor-open-wiki-btn", mobileSelector: "#editor-open-wiki-btn", radius: 16, leaveAction: () => closeEditorModal({ restoreFocus: false }) },
+  { title: "Cook Assistant Pill", body: "Tap Cook anytime to resume active dishes, step checklists, and background timers (even after refresh!). Enable alerts below.", desktopSelector: "#floating-cook-btn", mobileSelector: "#floating-cook-btn", radius: 22, showAlertsPrompt: true },
+  { title: "Tap Chat & Friends", body: "Tap Chat to open compact Worldchat, send compressed photos, or switch to Friends for 24h private chat!", desktopSelector: "#floating-chat-btn", mobileSelector: "#floating-chat-btn", radius: 22, advanceOnClick: true, openAction: () => openWorldChatPopover() },
+  { title: "World & Friends Tabs", body: "Click any chef's avatar or name in Worldchat or Community to view their profile, add them as a friend, or chat privately!", desktopSelector: ".chat-mode-tabs", mobileSelector: ".chat-mode-tabs", radius: 18, leaveAction: () => closeWorldChatPopover() },
+  { title: "Cozy Radio & YouTube", body: "Tap the Radio pill for ad-free kitchen stations, volume control, and built-in YouTube search.", desktopSelector: "#radio-pill-btn", mobileSelector: "#radio-pill-btn", radius: 22 },
+  { title: "Tap Account & Settings", body: "Open Settings to change theme colors, upload your selfie avatar, pick a natural Read-Aloud voice, or replay this tour.", desktopSelector: "#settings-btn", mobileSelector: "#settings-btn", radius: 18, advanceOnClick: true, openAction: () => openSettingsModal() },
+  { title: "Customize Everything!", body: "Pick a color accent, switch languages, test 5 loud timer chimes, export PDF/JSON backups, or tap Replay Quick Tour anytime.", desktopSelector: "#settings-modal .modal-card", mobileSelector: "#settings-modal .modal-card", radius: 22, leaveAction: () => closeSettingsModal({ restoreFocus: false }) }
+];
+
+// Upgrade Walkthrough Engine to support interactive click-through + action hint + Next fallback
+let __wtBoundClickEl = null;
+let __wtBoundClickHandler = null;
+function detachWtClick() {
+  if (__wtBoundClickEl && __wtBoundClickHandler) {
+    __wtBoundClickEl.removeEventListener("click", __wtBoundClickHandler, true);
+  }
+  __wtBoundClickEl = null;
+  __wtBoundClickHandler = null;
+}
+
+getResolvedTourSteps = function () {
+  const isMobile = window.innerWidth <= 680;
+  return V30_CHAPTER_TOUR.map((step) => {
+    const primarySel = isMobile ? step.mobileSelector : step.desktopSelector;
+    const fallbackSel = isMobile ? step.desktopSelector : step.mobileSelector;
+    const el =
+      (primarySel && document.querySelector(primarySel)) ||
+      (fallbackSel && document.querySelector(fallbackSel));
+    return { ...step, targetEl: el || document.body };
+  });
+};
+
+const __origRenderWalkthroughStepV30 = renderWalkthroughStep;
+renderWalkthroughStep = function () {
+  detachWtClick();
+  const step = walkthroughState.steps[walkthroughState.index];
+  if (!step) { closeWalkthrough({ markDone: true }); return; }
+  // Re-resolve selector in case previous step opened a new modal/panel!
+  const isMobile = window.innerWidth <= 680;
+  const sel = isMobile ? step.mobileSelector : step.desktopSelector;
+  const fb = isMobile ? step.desktopSelector : step.mobileSelector;
+  step.targetEl = document.querySelector(sel) || document.querySelector(fb) || document.body;
+
+  __origRenderWalkthroughStepV30();
+
+  const spotlight = document.getElementById("walkthrough-spotlight");
+  if (spotlight) spotlight.classList.toggle("is-interactive-pulse", Boolean(step.advanceOnClick));
+
+  // Add/update crisp click-hint badge inside walkthrough card
+  const titleEl = document.getElementById("walkthrough-title");
+  let hintEl = document.getElementById("walkthrough-action-hint");
+  if (!hintEl && titleEl?.parentNode) {
+    hintEl = document.createElement("div");
+    hintEl.id = "walkthrough-action-hint";
+    hintEl.className = "walkthrough-action-hint";
+    titleEl.parentNode.insertBefore(hintEl, titleEl);
+  }
+  if (hintEl) {
+    hintEl.classList.toggle("hidden", !step.advanceOnClick);
+    hintEl.textContent = "Tap the highlighted button (or Next →)";
+  }
+
+  if (step.advanceOnClick && step.targetEl && step.targetEl !== document.body) {
+    __wtBoundClickEl = step.targetEl;
+    __wtBoundClickHandler = () => {
+      detachWtClick();
+      setTimeout(() => {
+        if (!walkthroughState.active) return;
+        if (walkthroughState.index < walkthroughState.steps.length - 1) {
+          walkthroughState.index += 1;
+          renderWalkthroughStep();
+        }
+      }, 220);
+    };
+    step.targetEl.addEventListener("click", __wtBoundClickHandler, true);
+  }
+};
+
+// Override Next/Back/Close to run openAction/leaveAction smoothly
+document.getElementById("walkthrough-next-btn")?.addEventListener(
+  "click",
+  (e) => {
+    if (!walkthroughState.active) return;
+    const step = walkthroughState.steps[walkthroughState.index];
+    if (step?.openAction) { try { step.openAction(); } catch (_) {} }
+    if (step?.leaveAction) { try { step.leaveAction(); } catch (_) {} }
+    detachWtClick();
+  },
+  true
+);
+document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () => {
+  detachWtClick();
+  closeViewDropdown();
+  closeWorldChatPopover();
+});
+
+// Wire all V30 Social, Photo, Clear All & Admin Chats Events
+(function setupV30Events() {
+  // World | Friends switcher
+  document.querySelectorAll("[data-chat-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setChatPopoverMode(btn.dataset.chatMode));
+  });
+
+  // Admin Clear All (deletes ALL current Worldchat + Friendchat messages & photos)
+  document.getElementById("wc-admin-clear-all-btn")?.addEventListener("click", async () => {
+    if (!confirm("Delete ALL current Worldchat & private Friendchat messages and photos?")) return;
+    try {
+      const res = await window.FireRecipeCloud.purgeWorldChat({ onlyExpired: false });
+      showToast(`Cleared ${res.deleted} chat message${res.deleted === 1 ? "" : "s"} & photos.`);
+    } catch (err) {
+      showToast(err?.message || "Could not clear all chats.");
     }
-    if (stepBox) {
-      stepBox.innerHTML = "";
-      parsed.steps.forEach((st, idx) => stepBox.appendChild(createStepRowEl(st, idx)));
+  });
+
+  // Camera / Gallery photo pickers for BOTH Worldchat ("wc") & Friendchat ("fc")
+  ["wc", "fc"].forEach((prefix) => {
+    const btn = document.getElementById(`${prefix}-photo-btn`);
+    const menu = document.getElementById(`${prefix}-photo-menu`);
+    const camInp = document.getElementById(`${prefix}-camera-input`);
+    const galInp = document.getElementById(`${prefix}-gallery-input`);
+    btn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu?.classList.toggle("hidden");
+    });
+    document.getElementById(`${prefix}-take-photo-btn`)?.addEventListener("click", () => {
+      menu?.classList.add("hidden");
+      camInp?.click();
+    });
+    document.getElementById(`${prefix}-choose-photo-btn`)?.addEventListener("click", () => {
+      menu?.classList.add("hidden");
+      galInp?.click();
+    });
+    document.getElementById(`${prefix}-photo-remove-btn`)?.addEventListener("click", () => clearChatPhotoPreview(prefix));
+    const handleFile = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressed = await compressChatImage(file);
+        setChatPhotoPreview(prefix, compressed);
+      } catch (err) {
+        showToast(err.message || "Could not attach photo.");
+      } finally {
+        e.target.value = "";
+      }
+    };
+    camInp?.addEventListener("change", handleFile);
+    galInp?.addEventListener("change", handleFile);
+  });
+
+  // Close photo menus on outside click
+  document.addEventListener("click", () => {
+    document.getElementById("wc-photo-menu")?.classList.add("hidden");
+    document.getElementById("fc-photo-menu")?.classList.add("hidden");
+  });
+
+  // Lightbox close
+  document.getElementById("close-chat-lightbox-btn")?.addEventListener("click", closeChatLightbox);
+  document.getElementById("chat-image-lightbox")?.addEventListener("click", (e) => {
+    if (e.target.id === "chat-image-lightbox") closeChatLightbox();
+  });
+
+  // Global delegate: clicking ANY chef avatar/name in Worldchat OR Community opens their Friend profile!
+  document.addEventListener("click", (e) => {
+    const chefBtn = e.target.closest("[data-open-chef-uid]");
+    if (!chefBtn) return;
+    e.stopPropagation();
+    const uid = chefBtn.dataset.openChefUid;
+    if (!uid) return;
+    openChefProfileInFriends(uid, chefBtn.dataset.openChefName, chefBtn.dataset.openChefPhoto);
+  });
+
+  // Friends search / refresh / actions
+  document.getElementById("friends-search-input")?.addEventListener("input", renderFriendsDirectory);
+  document.getElementById("friends-refresh-btn")?.addEventListener("click", loadFriendsDirectory);
+
+  document.getElementById("chat-friends-panel")?.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-fp-close]")) {
+      __socialState.selectedProfile = null;
+      renderFriendsDirectory();
+      return;
     }
-    state.editorSourceOrigin = "personal";
-    state.editorIsAutoFilled = false;
-    autoCalculateNutrition(false);
-    closePaste();
-    document.getElementById("paste-recipe-textarea").value = "";
-    showToast(`Parsed ${parsed.ingredients.length} ingredients & ${parsed.steps.length} steps!`);
+    const togBtn = e.target.closest("[data-fp-toggle-friend]");
+    if (togBtn) {
+      if (!authState.user) {
+        openAuthModal();
+        showToast("Sign in to add friends.");
+        return;
+      }
+      const fid = togBtn.dataset.fpToggleFriend;
+      try {
+        if (__socialState.friendIds.has(fid)) {
+          await window.FireRecipeCloud.removeFriend(authState.user.uid, fid);
+          __socialState.friendIds.delete(fid);
+          showToast("Removed from friends.");
+        } else {
+          await window.FireRecipeCloud.addFriend(authState.user.uid, fid);
+          __socialState.friendIds.add(fid);
+          showToast("Added to friends!");
+        }
+        renderFriendsDirectory();
+        if (__socialState.activePeer?.uid === fid) {
+          const tb = document.getElementById("fc-toggle-friend-btn");
+          if (tb) tb.textContent = __socialState.friendIds.has(fid) ? "Unfriend" : "+ Add";
+        }
+      } catch (err) {
+        showToast(err?.message || "Could not update friend list.");
+      }
+      return;
+    }
+    const msgBtn = e.target.closest("[data-fp-message]");
+    if (msgBtn) {
+      const uid = msgBtn.dataset.fpMessage;
+      const peer =
+        __socialState.profiles.find((p) => p.uid === uid) ||
+        (__socialState.selectedProfile?.uid === uid ? __socialState.selectedProfile : null);
+      if (peer) openFriendThread(peer);
+    }
+  });
+
+  document.getElementById("fc-back-btn")?.addEventListener("click", () => {
+    if (__socialState.fcUnsub) { __socialState.fcUnsub(); __socialState.fcUnsub = null; }
+    __socialState.activePeer = null;
+    document.getElementById("friendchat-thread-view")?.classList.add("hidden");
+    document.getElementById("friends-directory-view")?.classList.remove("hidden");
+    renderFriendsDirectory();
+  });
+
+  document.getElementById("fc-toggle-friend-btn")?.addEventListener("click", async () => {
+    const peer = __socialState.activePeer;
+    if (!peer || !authState.user) return;
+    try {
+      if (__socialState.friendIds.has(peer.uid)) {
+        await window.FireRecipeCloud.removeFriend(authState.user.uid, peer.uid);
+        __socialState.friendIds.delete(peer.uid);
+        document.getElementById("fc-toggle-friend-btn").textContent = "+ Add";
+        showToast("Removed from friends.");
+      } else {
+        await window.FireRecipeCloud.addFriend(authState.user.uid, peer.uid);
+        __socialState.friendIds.add(peer.uid);
+        document.getElementById("fc-toggle-friend-btn").textContent = "Unfriend";
+        showToast("Added to friends!");
+      }
+    } catch (_) {}
+  });
+
+  // Private Friendchat Send / Delete / Lightbox
+  document.getElementById("friendchat-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const peer = __socialState.activePeer;
+    if (!peer || !authState.user) return;
+    const inp = document.getElementById("friendchat-input");
+    const text = inp?.value.trim() || "";
+    const img = window.__fcPendingPhoto || "";
+    if (!text && !img) return;
+    try {
+      await window.FireRecipeCloud.sendFriendChatMessage(authState.user, peer.uid, text, img, authState.user.photoURL || "");
+      if (inp) inp.value = "";
+      clearChatPhotoPreview("fc");
+    } catch (err) {
+      showToast(err?.message || "Could not send private message.");
+    }
+  });
+  document.getElementById("friendchat-messages")?.addEventListener("click", async (e) => {
+    const lbImg = e.target.closest("[data-lightbox-src]");
+    if (lbImg) { openChatLightbox(lbImg.dataset.lightboxSrc); return; }
+    const delBtn = e.target.closest("[data-fc-del]");
+    if (delBtn) {
+      try {
+        await window.FireRecipeCloud.deleteFriendChatMessage(delBtn.dataset.fcChat, delBtn.dataset.fcDel);
+        showToast("Message deleted.");
+      } catch (_) {}
+    }
+  });
+
+  // Admin Studio -> Chats quiet moderation & storage cleanup
+  document.getElementById("admin-refresh-chats-btn")?.addEventListener("click", loadAdminChats);
+  document.getElementById("admin-chats-purge-expired-btn")?.addEventListener("click", async () => {
+    if (!confirm("Purge all expired (24h+) Worldchat & private chat messages?")) return;
+    const res = await window.FireRecipeCloud.purgeWorldChat({ onlyExpired: true });
+    showToast(`Purged ${res.deleted} expired message(s).`);
+    loadAdminChats();
+  });
+  document.getElementById("admin-chats-purge-all-btn")?.addEventListener("click", async () => {
+    if (!confirm("Delete ALL Worldchat & private chat messages and photos?")) return;
+    const res = await window.FireRecipeCloud.purgeWorldChat({ onlyExpired: false });
+    showToast(`Cleared ${res.deleted} message(s) & photos.`);
+    loadAdminChats();
+  });
+  document.getElementById("admin-chats-list")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-admin-del-fc-msg]");
+    if (!btn) return;
+    await window.FireRecipeCloud.deleteFriendChatMessage(btn.dataset.adminDelFcChat, btn.dataset.adminDelFcMsg).catch(() => {});
+    showToast("Message deleted.");
+    loadAdminChats();
   });
 })();
