@@ -919,26 +919,105 @@ async function syncWakeLock() {
   } catch (_) {}
 }
 
-function playKitchenChime() {
+// Reused singleton AudioContext prevents audio leaks & crackling
+let sharedAlarmCtx = null;
+let alarmLoopTimer = null;
+
+function getAlarmAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAlarmCtx) {
+    sharedAlarmCtx = new AudioCtx();
+  }
+  if (sharedAlarmCtx.state === "suspended") {
+    sharedAlarmCtx.resume().catch(() => {});
+  }
+  return sharedAlarmCtx;
+}
+
+// Loud, unmistakable multi-harmonic kitchen timer alarm ring
+function playKitchenChime({ test = false } = {}) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [587.33, 880, 1174.66].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const start = ctx.currentTime + idx * 0.11;
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.85);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.9);
+    const ctx = getAlarmAudioContext();
+    if (!ctx) return;
+    const base = ctx.currentTime;
+    const pattern = test ? [0] : [0, 0.34, 0.68];
+    const peakGain = test ? 0.55 : 0.72;
+    pattern.forEach((offset) => {
+      [880, 1174.66, 1760].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 2 ? "sine" : "triangle";
+        osc.frequency.value = freq;
+        const start = base + offset + idx * 0.04;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(peakGain / (idx === 2 ? 2.2 : 1), start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      });
     });
   } catch (_) {}
+}
+
+function getUnacknowledgedDoneTimers() {
+  const alerts = [];
+  if (typeof cookState === "undefined") return alerts;
+  cookState.sessions.forEach((sess) => {
+    sess.timers.forEach((t) => {
+      if (t.done && !t.acknowledged) alerts.push({ session: sess, timer: t });
+    });
+  });
+  return alerts;
+}
+
+function syncAlarmLoopAndOverlay() {
+  const alerts = getUnacknowledgedDoneTimers();
+  const overlay = document.getElementById("timer-alarm-overlay");
+  const listEl = document.getElementById("timer-alarm-list");
+
+  if (alerts.length === 0) {
+    if (alarmLoopTimer) {
+      clearInterval(alarmLoopTimer);
+      alarmLoopTimer = null;
+    }
+    overlay?.classList.add("hidden");
+    return;
+  }
+
+  if (listEl) {
+    listEl.innerHTML = alerts
+      .map(
+        ({ session, timer }) =>
+          `<div class="timer-alarm-row">${escapeHtml(session.recipe.title)} — ${escapeHtml(timer.label)}</div>`
+      )
+      .join("");
+  }
+  overlay?.classList.remove("hidden");
+
+  if (!alarmLoopTimer && state.settings.timerSound) {
+    playKitchenChime();
+    try {
+      if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+        navigator.vibrate([450, 150, 450, 150, 600]);
+      }
+    } catch (_) {}
+    alarmLoopTimer = setInterval(() => {
+      if (getUnacknowledgedDoneTimers().length === 0) {
+        clearInterval(alarmLoopTimer);
+        alarmLoopTimer = null;
+        return;
+      }
+      if (state.settings.timerSound) playKitchenChime();
+      try {
+        if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {
+          navigator.vibrate([450, 150, 450, 150, 600]);
+        }
+      } catch (_) {}
+    }, 1500);
+  }
 }
 
 function syncExportSelection() {
@@ -1697,7 +1776,9 @@ let ambientResizeBound = false;
 function shouldRunAmbientFire() {
   const cookEl = document.getElementById("cook-mode-overlay");
   const cookOpen = Boolean(cookEl && !cookEl.classList.contains("hidden"));
-  return Boolean(state.settings.ambientFire) && !document.hidden && !cookOpen;
+  const anyModal = Boolean(getTopOpenModalEl());
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return Boolean(state.settings.ambientFire) && !document.hidden && !cookOpen && !anyModal && !reduced;
 }
 
 function applyAmbientFireSetting() {
@@ -1715,9 +1796,10 @@ function applyAmbientFireSetting() {
   if (ambientFireRafId) return;
   const ctx = canvas.getContext("2d");
 
+  // Render at 0.5x resolution (4x fewer pixels, virtually zero GPU heat!)
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    canvas.width = Math.max(320, Math.floor(window.innerWidth * 0.5));
+    canvas.height = Math.max(240, Math.floor(window.innerHeight * 0.5));
   }
   resize();
   if (!ambientResizeBound) {
@@ -1742,12 +1824,19 @@ function applyAmbientFireSetting() {
   }));
 
   let t = 0;
-  function tickFire() {
+  let lastFireFrame = 0;
+  function tickFire(now) {
     if (!shouldRunAmbientFire()) {
       ambientFireRafId = null;
       return;
     }
-    t++;
+    // Throttle ambient hearth background to ~12 FPS for cool battery-friendly playback
+    if (now - lastFireFrame < 82) {
+      ambientFireRafId = requestAnimationFrame(tickFire);
+      return;
+    }
+    lastFireFrame = now;
+    t += 2;
     const w = canvas.width;
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
@@ -4180,7 +4269,7 @@ function startRadioVisualizer() {
     }
 
     const isExpanded = Boolean(expanded && !expanded.classList.contains("hidden"));
-    if (radioState.playing && isExpanded) {
+    if (radioState.playing && isExpanded && !document.hidden) {
       radioState.vizRaf = requestAnimationFrame(draw);
     } else {
       radioState.vizRaf = null;
@@ -4264,11 +4353,100 @@ function getActiveSession() {
   return cookState.sessions.find((s) => s.recipeId === cookState.activeRecipeId) || null;
 }
 
-function updateDockCookBadge() {
-  const badge = document.getElementById("dock-cook-badge");
-  const btn = document.getElementById("dock-cook-btn");
-  if (!badge || !btn) return;
+function getCookStorageKey() {
+  const uid = typeof authState !== "undefined" && authState.user?.uid ? authState.user.uid : "guest";
+  return `fireRecipe_cookState_v1_${uid}`;
+}
 
+function saveCookState() {
+  try {
+    const payload = {
+      activeRecipeId: cookState.activeRecipeId,
+      sessions: cookState.sessions.map((s) => ({
+        recipeId: s.recipeId,
+        recipe: s.recipe,
+        stepIndex: s.stepIndex,
+        prepChecked: Array.from(s.prepChecked || []),
+        timers: (s.timers || []).map((t) => ({
+          id: t.id,
+          label: t.label,
+          totalSec: t.totalSec,
+          remainingSec: t.remainingSec,
+          endAt: t.running && !t.done ? (t.endAt || Date.now() + t.remainingSec * 1000) : null,
+          running: Boolean(t.running),
+          done: Boolean(t.done),
+          acknowledged: Boolean(t.acknowledged)
+        }))
+      })),
+      savedAt: Date.now()
+    };
+    localStorage.setItem(getCookStorageKey(), JSON.stringify(payload));
+  } catch (_) {}
+}
+
+function reconcileCookTimerTimestamps({ triggerAlerts = true } = {}) {
+  const now = Date.now();
+  let newlyDone = false;
+  let anyRunning = false;
+
+  cookState.sessions.forEach((sess) => {
+    (sess.timers || []).forEach((t) => {
+      if (t.running && !t.done && t.endAt) {
+        const left = Math.max(0, Math.ceil((t.endAt - now) / 1000));
+        t.remainingSec = left;
+        if (left === 0) {
+          t.running = false;
+          t.endAt = null;
+          t.done = true;
+          t.acknowledged = false;
+          newlyDone = true;
+          if (triggerAlerts) {
+            sendTimerDoneNotification(sess.recipe.title, t.label);
+            showToast(`${sess.recipe.title}: ${t.label} done!`);
+          }
+        } else {
+          anyRunning = true;
+        }
+      }
+    });
+  });
+
+  if (anyRunning) ensureCookTimerLoop();
+  if (newlyDone) saveCookState();
+  syncAlarmLoopAndOverlay();
+  updateDockCookBadge();
+}
+
+function restoreCookState() {
+  try {
+    const raw = localStorage.getItem(getCookStorageKey());
+    if (!raw) {
+      cookState.sessions = [];
+      cookState.activeRecipeId = null;
+      updateDockCookBadge();
+      syncAlarmLoopAndOverlay();
+      return;
+    }
+    const parsed = JSON.parse(raw);
+    const sessions = Array.isArray(parsed?.sessions) ? parsed.sessions : [];
+    cookState.sessions = sessions
+      .filter((s) => s && s.recipe && s.recipeId)
+      .map((s) => ({
+        recipeId: s.recipeId,
+        recipe: s.recipe,
+        stepIndex: typeof s.stepIndex === "number" ? s.stepIndex : -1,
+        prepChecked: new Set(Array.isArray(s.prepChecked) ? s.prepChecked : []),
+        timers: Array.isArray(s.timers) ? s.timers : []
+      }));
+    cookState.activeRecipeId = parsed?.activeRecipeId || (cookState.sessions[0]?.recipeId ?? null);
+    reconcileCookTimerTimestamps({ triggerAlerts: true });
+    renderCookSessionTabs();
+    renderCookDoneBanner();
+    renderCookTimersBar();
+  } catch (_) {}
+}
+
+function updateDockCookBadge() {
   const totalSessions = cookState.sessions.length;
   const unackDoneCount = cookState.sessions.reduce(
     (sum, s) => sum + s.timers.filter((t) => t.done && !t.acknowledged).length,
@@ -4280,15 +4458,22 @@ function updateDockCookBadge() {
   );
   const displayCount = totalRunning > 0 ? totalRunning : totalSessions;
 
-  btn.classList.toggle("has-done-timer", unackDoneCount > 0);
-  if (displayCount > 0) {
-    badge.textContent = String(displayCount);
-    badge.classList.remove("hidden");
-    btn.classList.add("has-active-cook");
-  } else {
-    badge.classList.add("hidden");
-    btn.classList.remove("has-active-cook");
-  }
+  // Sync BOTH mobile bottom dock Cook button AND desktop header Cook button!
+  [
+    { btn: document.getElementById("dock-cook-btn"), badge: document.getElementById("dock-cook-badge") },
+    { btn: document.getElementById("desktop-cook-btn"), badge: document.getElementById("desktop-cook-badge") }
+  ].forEach(({ btn, badge }) => {
+    if (!btn || !badge) return;
+    btn.classList.toggle("has-done-timer", unackDoneCount > 0);
+    if (displayCount > 0) {
+      badge.textContent = String(displayCount);
+      badge.classList.remove("hidden");
+      btn.classList.add("has-active-cook");
+    } else {
+      badge.classList.add("hidden");
+      btn.classList.remove("has-active-cook");
+    }
+  });
 }
 
 function renderCookDoneBanner() {
@@ -4354,10 +4539,16 @@ function requestTimerNotificationPermission() {
 function sendTimerDoneNotification(dishTitle, timerLabel) {
   if ("Notification" in window && Notification.permission === "granted") {
     try {
-      new Notification(`FireRecipe Timer Done: ${dishTitle}`, {
-        body: `${timerLabel} has finished!`,
-        icon: "assets/logo-3d.svg?v=13"
+      const n = new Notification(`FireRecipe Timer Done: ${dishTitle}`, {
+        body: `${timerLabel} has finished — tap to check your dish!`,
+        icon: "assets/logo-3d.svg?v=22",
+        requireInteraction: true,
+        tag: `firerecipe-timer-${dishTitle}-${timerLabel}`
       });
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
     } catch (_) {}
   }
 }
@@ -4410,20 +4601,27 @@ function speakCurrentCookStep() {
 function ensureCookTimerLoop() {
   if (cookState.tickInterval) return;
   cookState.tickInterval = setInterval(() => {
+    const now = Date.now();
     let anyChanged = false;
     let anyRunning = false;
+    let newlyDone = false;
 
     cookState.sessions.forEach((sess) => {
       sess.timers.forEach((t) => {
         if (t.running && !t.done) {
           anyRunning = true;
-          t.remainingSec = Math.max(0, t.remainingSec - 1);
-          anyChanged = true;
+          if (!t.endAt) t.endAt = now + t.remainingSec * 1000;
+          const left = Math.max(0, Math.ceil((t.endAt - now) / 1000));
+          if (left !== t.remainingSec) {
+            t.remainingSec = left;
+            anyChanged = true;
+          }
           if (t.remainingSec === 0) {
             t.running = false;
+            t.endAt = null;
             t.done = true;
             t.acknowledged = false;
-            if (state.settings.timerSound) playKitchenChime();
+            newlyDone = true;
             sendTimerDoneNotification(sess.recipe.title, t.label);
             showToast(`${sess.recipe.title}: ${t.label} done!`);
           }
@@ -4431,6 +4629,10 @@ function ensureCookTimerLoop() {
       });
     });
 
+    if (newlyDone) {
+      saveCookState();
+      syncAlarmLoopAndOverlay();
+    }
     if (anyChanged) {
       updateDockCookBadge();
       if (!document.getElementById("cook-mode-overlay").classList.contains("hidden")) {
@@ -4450,16 +4652,20 @@ function ensureCookTimerLoop() {
 function addCookTimer(label, minutes) {
   const session = getActiveSession();
   if (!session) return;
+  // Unlock Web Audio immediately on user gesture so alarm plays loudly later even without interaction!
+  getAlarmAudioContext();
   const secs = Math.max(10, Math.round(minutes * 60));
   session.timers.push({
     id: `tm-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
     label,
     totalSec: secs,
     remainingSec: secs,
+    endAt: Date.now() + secs * 1000,
     running: true,
     done: false,
     acknowledged: false
   });
+  saveCookState();
   ensureCookTimerLoop();
   syncWakeLock();
   renderCookSessionTabs();
@@ -4562,6 +4768,7 @@ function openCookMode(recipe = null) {
       existing.recipe = recipe;
     }
     cookState.activeRecipeId = existing.recipeId;
+    saveCookState();
   } else if (cookState.sessions.length > 0) {
     if (!getActiveSession()) cookState.activeRecipeId = cookState.sessions[0].recipeId;
   } else {
@@ -4623,6 +4830,8 @@ function endCookSession(recipeId) {
   if (cookState.activeRecipeId === recipeId) {
     cookState.activeRecipeId = cookState.sessions.length ? cookState.sessions[0].recipeId : null;
   }
+  saveCookState();
+  syncAlarmLoopAndOverlay();
   updateDockCookBadge();
   syncWakeLock();
   if (!cookState.activeRecipeId) {
@@ -5467,7 +5676,8 @@ function setupEventListeners() {
     const t = sess?.timers.find((x) => x.id === row?.dataset.alertTimer);
     if (!t) return;
     if (btn.dataset.alertAction === "plus2") {
-      t.remainingSec += 120;
+      t.remainingSec = 120;
+      t.endAt = Date.now() + 120 * 1000;
       t.done = false;
       t.acknowledged = false;
       t.running = true;
@@ -5476,6 +5686,8 @@ function setupEventListeners() {
     } else if (btn.dataset.alertAction === "dismiss") {
       t.acknowledged = true;
     }
+    saveCookState();
+    syncAlarmLoopAndOverlay();
     renderCookSessionTabs();
     renderCookDoneBanner();
     renderCookTimersBar();
@@ -5493,6 +5705,7 @@ function setupEventListeners() {
     if (tab) {
       stopSpeech();
       cookState.activeRecipeId = tab.dataset.switchSession;
+      saveCookState();
       renderCookSessionTabs();
       renderCookMode();
       renderCookTimersBar();
@@ -5515,6 +5728,7 @@ function setupEventListeners() {
       const i = Number(prepItem.dataset.prepIdx);
       if (session.prepChecked.has(i)) session.prepChecked.delete(i);
       else session.prepChecked.add(i);
+      saveCookState();
       renderCookMode();
       return;
     }
@@ -5523,6 +5737,7 @@ function setupEventListeners() {
     if (jumpBtn) {
       stopSpeech();
       session.stepIndex = Number(jumpBtn.dataset.cookJump);
+      saveCookState();
       renderCookMode();
       return;
     }
@@ -5553,6 +5768,7 @@ function setupEventListeners() {
       else if (actionBtn.dataset.cookAction === "restart") {
         session.stepIndex = -1;
         session.prepChecked.clear();
+        saveCookState();
         renderCookMode();
       }
     }
@@ -5574,9 +5790,11 @@ function setupEventListeners() {
       closeCookMode();
     } else if (action === "next") {
       session.stepIndex = Math.min(session.recipe.steps.length, session.stepIndex + 1);
+      saveCookState();
       renderCookMode();
     } else if (action === "prev") {
       session.stepIndex = Math.max(-1, session.stepIndex - 1);
+      saveCookState();
       renderCookMode();
     }
   });
@@ -5609,6 +5827,7 @@ function setupEventListeners() {
         } else {
           session.stepIndex = Math.max(-1, session.stepIndex - 1);
         }
+        saveCookState();
         renderCookMode();
       }
     },
@@ -5627,16 +5846,24 @@ function setupEventListeners() {
     const act = btn.dataset.timerAction;
     if (act === "toggle") {
       t.running = !t.running;
-      if (t.running) ensureCookTimerLoop();
+      t.endAt = t.running ? Date.now() + t.remainingSec * 1000 : null;
+      if (t.running) {
+        getAlarmAudioContext();
+        ensureCookTimerLoop();
+      }
     } else if (act === "plus") {
-      t.remainingSec += 60;
+      t.remainingSec = (t.done ? 0 : t.remainingSec) + 60;
+      t.endAt = Date.now() + t.remainingSec * 1000;
       t.done = false;
       t.acknowledged = false;
       t.running = true;
+      getAlarmAudioContext();
       ensureCookTimerLoop();
     } else if (act === "remove") {
       session.timers = session.timers.filter((x) => x.id !== id);
     }
+    saveCookState();
+    syncAlarmLoopAndOverlay();
     syncWakeLock();
     renderCookSessionTabs();
     renderCookDoneBanner();
@@ -5645,6 +5872,9 @@ function setupEventListeners() {
   });
 
   document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      reconcileCookTimerTimestamps({ triggerAlerts: true });
+    }
     syncWakeLock();
     applyAmbientFireSetting();
   });
@@ -5742,6 +5972,12 @@ function setupEventListeners() {
     }
 
     if (e.key === "Escape") {
+      // Urgent timer alarm takes top Escape priority!
+      const alarmEl = document.getElementById("timer-alarm-overlay");
+      if (alarmEl && !alarmEl.classList.contains("hidden")) {
+        document.getElementById("alarm-stop-all-btn")?.click();
+        return;
+      }
       // Single-layer Escape precedence
       const walkOverlay = document.getElementById("walkthrough-overlay");
       if (walkOverlay && !walkOverlay.classList.contains("hidden")) {
@@ -5902,10 +6138,11 @@ const WALKTHROUGH_STEPS = [
   },
   {
     title: "Multi-Dish Cook Mode",
-    body: "Open any dish to launch guided steps with checklists, voice read-aloud, and independent timers running in the background.",
-    desktopSelector: ".recipe-card",
-    mobileSelector: "#dock-cook-btn",
-    radius: 22
+    body: "Open any dish to launch guided steps with checklists, voice read-aloud, and persistent background timers. Allow alerts below so timers ring loudly even when multitasking!",
+    desktopSelector: "#desktop-cook-btn",
+    mobileSelector: '[data-dock="cook"]',
+    radius: 22,
+    showAlertsPrompt: true
   },
   {
     title: "Account, Sync & Tips",
@@ -5997,6 +6234,20 @@ function renderWalkthroughStep() {
     `${walkthroughState.index + 1} of ${walkthroughState.steps.length}`;
   document.getElementById("walkthrough-title").textContent = step.title;
   document.getElementById("walkthrough-body").textContent = step.body;
+
+  const alertsBtn = document.getElementById("walkthrough-enable-alerts-btn");
+  const alertsLabel = document.getElementById("walkthrough-enable-alerts-label");
+  if (alertsBtn && alertsLabel) {
+    const canAsk = "Notification" in window;
+    alertsBtn.classList.toggle("hidden", !step.showAlertsPrompt || !canAsk);
+    if (canAsk && Notification.permission === "granted") {
+      alertsLabel.textContent = "Timer Notifications Enabled ✓";
+      alertsBtn.disabled = true;
+    } else {
+      alertsLabel.textContent = "Enable Timer Notifications";
+      alertsBtn.disabled = false;
+    }
+  }
 
   const backBtn = document.getElementById("walkthrough-back-btn");
   const nextBtn = document.getElementById("walkthrough-next-btn");
@@ -6509,7 +6760,71 @@ async function resolveMergeChoice(mergeLocal) {
 
 function setupAccountAndTourEvents() {
   // Walkthrough controls
+  document.getElementById("walkthrough-enable-alerts-btn")?.addEventListener("click", () => {
+    getAlarmAudioContext();
+    if (!("Notification" in window)) {
+      showToast("Notifications aren't supported on this browser.");
+      return;
+    }
+    Notification.requestPermission().then((perm) => {
+      const lbl = document.getElementById("walkthrough-enable-alerts-label");
+      const btn = document.getElementById("walkthrough-enable-alerts-btn");
+      if (perm === "granted") {
+        if (lbl) lbl.textContent = "Timer Notifications Enabled ✓";
+        if (btn) btn.disabled = true;
+        showToast("Timer notifications enabled!");
+      } else {
+        showToast("Notifications blocked — loud in-app alarm still works!");
+      }
+    });
+  });
   document.getElementById("replay-walkthrough-btn")?.addEventListener("click", startWalkthrough);
+
+  // Desktop Header Cook Button
+  document.getElementById("desktop-cook-btn")?.addEventListener("click", () => {
+    getAlarmAudioContext();
+    if (cookState.sessions.length > 0) {
+      openCookMode(null);
+    } else if (state.recipes.length > 0) {
+      openCookMode(state.recipes[0]);
+      showToast(`Started cooking "${state.recipes[0].title}"`);
+    } else {
+      showToast("Open any dish to start Cook Mode.");
+    }
+  });
+
+  // Urgent Full-Screen Alarm Controls
+  document.getElementById("alarm-stop-all-btn")?.addEventListener("click", () => {
+    getUnacknowledgedDoneTimers().forEach(({ timer }) => {
+      timer.acknowledged = true;
+    });
+    saveCookState();
+    syncAlarmLoopAndOverlay();
+    renderCookSessionTabs();
+    renderCookDoneBanner();
+    renderCookTimersBar();
+    updateDockCookBadge();
+    showToast("Alarm stopped.");
+  });
+
+  document.getElementById("alarm-snooze-all-btn")?.addEventListener("click", () => {
+    getUnacknowledgedDoneTimers().forEach(({ timer }) => {
+      timer.remainingSec = 120;
+      timer.endAt = Date.now() + 120 * 1000;
+      timer.done = false;
+      timer.acknowledged = false;
+      timer.running = true;
+    });
+    saveCookState();
+    ensureCookTimerLoop();
+    syncAlarmLoopAndOverlay();
+    syncWakeLock();
+    renderCookSessionTabs();
+    renderCookDoneBanner();
+    renderCookTimersBar();
+    updateDockCookBadge();
+    showToast("Snoozed for +2 min.");
+  });
   document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () => closeWalkthrough({ markDone: true }));
   document.getElementById("walkthrough-back-btn")?.addEventListener("click", () => {
     if (walkthroughState.index > 0) {
@@ -7658,12 +7973,14 @@ handleCloudUserChange = async function (user, opts) {
     authState.approvalStatus = "approved";
     updateAdminVisibilityUI();
     await _origHandleCloudUserChange(null, opts);
+    restoreCookState();
     return;
   }
 
   authState.user = user;
   authState.syncing = true;
   updateAccountUI();
+  restoreCookState();
 
   // Check Admin status first (admins are always approved)
   try {
@@ -7732,6 +8049,7 @@ setupAccountAndTourEvents();
 setupCommunityAndAdminEvents();
 updateAccountUI();
 updateAdminVisibilityUI();
+restoreCookState();
 initFirebaseCloudSync();
 window.addEventListener("firerecipe:cloud-ready", loadPublicGlobalConfigAndStarters, { once: true });
 if (window.FireRecipeCloud) loadPublicGlobalConfigAndStarters();
