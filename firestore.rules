@@ -16,7 +16,7 @@ rules_version = '2';
 //   Fields:
 //     - email: string (optional, <= 254 chars, PII — strictly owner/admin only)
 //     - displayName: string (optional, <= 120 chars)
-//     - photoURL: string (optional, <= 2048 chars)
+//     - photoURL: string (optional, <= 120000 chars — supports compressed 160x160 JPEG data URL avatar)
 //     - viewMode: string (optional, <= 40 chars)
 //     - settings: map (optional, <= 30 keys)
 //     - activeLibraries: list (optional, <= 50 items)
@@ -130,6 +130,43 @@ rules_version = '2';
 // Collection: appConfig/{docId}
 //   Public app configuration managed by admins (no secrets/keys).
 //   Document ID: config doc name
+//   Fields:
+//     - featuredPostIds: list | null (optional, <= 100 items)
+//     - announcement: string | null (optional, <= 1000 chars)
+//     - announcementEnabled: bool (optional)
+//     - announcementStartAt: timestamp | number | null (optional)
+//     - announcementEndAt: timestamp | number | null (optional)
+//     - maintenanceMode: bool (optional)
+//     - communityPostingEnabled: bool (optional)
+//     - disabledLibraries: list | null (optional, <= 50 items)
+//     - updatedAt: timestamp | number | null (optional)
+//     - (Secret keys such as apiKey, secret, password, privateKey are forbidden)
+//
+// Collection: worldChat/{msgId}
+//   Real-time public community chat with 24h auto-expire (guests may read).
+//   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
+//   Document ID: auto-generated message ID
+//   Fields:
+//     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, immutable, 1..80 chars)
+//     - authorPhotoURL: string | null (optional, immutable, <= 900000 chars — supports 160x160 data-URL avatar)
+//     - text: string (required, immutable, 1..400 chars)
+//     - createdAt: timestamp (required, immutable, within +/- 5m of request.time on create)
+//     - expiresAt: timestamp (required, immutable, > request.time and <= request.time + 25h on create)
+//     - reactions: map | null (optional, <= 12 keys, e.g., emoji -> list of uids; only mutable field for approved users)
+//
+// Collection: adminNotifications/{notifId}
+//   Lightweight alerts to admins (e.g., user changed display name).
+//   Contains optional PII (email); strictly admin-only read/update/delete.
+//   Document ID: auto-generated notification ID
+//   Fields:
+//     - type: string (required, immutable, enum: 'name_change')
+//     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - email: string | null (optional, <= 254 chars)
+//     - oldName: string (required, <= 120 chars)
+//     - newName: string (required, <= 120 chars)
+//     - read: bool (required, must be false on create)
+//     - createdAt: timestamp | number (required, immutable)
 //
 // ===============================================================
 
@@ -210,7 +247,7 @@ service cloud.firestore {
         && !data.keys().hasAny(['isAdmin', 'admin', 'role', 'roles', 'permissions'])
         && isOptionalStringOrNull(data, 'email', 254)
         && isOptionalStringOrNull(data, 'displayName', 120)
-        && isOptionalStringOrNull(data, 'photoURL', 2048)
+        && isOptionalStringOrNull(data, 'photoURL', 120000)
         && isOptionalStringOrNull(data, 'viewMode', 40)
         && isOptionalMapOrNull(data, 'settings', 30)
         && isOptionalListOrNull(data, 'activeLibraries', 50)
@@ -436,8 +473,70 @@ service cloud.firestore {
         && !data.keys().hasAny(['apiKey', 'secret', 'password', 'privateKey'])
         && isOptionalListOrNull(data, 'featuredPostIds', 100)
         && isOptionalStringOrNull(data, 'announcement', 1000)
+        && (!('announcementEnabled' in data) || data.announcementEnabled is bool)
+        && isOptionalTimestampOrNumber(data, 'announcementStartAt')
+        && isOptionalTimestampOrNumber(data, 'announcementEndAt')
         && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
+        && (!('communityPostingEnabled' in data) || data.communityPostingEnabled is bool)
+        && isOptionalListOrNull(data, 'disabledLibraries', 50)
         && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidWorldChatMessage(data) {
+      return data.keys().hasAll([
+          'uid',
+          'authorName',
+          'text',
+          'createdAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'authorName',
+          'authorPhotoURL',
+          'text',
+          'createdAt',
+          'expiresAt',
+          'reactions'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in public chat
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp
+        // Optional fields & DoS bounds
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 900000)
+        && isOptionalMapOrNull(data, 'reactions', 12);
+    }
+
+    function isValidAdminNotification(data) {
+      return data.keys().hasAll([
+          'type',
+          'uid',
+          'oldName',
+          'newName',
+          'read',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'type',
+          'uid',
+          'email',
+          'oldName',
+          'newName',
+          'read',
+          'createdAt'
+        ])
+        && data.type is string && data.type in ['name_change']
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && isOptionalStringOrNull(data, 'email', 254)
+        && data.oldName is string && data.oldName.size() <= 120
+        && data.newName is string && data.newName.size() <= 120
+        && data.read is bool
+        && (data.createdAt is timestamp || data.createdAt is number);
     }
 
     // ---------------------------------------------------------------
@@ -602,7 +701,54 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 8. Default Deny Catch-All
+    // 8. Public Worldchat (24h auto-expiring community chat)
+    // ---------------------------------------------------------------
+    match /worldChat/{msgId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt <= request.time + duration.value(5, 'm')
+        && request.resource.data.createdAt > request.time - duration.value(5, 'm')
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h')
+        && (!('reactions' in request.resource.data)
+            || request.resource.data.reactions == null
+            || (request.resource.data.reactions is map
+                && request.resource.data.reactions.keys().size() == 0))
+        && isValidWorldChatMessage(request.resource.data);
+
+      // Strictly for toggling emoji reactions; all other fields remain immutable
+      allow update: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.keys().size() <= 12
+        && isValidWorldChatMessage(request.resource.data);
+
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
+    }
+
+    // ---------------------------------------------------------------
+    // 9. Admin Notifications (approved users create, admin-only manage)
+    // ---------------------------------------------------------------
+    match /adminNotifications/{notifId} {
+      allow create: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('read', false) == false
+        && isValidAdminNotification(request.resource.data);
+
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['type', 'uid', 'createdAt'])
+        && isValidAdminNotification(request.resource.data);
+    }
+
+    // ---------------------------------------------------------------
+    // 10. Default Deny Catch-All
     // ---------------------------------------------------------------
     match /{document=**} {
       allow read, write: if false;
