@@ -273,100 +273,6 @@ body {
 }
 
 /* =========================================================
-   SNAPPY 1-SECOND LOGO START SCREEN (Auto-Enters, Zero Clutter)
-   ========================================================= */
-.intro-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  background: rgba(18, 11, 8, 0.68);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  pointer-events: none;
-  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.32s;
-}
-
-.intro-splash.intro-exit {
-  opacity: 0;
-  transform: scale(1.06);
-  visibility: hidden;
-}
-
-.intro-glass-badge {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 28px 38px;
-  border-radius: 34px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
-    0 24px 60px rgba(0, 0, 0, 0.45);
-  animation: introPop1s 0.52s cubic-bezier(0.18, 1.25, 0.36, 1) forwards;
-}
-
-.intro-halo {
-  position: absolute;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 130, 67, 0.55) 0%, transparent 70%);
-  filter: blur(16px);
-  animation: haloFlash 0.9s ease-out forwards;
-}
-
-.intro-logo-3d {
-  position: relative;
-  width: 104px;
-  height: 104px;
-  border-radius: 26px;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-}
-
-.intro-wordmark {
-  position: relative;
-  font-family: var(--font-heading);
-  font-size: 1.9rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #fff7f0;
-  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-}
-
-@keyframes introPop1s {
-  0% {
-    opacity: 0;
-    transform: scale(0.72) translateY(12px);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes haloFlash {
-  0% {
-    transform: scale(0.65);
-    opacity: 0.2;
-  }
-  50% {
-    transform: scale(1.22);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1.35);
-    opacity: 0.45;
-  }
-}
-
-/* =========================================================
    FLOATING LIQUID GLASS TOP MENU BAR
    ========================================================= */
 .top-glass-header {
@@ -429,18 +335,12 @@ body {
   margin-top: 2px;
 }
 
-.desktop-menu-actions {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
 /* =========================================================
    SEARCH + SINGLE VIEW DROPDOWN + LIQUID GLASS CATEGORY PILLS
    ========================================================= */
 .main-content {
   padding-top: 22px;
-  padding-bottom: 72px;
+  padding-bottom: 96px;
 }
 
 .controls-section {
@@ -698,6 +598,11 @@ body {
     var(--glass-shadow-hover);
 }
 
+.recipe-card:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 3px;
+}
+
 .card-cover {
   position: relative;
   height: 210px;
@@ -739,8 +644,8 @@ body {
   top: 12px;
   right: 12px;
   z-index: 2;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.72);
   background: rgba(255, 255, 255, 0.78);
@@ -752,6 +657,17 @@ body {
   place-items: center;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   transition: transform 0.16s ease;
+}
+
+[data-theme="dark"] .card-category-tag,
+[data-theme="dark"] .fav-btn {
+  background: rgba(28, 22, 19, 0.76);
+  border-color: var(--glass-border);
+  color: #f7f1ec;
+}
+
+[data-theme="dark"] .fav-btn.is-fav {
+  color: #ff6b61;
 }
 
 .fav-btn:hover {
@@ -905,8 +821,9 @@ body {
 }
 
 .card-step-btn {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: 1px solid var(--glass-border-subtle);
   background: var(--glass-bg-strong);
@@ -917,6 +834,12 @@ body {
   display: grid;
   place-items: center;
   transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.card-step-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
 .card-step-btn:hover {
@@ -1196,15 +1119,18 @@ body {
 }
 
 .scale-btn {
-  width: 29px;
-  height: 29px;
-  border-radius: 9px;
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg-strong);
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 800;
   cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
 .scale-btn:hover {
@@ -1365,7 +1291,11 @@ body {
    ========================================================= */
 .settings-card {
   max-width: 540px;
-  padding: 24px;
+  padding: 0;
+}
+
+.settings-content-pad {
+  padding: 18px 24px 24px;
 }
 
 .settings-header {
@@ -1511,24 +1441,6 @@ body {
 }
 
 /* =========================================================
-   TOAST NOTIFICATION
-   ========================================================= */
-.toast {
-  position: fixed;
-  bottom: 26px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--text-primary);
-  padding: 11px 20px;
-  border-radius: var(--radius-pill);
-  font-size: 0.87rem;
-  font-weight: 700;
-  z-index: 130;
-  max-width: calc(100vw - 32px);
-  text-align: center;
-}
-
-/* =========================================================
    TABLET & PHONE ADAPTIVE LIQUID GLASS DESIGN
    On Phone: Clean unified top capsule + floating bottom
    Apple Liquid Glass Menu Bar Dock!
@@ -1556,11 +1468,6 @@ body {
 
   .glass-menubar {
     padding: 8px 14px;
-  }
-
-  /* Move top action buttons into the Phone Floating Bottom Liquid Glass Menu Bar! */
-  .desktop-menu-actions {
-    display: none;
   }
 
   .brand-icon-3d {
@@ -1711,10 +1618,6 @@ body {
     line-height: 1.05;
   }
 
-  .toast {
-    bottom: 88px;
-  }
-
   /* Bottom-Sheet Modals on Phone */
   .modal-backdrop {
     align-items: flex-end;
@@ -1739,7 +1642,11 @@ body {
   }
 
   .settings-card {
-    padding: 20px 16px 30px;
+    padding: 0;
+  }
+
+  .settings-content-pad {
+    padding: 16px 16px 30px;
   }
 }
 
@@ -1783,7 +1690,11 @@ body {
 
 .editor-card {
   max-width: 760px;
-  padding: 24px;
+  padding: 0;
+}
+
+.editor-content-pad {
+  padding: 18px 24px 24px;
 }
 
 .editor-form {
@@ -1793,11 +1704,18 @@ body {
 }
 
 .editor-section {
+  position: relative;
   padding: 16px 18px;
   border-radius: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.editor-section.is-dropdown-open,
+.editor-section:focus-within {
+  position: relative;
+  z-index: 30;
 }
 
 .editor-section-head {
@@ -1933,7 +1851,7 @@ body {
 
 .ingredient-row-editor {
   display: grid;
-  grid-template-columns: 88px 86px 1fr 34px;
+  grid-template-columns: 88px 86px 1fr 44px;
   gap: 8px;
   align-items: center;
 }
@@ -1962,9 +1880,9 @@ body {
 }
 
 .remove-row-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
   border: 1px solid var(--glass-border-subtle);
   background: var(--glass-bg);
   color: var(--text-muted);
@@ -2009,7 +1927,11 @@ body {
 
 @media (max-width: 680px) {
   .editor-card {
-    padding: 20px 15px 30px;
+    padding: 0;
+  }
+
+  .editor-content-pad {
+    padding: 16px 15px 30px;
   }
 
   .photo-editor-grid {
@@ -2035,8 +1957,12 @@ body {
   }
 
   .ingredient-row-editor {
-    grid-template-columns: 74px 74px 1fr 32px;
-    gap: 6px;
+    grid-template-columns: 1fr 1fr 44px;
+    gap: 8px;
+  }
+
+  .ingredient-row-editor .ing-name-wrap {
+    grid-column: 1 / -1;
   }
 
   .step-row-extras {
@@ -2130,44 +2056,6 @@ body {
   letter-spacing: 0.02em;
 }
 
-/* Mobile Collapsible Liquid Glass Search Drawer */
-.mobile-search-drawer {
-  margin-top: 8px;
-  display: flex;
-  align-items: center;
-  position: relative;
-  border-radius: var(--radius-pill);
-  padding-right: 8px;
-  animation: popoverSpring 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-search-drawer input {
-  width: 100%;
-  padding: 12px 12px 12px 44px;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-family: var(--font-body);
-  font-size: 0.94rem;
-}
-
-.mobile-search-drawer input:focus {
-  outline: none;
-}
-
-.mobile-search-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: none;
-  background: var(--glass-bg-subtle);
-  color: var(--text-secondary);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
 /* Smart Autocomplete Dropdown (World Dishes & Ingredients) */
 .autocomplete-wrap {
   position: relative;
@@ -2176,6 +2064,22 @@ body {
 .ing-name-wrap {
   position: relative;
   min-width: 0;
+}
+
+#editor-autocomplete-portal {
+  position: fixed;
+  z-index: 260;
+  left: 12px;
+  right: auto;
+  max-height: 260px;
+}
+
+.popover-mobile-header {
+  display: none;
+}
+
+.popover-back-btn {
+  display: none;
 }
 
 .smart-dropdown {
@@ -2352,9 +2256,9 @@ body {
   cursor: pointer;
   pointer-events: auto;
   overflow: hidden;
-  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.55s;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.32s;
 }
 
 .intro-splash.intro-exit {
@@ -2387,8 +2291,8 @@ body {
   gap: 8px;
   opacity: 0;
   transform: translateY(18px) scale(0.92);
-  transition: opacity 0.65s cubic-bezier(0.18, 1, 0.32, 1),
-    transform 0.65s cubic-bezier(0.18, 1, 0.32, 1);
+  transition: opacity 0.38s cubic-bezier(0.18, 1, 0.32, 1),
+    transform 0.38s cubic-bezier(0.18, 1, 0.32, 1);
 }
 
 .intro-phase-logo.visible {
@@ -2457,11 +2361,11 @@ body {
   .mobile-search-popover {
     display: block;
     position: fixed;
-    left: 22px;
-    right: 22px;
+    left: 14px;
+    right: 14px;
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
     z-index: 82;
-    padding: 6px 8px 6px 14px;
+    padding: 7px 10px;
     border-radius: var(--radius-pill);
     transform-origin: center bottom;
     animation: searchPopUp 0.2s cubic-bezier(0.18, 1.28, 0.36, 1);
@@ -2470,7 +2374,7 @@ body {
   .mobile-search-popover::after {
     content: "";
     position: absolute;
-    left: 50%;
+    left: 69%;
     bottom: -7px;
     width: 14px;
     height: 14px;
@@ -2497,25 +2401,57 @@ body {
     gap: 8px;
   }
 
+  .mobile-search-back-btn {
+    padding: 6px 10px;
+    min-height: 36px;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .mobile-search-field {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    padding: 2px 6px 2px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--glass-bg-subtle);
+    border: 1px solid var(--glass-border-subtle);
+  }
+
   .popover-search-svg {
     color: var(--accent-terracotta);
     flex-shrink: 0;
   }
 
-  .popover-search-inner input {
+  .mobile-search-field input {
     flex: 1;
     min-width: 0;
     background: transparent;
     border: none;
     color: var(--text-primary);
     font-family: var(--font-body);
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     font-weight: 500;
-    padding: 7px 0;
+    padding: 6px 0;
   }
 
-  .popover-search-inner input:focus {
+  .mobile-search-field input:focus {
     outline: none;
+  }
+
+  .mobile-search-clear {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: var(--glass-bg);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
   }
 }
 
@@ -2587,16 +2523,6 @@ body {
 }
 
 /* 5. Retro Vintage Cozy Kitchen Radio Widget */
-.yt-radio-host {
-  position: fixed;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  left: -9999px;
-  bottom: 0;
-}
-
 .cozy-radio {
   position: fixed;
   right: 20px;
@@ -2734,30 +2660,37 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 10px;
+}
+
+.radio-back-btn {
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 0.72rem;
+  border-color: rgba(255, 212, 152, 0.34);
+  background: rgba(0, 0, 0, 0.28);
+  color: #f5d8aa;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.radio-back-btn:hover {
+  background: rgba(255, 212, 152, 0.16);
+  color: #fff3dc;
 }
 
 .radio-brand-plate {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-family: "Courier New", ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
   color: #f3ce92;
-}
-
-.radio-close-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 212, 152, 0.32);
-  background: rgba(0, 0, 0, 0.28);
-  color: #f5d8aa;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
 }
 
 /* Backlit Analog Tuning Scale Window */
@@ -2908,6 +2841,14 @@ body {
   opacity: 0.82;
 }
 
+.radio-now-playing small.is-connecting {
+  color: #ffd18a;
+}
+
+.radio-now-playing small.is-hearth {
+  color: #ff9f68;
+}
+
 @media (max-width: 680px) {
   .cozy-radio {
     right: 14px;
@@ -2960,8 +2901,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 18px 12px;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 16px 12px;
   border-radius: 0;
   border-left: none;
   border-right: none;
@@ -2969,10 +2910,18 @@ body {
   z-index: 3;
 }
 
-.cook-title-wrap {
+.cook-topbar-left {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cook-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -3004,15 +2953,15 @@ body {
   flex-shrink: 0;
 }
 
+.cook-topbar-actions .glass-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .cook-topbar-actions .glass-btn.is-active {
   background: var(--accent-terracotta);
   color: #ffffff;
   border-color: transparent;
-}
-
-.cook-close-btn {
-  width: 36px;
-  height: 36px;
 }
 
 .cook-progress-track {
@@ -3133,13 +3082,13 @@ body {
 }
 
 .cook-dot {
-  width: 28px;
-  height: 28px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
   border: 1px solid var(--glass-border-subtle);
   background: var(--glass-bg-subtle);
   color: var(--text-secondary);
-  font-size: 0.74rem;
+  font-size: 0.84rem;
   font-weight: 800;
   cursor: pointer;
   display: grid;
@@ -3182,9 +3131,76 @@ body {
 }
 
 .cook-quick-timer {
-  font-size: 0.8rem;
-  padding: 7px 13px;
+  font-size: 0.82rem;
+  padding: 8px 14px;
+  min-height: 44px;
+}
+
+.cook-custom-timer-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.cook-custom-timer-input {
+  width: 62px;
+  padding: 6px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cook-custom-timer-input:focus {
+  outline: none;
+}
+
+.cook-custom-timer-set {
   min-height: 36px;
+  padding: 6px 12px;
+}
+
+/* Persistent Dismissible Timer-Done Alert Strip */
+.cook-done-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, rgba(212, 72, 30, 0.96), rgba(168, 42, 16, 0.96));
+  color: #ffffff;
+  border-top: 1px solid rgba(255, 220, 175, 0.45);
+  z-index: 4;
+}
+
+.cook-done-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cook-done-banner-text {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.cook-done-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cook-done-banner .timer-mini-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 
 /* Completion Celebration Card */
@@ -3264,14 +3280,19 @@ body {
 }
 
 .timer-mini-btn {
-  padding: 3px 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Bottom Navigation Footer */
@@ -3322,15 +3343,19 @@ body {
 .modal-sheet-header {
   position: sticky;
   top: 0;
-  z-index: 15;
+  z-index: 60;
   padding: 10px 16px 10px;
-  background: var(--glass-bg-modal);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  background: rgba(252, 249, 245, 0.92);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
   border-bottom: 1px solid var(--glass-border-subtle);
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+[data-theme="dark"] .modal-sheet-header {
+  background: rgba(26, 20, 17, 0.92);
 }
 
 .sheet-grabber {
@@ -3403,6 +3428,23 @@ body {
 
 .dock-item-primary.has-active-cook {
   animation: dockCookGlow 2s ease-in-out infinite alternate;
+}
+
+.dock-item-primary.has-done-timer .dock-cook-badge {
+  background: #ff4d36;
+  color: #ffffff;
+  animation: badgeAlertPulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes badgeAlertPulse {
+  from {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 77, 54, 0.75);
+  }
+  to {
+    transform: scale(1.16);
+    box-shadow: 0 0 12px 3px rgba(255, 77, 54, 0.85);
+  }
 }
 
 @keyframes dockCookGlow {
@@ -3630,14 +3672,29 @@ body {
   display: none;
 }
 
+.cook-session-tab-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-bg-subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cook-session-tab-group.active {
+  background: var(--accent-terracotta);
+  color: #ffffff;
+  border-color: transparent;
+}
+
 .cook-session-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--glass-border-subtle);
-  background: var(--glass-bg-subtle);
+  padding: 6px 10px 6px 12px;
+  border: none;
+  background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-body);
   font-size: 0.78rem;
@@ -3646,10 +3703,9 @@ body {
   cursor: pointer;
 }
 
-.cook-session-tab.active {
-  background: var(--accent-terracotta);
+.cook-session-tab-group.active .cook-session-tab,
+.cook-session-tab-group.active .tab-close-x {
   color: #ffffff;
-  border-color: transparent;
 }
 
 .cook-session-tab .tab-timer-dot {
@@ -3661,15 +3717,16 @@ body {
   color: #ffd588;
 }
 
-.cook-session-tab .tab-close-x {
+.cook-session-tab-group .tab-close-x {
   background: none;
   border: none;
-  color: inherit;
-  opacity: 0.72;
-  font-size: 0.8rem;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
-  padding: 0 2px;
+  padding: 6px 10px 6px 4px;
+  min-height: 32px;
 }
 
 /* 6. Sleek Dynamic-Island Style Compact Notification Banner */
@@ -3737,7 +3794,32 @@ body {
 
   .cook-topbar-actions .glass-btn {
     padding: 6px 8px;
-    min-height: 34px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .popover-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--glass-border-subtle);
+  }
+
+  .popover-mobile-title {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    padding-right: 4px;
+  }
+
+  .popover-back-btn {
+    display: inline-flex;
+    padding: 4px 10px;
+    min-height: 32px;
+    font-size: 0.74rem;
   }
 
   .cook-dish-title {
@@ -3758,5 +3840,66 @@ body {
   .glass-menubar .glass-icon-only {
     width: 36px;
     height: 36px;
+  }
+}
+
+@media (max-width: 680px), (pointer: coarse) {
+  .modal-back-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .popover-back-btn,
+  .radio-back-btn {
+    position: relative;
+    min-height: 32px;
+  }
+
+  .popover-back-btn::after,
+  .radio-back-btn::after {
+    content: "";
+    position: absolute;
+    inset: -7px -6px;
+  }
+}
+
+@media (max-width: 540px) {
+  .cook-topbar {
+    padding: max(10px, env(safe-area-inset-top)) 10px 10px;
+    gap: 6px;
+  }
+
+  .cook-topbar-left {
+    gap: 6px;
+  }
+
+  .cook-topbar-actions {
+    gap: 4px;
+  }
+
+  #cook-phase-badge {
+    display: none;
+  }
+
+  .cook-dish-title {
+    font-size: 0.98rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura,
+  .dock-item-primary.has-active-cook,
+  .dock-item-primary.has-done-timer .dock-cook-badge,
+  .intro-wordmark,
+  .radio-led.is-playing,
+  .cook-timer-pill.is-done {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

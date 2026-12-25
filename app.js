@@ -324,6 +324,7 @@ const CATEGORIES = [
   { id: "Lunch", label: "Lunch", icon: "" },
   { id: "Dinner", label: "Dinner", icon: "" },
   { id: "Dessert", label: "Dessert", icon: "" },
+  { id: "Drinks", label: "Drinks", icon: "" },
   { id: "Quick", label: "Quick (< 30m)", icon: ICONS.bolt }
 ];
 
@@ -349,15 +350,51 @@ const DEFAULT_SETTINGS = {
   showCardIngredients: true,
   keepScreenAwake: true,
   autoReadVoice: false,
-  timerSound: true
+  timerSound: true,
+  cookDarkMode: null
 };
 
 const RADIO_STATIONS = [
-  { url: "https://streams.fluxfm.de/Chillhop/mp3-128/", name: "Chillhop Live", sub: "Ad-Free Lo-Fi Beats • CH 1", freq: "88.5", needle: 10 },
-  { url: "https://ice5.somafm.com/groovesalad-128-mp3", name: "Groove Salad", sub: "Warm Downtempo • CH 2", freq: "93.2", needle: 29 },
-  { url: "https://ice5.somafm.com/fluid-128-mp3", name: "Fluid Beats", sub: "Instrumental Hip-Hop • CH 3", freq: "97.8", needle: 49 },
-  { url: "https://icecast.walmradio.com:8443/jazz", name: "Adroit Jazz", sub: "Late-Night Bistro Jazz • CH 4", freq: "102.4", needle: 69 },
-  { url: "https://ice5.somafm.com/lush-128-mp3", name: "Lush Lounge", sub: "Cozy Mellow Vocals • CH 5", freq: "106.9", needle: 88 }
+  {
+    url: "https://streams.fluxfm.de/Chillhop/mp3-128/",
+    fallbackUrl: "https://stream-mixtape-geo.ntslive.net/mixtape?client=direct",
+    name: "Chillhop Live",
+    sub: "Ad-Free Live • CH 1",
+    freq: "88.5",
+    needle: 10
+  },
+  {
+    url: "https://streams.fluxfm.de/lounge/mp3-128/",
+    fallbackUrl: "https://stream.radioparadise.com/mellow-192",
+    name: "Flux Lounge",
+    sub: "Ad-Free Live • CH 2",
+    freq: "93.2",
+    needle: 29
+  },
+  {
+    url: "https://streams.fluxfm.de/chillout/mp3-128/",
+    fallbackUrl: "https://stream-mixtape-geo.ntslive.net/mixtape2?client=direct",
+    name: "Chillout Focus",
+    sub: "Ad-Free Live • CH 3",
+    freq: "97.8",
+    needle: 49
+  },
+  {
+    url: "https://streams.fluxfm.de/jazz/mp3-128/",
+    fallbackUrl: "https://stream.radioparadise.com/mp3-192",
+    name: "FluxFM Jazz",
+    sub: "Ad-Free Live • CH 4",
+    freq: "102.4",
+    needle: 69
+  },
+  {
+    url: "https://stream-mixtape-geo.ntslive.net/mixtape4?client=direct",
+    fallbackUrl: "https://stream.radioparadise.com/mellow-192",
+    name: "NTS Poolside",
+    sub: "Ad-Free Live • CH 5",
+    freq: "106.9",
+    needle: 88
+  }
 ];
 
 // Built-in Asian & World Classics Library (instant & offline-ready!)
@@ -543,6 +580,147 @@ const FIRE_CLASSICS = [
       { text: "Slide in peeled prawns and simmer gently for 2 minutes until pink and curled.", timerMinutes: 2 },
       { text: "Turn off the heat before stirring in fish sauce, chili paste, and fresh lime juice so the citrus stays bright.", timerMinutes: 0 }
     ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Japanese Teriyaki Salmon Don",
+    strArea: "Japanese",
+    strCategory: "Seafood",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/xxyupu1468262513.jpg",
+    prepMinutes: 10,
+    cookMinutes: 14,
+    servings: 2,
+    ingredients: [
+      { amount: 340, unit: "g", name: "Salmon Fillet" },
+      { amount: 320, unit: "g", name: "Jasmine Rice (cooked)" },
+      { amount: 45, unit: "ml", name: "Soy Sauce" },
+      { amount: 25, unit: "g", name: "Honey" },
+      { amount: 12, unit: "g", name: "Fresh Ginger" },
+      { amount: 30, unit: "g", name: "Green Onion / Scallion" }
+    ],
+    steps: [
+      { text: "Whisk soy sauce, honey, grated ginger, and 15 ml water in a small bowl for the teriyaki glaze.", timerMinutes: 0 },
+      { text: "Sear salmon fillets skin-side down in lightly oiled skillet for 4 minutes until crisp, then flip.", timerMinutes: 4 },
+      { text: "Pour teriyaki glaze into the pan and baste the salmon for 2 minutes until glossy and caramelized.", timerMinutes: 2 },
+      { text: "Serve glazed salmon over warm rice with sliced scallions.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Italian Spaghetti Carbonara",
+    strArea: "Italian",
+    strCategory: "Dinner",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
+    prepMinutes: 10,
+    cookMinutes: 15,
+    servings: 3,
+    ingredients: [
+      { amount: 320, unit: "g", name: "Spaghetti / Pasta (dry)" },
+      { amount: 140, unit: "g", name: "Bacon" },
+      { amount: 150, unit: "g", name: "Whole Egg" },
+      { amount: 80, unit: "g", name: "Parmesan Cheese" },
+      { amount: 4, unit: "g", name: "Black Pepper" }
+    ],
+    steps: [
+      { text: "Boil spaghetti in salted water for 9 minutes until al dente, reserving 120 ml pasta cooking water.", timerMinutes: 9 },
+      { text: "Crisp diced bacon slowly over medium heat for 5 minutes until golden.", timerMinutes: 5 },
+      { text: "Whisk eggs, grated Parmesan, and generous black pepper in a bowl until creamy.", timerMinutes: 0 },
+      { text: "Toss hot drained pasta with bacon off the heat, then stir in egg-cheese mixture with splashes of warm pasta water until silky.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Mexican Citrus Pork Tacos",
+    strArea: "Mexican",
+    strCategory: "Dinner",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/ypxvwv1505333929.jpg",
+    prepMinutes: 15,
+    cookMinutes: 15,
+    servings: 4,
+    ingredients: [
+      { amount: 500, unit: "g", name: "Pork Tenderloin" },
+      { amount: 120, unit: "g", name: "Yellow / Red Onion" },
+      { amount: 30, unit: "ml", name: "Lime Juice" },
+      { amount: 15, unit: "g", name: "Fresh Garlic" },
+      { amount: 30, unit: "g", name: "Fresh Cilantro" },
+      { amount: 150, unit: "g", name: "Avocado" }
+    ],
+    steps: [
+      { text: "Slice pork thinly and toss with minced garlic, lime juice, paprika, and salt.", timerMinutes: 0 },
+      { text: "Sear pork in a screaming-hot skillet for 6 minutes until charred at the edges.", timerMinutes: 6 },
+      { text: "Warm tortillas in a dry pan for 1 minute until pliable.", timerMinutes: 1 },
+      { text: "Fill tortillas with seared pork, diced onion, fresh cilantro, and sliced avocado.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Indian Butter Chicken Masala",
+    strArea: "Indian",
+    strCategory: "Comfort",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+    prepMinutes: 15,
+    cookMinutes: 25,
+    servings: 4,
+    ingredients: [
+      { amount: 550, unit: "g", name: "Chicken Thigh" },
+      { amount: 40, unit: "g", name: "Unsalted Butter" },
+      { amount: 180, unit: "g", name: "Tomato Paste / Sauce" },
+      { amount: 140, unit: "ml", name: "Heavy Whipping Cream" },
+      { amount: 18, unit: "g", name: "Fresh Garlic" },
+      { amount: 15, unit: "g", name: "Fresh Ginger" }
+    ],
+    steps: [
+      { text: "Marinate diced chicken thigh in yogurt, garlic, ginger, and paprika for 15 minutes.", timerMinutes: 15 },
+      { text: "Sear chicken in half the butter for 6 minutes until lightly browned.", timerMinutes: 6 },
+      { text: "Simmer tomato sauce with remaining butter and spices for 10 minutes until rich and thick.", timerMinutes: 10 },
+      { text: "Stir in heavy cream and chicken, simmering gently for 4 minutes until velvety.", timerMinutes: 4 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "French Provençal Ratatouille",
+    strArea: "French",
+    strCategory: "Vegetarian",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/wrpwuu1511786491.jpg",
+    prepMinutes: 20,
+    cookMinutes: 35,
+    servings: 4,
+    ingredients: [
+      { amount: 220, unit: "g", name: "Tomato" },
+      { amount: 180, unit: "g", name: "Bell Pepper" },
+      { amount: 140, unit: "g", name: "Yellow / Red Onion" },
+      { amount: 16, unit: "g", name: "Fresh Garlic" },
+      { amount: 40, unit: "ml", name: "Extra-Virgin Olive Oil" },
+      { amount: 25, unit: "g", name: "Fresh Basil" }
+    ],
+    steps: [
+      { text: "Sauté sliced onion, garlic, and bell peppers in olive oil over medium-low heat for 8 minutes.", timerMinutes: 8 },
+      { text: "Add chopped tomatoes and herbs, simmering gently for 20 minutes until sweet and concentrated.", timerMinutes: 20 },
+      { text: "Fold in torn fresh basil leaves and finish with a drizzle of olive oil.", timerMinutes: 0 }
+    ]
+  },
+  {
+    source: "fireclassics",
+    strMeal: "Classic Dark Chocolate Mousse",
+    strArea: "French",
+    strCategory: "Dessert",
+    strMealThumb: "https://www.themealdb.com/images/media/meals/uttuxy1511382180.jpg",
+    prepMinutes: 15,
+    cookMinutes: 5,
+    servings: 4,
+    ingredients: [
+      { amount: 180, unit: "g", name: "Dark Chocolate Chunks" },
+      { amount: 240, unit: "ml", name: "Heavy Whipping Cream" },
+      { amount: 30, unit: "g", name: "Unsalted Butter" },
+      { amount: 30, unit: "g", name: "Granulated White Sugar" },
+      { amount: 5, unit: "ml", name: "Pure Vanilla Extract" }
+    ],
+    steps: [
+      { text: "Melt dark chocolate and butter gently over low heat for 3 minutes until glossy, then cool slightly.", timerMinutes: 3 },
+      { text: "Whip cold heavy cream with sugar and vanilla until soft peaks hold their shape.", timerMinutes: 3 },
+      { text: "Gently fold whipped cream into cooled chocolate in three additions to keep it airy.", timerMinutes: 0 },
+      { text: "Chill mousse in glasses for 45 minutes until set and velvety.", timerMinutes: 45 }
+    ]
   }
 ];
 
@@ -557,17 +735,96 @@ const state = {
   viewMode: localStorage.getItem(VIEW_MODE_KEY) || "big",
   customServings: {},
   openRecipeId: null,
-  checkedIngredients: new Set(),
   wakeLockSentinel: null,
   editorPhotoData: "",
   deleteConfirmTimer: null,
   dishSearchTimer: null,
   lastWorldMeals: [],
-  activeLibraries: new Set(["themealdb", "dummyjson", "fireclassics"]),
+  activeLibraries: new Set(["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"]),
   exportSearch: "",
   exportSelectedIds: new Set(),
   exportSelectionInitialized: false
 };
+
+let activeIngredientInput = null;
+let suppressNextPortalFocus = false;
+let isTransitioningOverlay = false;
+const overlayOpenerFocus = {};
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll(
+      'button:not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+}
+
+function captureOverlayFocus(key, explicitEl = null) {
+  const el = explicitEl || document.activeElement;
+  if (el && el !== document.body && el.isConnected) {
+    overlayOpenerFocus[key] = el;
+  }
+}
+
+function restoreOverlayFocus(key, fallbackEl = null) {
+  const el = overlayOpenerFocus[key];
+  delete overlayOpenerFocus[key];
+  if (el && el.isConnected && el.offsetParent !== null) {
+    try {
+      el.focus({ preventScroll: true });
+      return;
+    } catch (_) {}
+  }
+  if (fallbackEl && fallbackEl.isConnected && fallbackEl.offsetParent !== null) {
+    try {
+      fallbackEl.focus({ preventScroll: true });
+    } catch (_) {}
+  }
+}
+
+function focusInitialOverlayElement(container, preferredSelector = null) {
+  requestAnimationFrame(() => {
+    const preferred = preferredSelector ? container?.querySelector(preferredSelector) : null;
+    const target = preferred && preferred.offsetParent !== null ? preferred : getFocusableElements(container)[0];
+    if (target) {
+      try {
+        target.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  });
+}
+
+function pushOverlayHistory(overlayId, replace = false) {
+  try {
+    if (replace && history.state?.fireOverlay) {
+      history.replaceState({ fireOverlay: overlayId }, "");
+    } else if (history.state?.fireOverlay !== overlayId) {
+      history.pushState({ fireOverlay: overlayId }, "");
+    }
+  } catch (_) {}
+}
+
+function popOverlayHistory(overlayId, fromPopstate = false) {
+  if (fromPopstate) return;
+  try {
+    if (history.state?.fireOverlay === overlayId) {
+      history.back();
+    }
+  } catch (_) {}
+}
+
+function getTopOpenModalEl() {
+  const cookEl = document.getElementById("cook-mode-overlay");
+  if (cookEl && !cookEl.classList.contains("hidden")) return cookEl;
+  const editorEl = document.getElementById("editor-modal");
+  if (editorEl && !editorEl.classList.contains("hidden")) return editorEl;
+  const settingsEl = document.getElementById("settings-modal");
+  if (settingsEl && !settingsEl.classList.contains("hidden")) return settingsEl;
+  const recipeEl = document.getElementById("recipe-modal");
+  if (recipeEl && !recipeEl.classList.contains("hidden")) return recipeEl;
+  return null;
+}
 
 /* ---------------------------------------------------------
    4. SETTINGS, THEME, WAKE LOCK & CHIME HELPERS
@@ -595,10 +852,22 @@ function applyTheme() {
   });
 }
 
+function isCookActiveOrTimerRunning() {
+  const cookEl = document.getElementById("cook-mode-overlay");
+  const cookOpen = Boolean(cookEl && !cookEl.classList.contains("hidden"));
+  const anyTimerRunning = typeof cookState !== "undefined" &&
+    cookState.sessions.some((s) => s.timers.some((t) => t.running));
+  return cookOpen || anyTimerRunning;
+}
+
 async function syncWakeLock() {
   if (!("wakeLock" in navigator)) return;
   try {
-    if (state.settings.keepScreenAwake && document.visibilityState === "visible") {
+    if (
+      state.settings.keepScreenAwake &&
+      document.visibilityState === "visible" &&
+      isCookActiveOrTimerRunning()
+    ) {
       if (!state.wakeLockSentinel) {
         state.wakeLockSentinel = await navigator.wakeLock.request("screen");
         state.wakeLockSentinel.addEventListener("release", () => {
@@ -899,7 +1168,165 @@ function dismissIntroSplash() {
   splash.classList.add("intro-exit");
   setTimeout(() => {
     cancelAnimationFrame(introRafId);
-  }, 600);
+  }, 360);
+}
+
+function drawFlyingIngredientSprite(ctx, type, radius) {
+  ctx.save();
+  switch (type) {
+    case "salmon": {
+      const r = radius * 1.15;
+      const g = ctx.createLinearGradient(-r, -r * 0.7, r, r * 0.7);
+      g.addColorStop(0, "#ff9768");
+      g.addColorStop(0.6, "#ef673c");
+      g.addColorStop(1, "#a83816");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(-r, -r * 0.72, r * 2, r * 1.44, r * 0.35);
+      ctx.fill();
+      // Marbling lines
+      ctx.strokeStyle = "rgba(255, 224, 200, 0.7)";
+      ctx.lineWidth = 1.6;
+      [-0.35, 0, 0.35].forEach((off) => {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, off * r);
+        ctx.quadraticCurveTo(0, (off - 0.14) * r, r * 0.75, (off + 0.1) * r);
+        ctx.stroke();
+      });
+      // Crispy sear edge
+      ctx.strokeStyle = "rgba(90, 28, 10, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-r * 0.92, -r * 0.64, r * 1.84, r * 1.28);
+      break;
+    }
+    case "shrimp": {
+      ctx.fillStyle = "#ff7c54";
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0.25, Math.PI * 1.65);
+      ctx.arc(radius * 0.15, radius * 0.1, radius * 0.48, Math.PI * 1.65, 0.25, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#ffd6c2";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.78, 0.45, Math.PI * 1.45);
+      ctx.stroke();
+      break;
+    }
+    case "tomato": {
+      const tg = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, 1, 0, 0, radius);
+      tg.addColorStop(0, "#ff785c");
+      tg.addColorStop(0.55, "#e63122");
+      tg.addColorStop(1, "#8c130a");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+      // Glossy specular
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(-radius * 0.32, -radius * 0.32, radius * 0.24, radius * 0.13, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+      // Green calyx star
+      ctx.strokeStyle = "#4fa346";
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 4; k++) {
+        const a = (k * Math.PI) / 2 + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 0.42);
+        ctx.lineTo(Math.cos(a) * radius * 0.42, -radius * 0.42 + Math.sin(a) * radius * 0.25);
+        ctx.stroke();
+      }
+      break;
+    }
+    case "garlic": {
+      const gg = ctx.createRadialGradient(-radius * 0.2, -radius * 0.2, 1, 0, 0, radius);
+      gg.addColorStop(0, "#fff5db");
+      gg.addColorStop(0.7, "#e8c482");
+      gg.addColorStop(1, "#a67638");
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 1.1);
+      ctx.bezierCurveTo(radius * 0.95, -radius * 0.4, radius * 0.85, radius * 0.9, 0, radius * 0.9);
+      ctx.bezierCurveTo(-radius * 0.75, radius * 0.9, -radius * 0.65, -radius * 0.3, 0, -radius * 1.1);
+      ctx.fill();
+      break;
+    }
+    case "mushroom": {
+      ctx.fillStyle = "#e6d2bc";
+      ctx.beginPath();
+      ctx.roundRect(-radius * 0.32, -radius * 0.05, radius * 0.64, radius * 0.95, 3);
+      ctx.fill();
+      const mg = ctx.createRadialGradient(0, -radius * 0.35, 1, 0, -radius * 0.2, radius * 1.05);
+      mg.addColorStop(0, "#b88a62");
+      mg.addColorStop(1, "#6b4428");
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(0, -radius * 0.08, radius * 0.98, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    }
+    case "basil": {
+      const bg = ctx.createLinearGradient(-radius, -radius, radius, radius);
+      bg.addColorStop(0, "#76d156");
+      bg.addColorStop(1, "#2a7526");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 1.15);
+      ctx.quadraticCurveTo(radius * 0.95, -radius * 0.2, 0, radius * 1.05);
+      ctx.quadraticCurveTo(-radius * 0.95, -radius * 0.2, 0, -radius * 1.15);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(210, 255, 190, 0.55)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 0.85);
+      ctx.lineTo(0, radius * 0.85);
+      ctx.stroke();
+      break;
+    }
+    case "pepper": {
+      ctx.strokeStyle = "#f2b729";
+      ctx.lineWidth = radius * 0.38;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255, 245, 200, 0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.72, -1.8, -0.5);
+      ctx.stroke();
+      break;
+    }
+    case "scallion": {
+      ctx.strokeStyle = "#6ad450";
+      ctx.lineWidth = radius * 0.34;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.66, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#eaffdb";
+      ctx.lineWidth = radius * 0.14;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.46, 0, Math.PI * 2);
+      ctx.stroke();
+      break;
+    }
+    case "butter": {
+      const btg = ctx.createLinearGradient(-radius, -radius, radius, radius);
+      btg.addColorStop(0, "#fff29c");
+      btg.addColorStop(1, "#e6b437");
+      ctx.fillStyle = btg;
+      ctx.beginPath();
+      ctx.roundRect(-radius * 0.85, -radius * 0.65, radius * 1.7, radius * 1.3, 3);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.fillRect(-radius * 0.65, -radius * 0.45, radius * 0.9, radius * 0.25);
+      break;
+    }
+    default:
+      break;
+  }
+  ctx.restore();
 }
 
 function playOneSecondIntro() {
@@ -912,6 +1339,7 @@ function playOneSecondIntro() {
   splash.classList.remove("intro-exit");
   logoHud.classList.remove("visible");
 
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -924,32 +1352,43 @@ function playOneSecondIntro() {
   }
   resize();
 
-  // Smart Realistic Atmospheric Intro (layered volumetric flames, glowing cast-iron rim, bokeh embers & rising steam)
-  const embers = Array.from({ length: 65 }, () => ({
-    x: (Math.random() - 0.5) * window.innerWidth * 0.72,
-    y: 40 + Math.random() * 240,
-    vy: 0.7 + Math.random() * 2.1,
-    vx: (Math.random() - 0.5) * 0.45,
-    r: 1.0 + Math.random() * 4.2,
-    alpha: 0.18 + Math.random() * 0.65,
-    blur: Math.random() > 0.65,
+  const flyingFoods = [
+    { type: "salmon", launch: 0.05, dur: 0.42, sx: -210, sy: -210, tx: -36, ty: 2, r: 16, rot0: -1.4, rot1: 0.18 },
+    { type: "shrimp", launch: 0.14, dur: 0.42, sx: 220, sy: -195, tx: 38, ty: 3, r: 15, rot0: 2.1, rot1: -0.3 },
+    { type: "tomato", launch: 0.22, dur: 0.40, sx: -145, sy: -245, tx: -12, ty: -4, r: 12, rot0: -2.2, rot1: 0.1 },
+    { type: "butter", launch: 0.30, dur: 0.38, sx: 10, sy: -260, tx: 4, ty: 4, r: 13, rot0: 1.5, rot1: 0.25 },
+    { type: "garlic", launch: 0.38, dur: 0.40, sx: 165, sy: -230, tx: 16, ty: -5, r: 12, rot0: -1.8, rot1: 0.4 },
+    { type: "mushroom", launch: 0.48, dur: 0.42, sx: -240, sy: -155, tx: -58, ty: 5, r: 13, rot0: 1.9, rot1: -0.15 },
+    { type: "pepper", launch: 0.58, dur: 0.40, sx: 235, sy: -150, tx: 60, ty: -1, r: 13, rot0: -2.5, rot1: 0.5 },
+    { type: "basil", launch: 0.70, dur: 0.42, sx: -95, sy: -255, tx: -20, ty: 6, r: 12, rot0: 2.4, rot1: -0.4 },
+    { type: "scallion", launch: 0.82, dur: 0.40, sx: 115, sy: -240, tx: 22, ty: 6, r: 11, rot0: -1.9, rot1: 0.2 }
+  ];
+
+  const embers = Array.from({ length: 58 }, () => ({
+    x: (Math.random() - 0.5) * window.innerWidth * 0.65,
+    y: 40 + Math.random() * 210,
+    vy: 1.1 + Math.random() * 2.6,
+    vx: (Math.random() - 0.5) * 0.6,
+    r: 1.0 + Math.random() * 3.8,
+    alpha: 0.24 + Math.random() * 0.65,
+    blur: Math.random() > 0.68,
     hue: 16 + Math.random() * 28,
     phase: Math.random() * Math.PI * 2
   }));
 
-  const steamPlumes = Array.from({ length: 14 }, (_, i) => ({
+  const steamPlumes = Array.from({ length: 12 }, (_, i) => ({
     x: (Math.random() - 0.5) * 140,
-    y: -10 - Math.random() * 160,
-    r: 36 + Math.random() * 52,
-    vy: 0.45 + Math.random() * 0.55,
+    y: -12 - Math.random() * 140,
+    r: 32 + Math.random() * 44,
+    vy: 0.75 + Math.random() * 0.75,
     phase: i * 0.9
   }));
 
-  const flameTongues = Array.from({ length: 7 }, (_, i) => ({
-    offsetX: (i - 3) * 18,
-    width: 34 + (3 - Math.abs(i - 3)) * 14,
-    height: 110 + (3 - Math.abs(i - 3)) * 34,
-    speed: 2.2 + Math.random() * 1.6,
+  const flameTongues = Array.from({ length: 9 }, (_, i) => ({
+    offsetX: (i - 4) * 20,
+    width: 28 + (4 - Math.abs(i - 4)) * 12,
+    height: 98 + (4 - Math.abs(i - 4)) * 30,
+    speed: 3.4 + Math.random() * 2.0,
     phase: Math.random() * Math.PI * 2
   }));
 
@@ -958,7 +1397,7 @@ function playOneSecondIntro() {
 
   function renderFrame(now) {
     if (!introActive) return;
-    const elapsed = (now - startTime) / 1000;
+    const elapsed = reducedMotion ? 1.0 : (now - startTime) / 1000;
     const w = window.innerWidth;
     const h = window.innerHeight;
     const cx = w / 2;
@@ -966,53 +1405,60 @@ function playOneSecondIntro() {
 
     ctx.clearRect(0, 0, w, h);
 
-    const ignition = Math.min(1, Math.max(0, elapsed / 1.45));
+    const ignition = Math.min(1, Math.max(0, elapsed / 0.3));
     const easeIgnite = 1 - Math.pow(1 - ignition, 3);
 
-    // 1. Deep cinematic studio radial firelight
-    const auraR = 200 + easeIgnite * 260;
-    const bgGlow = ctx.createRadialGradient(cx, cy + 20, 12, cx, cy + 20, auraR);
-    bgGlow.addColorStop(0, `rgba(255, 132, 48, ${0.12 + easeIgnite * 0.34})`);
-    bgGlow.addColorStop(0.45, `rgba(182, 54, 16, ${0.08 + easeIgnite * 0.16})`);
+    // 1. Deep cinematic radial firelight
+    const auraR = 220 + easeIgnite * 260;
+    const bgGlow = ctx.createRadialGradient(cx, cy + 22, 12, cx, cy + 22, auraR);
+    bgGlow.addColorStop(0, `rgba(255, 136, 48, ${0.18 + easeIgnite * 0.38})`);
+    bgGlow.addColorStop(0.45, `rgba(182, 54, 16, ${0.1 + easeIgnite * 0.18})`);
     bgGlow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = bgGlow;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Soft volumetric rising flames (additive blending for realistic fire light!)
+    // 2. Chef gas-burner ring & multi-layered flames licking around skillet sides
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
+    // Blue-orange gas burner ring underneath skillet
+    ctx.strokeStyle = `rgba(92, 184, 255, ${0.55 * easeIgnite})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 44, 86, 17, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
     flameTongues.forEach((ft) => {
       const sway = Math.sin(elapsed * ft.speed + ft.phase) * 14;
-      const pulse = 0.88 + Math.sin(elapsed * (ft.speed * 1.3) + ft.phase) * 0.14;
+      const pulse = 0.88 + Math.sin(elapsed * (ft.speed * 1.4) + ft.phase) * 0.16;
       const fh = ft.height * easeIgnite * pulse;
       const fx = cx + ft.offsetX + sway * 0.45;
-      const fy = cy + 12;
+      const fy = cy + 38;
 
-      const fg = ctx.createRadialGradient(fx, fy - fh * 0.25, 4, fx, fy - fh * 0.38, ft.width * 1.5);
-      fg.addColorStop(0, `rgba(255, 224, 148, ${0.28 * easeIgnite})`);
-      fg.addColorStop(0.35, `rgba(255, 118, 34, ${0.22 * easeIgnite})`);
-      fg.addColorStop(0.75, `rgba(180, 38, 10, ${0.1 * easeIgnite})`);
+      const fg = ctx.createRadialGradient(fx, fy - fh * 0.25, 3, fx, fy - fh * 0.42, ft.width * 1.45);
+      fg.addColorStop(0, `rgba(255, 232, 158, ${0.34 * easeIgnite})`);
+      fg.addColorStop(0.32, `rgba(255, 118, 34, ${0.28 * easeIgnite})`);
+      fg.addColorStop(0.75, `rgba(190, 42, 12, ${0.12 * easeIgnite})`);
       fg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = fg;
       ctx.beginPath();
-      ctx.ellipse(fx, fy - fh * 0.32, ft.width * 0.9, fh * 0.72, sway * 0.008, 0, Math.PI * 2);
+      ctx.ellipse(fx, fy - fh * 0.34, ft.width * 0.9, fh * 0.72, sway * 0.008, 0, Math.PI * 2);
       ctx.fill();
     });
     ctx.restore();
 
-    // 3. Soft translucent rising steam plumes
-    const steamAlpha = Math.min(1, Math.max(0, (elapsed - 0.8) / 1.4));
+    // 3. Rising aromatic cooking steam
+    const steamAlpha = Math.min(1, Math.max(0, (elapsed - 0.25) / 0.55));
     if (steamAlpha > 0.02) {
       steamPlumes.forEach((st) => {
-        st.y -= st.vy;
-        if (st.y < -260) {
+        if (!reducedMotion) st.y -= st.vy;
+        if (st.y < -230) {
           st.y = -5;
           st.x = (Math.random() - 0.5) * 120;
         }
-        const sx = cx + st.x + Math.sin(elapsed * 0.9 + st.phase) * 20;
+        const sx = cx + st.x + Math.sin(elapsed * 1.4 + st.phase) * 18;
         const sy = cy + st.y;
         const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, st.r);
-        sg.addColorStop(0, `rgba(255, 240, 224, ${0.075 * steamAlpha * (1 + st.y / 320)})`);
+        sg.addColorStop(0, `rgba(255, 240, 224, ${0.08 * steamAlpha * (1 + st.y / 280)})`);
         sg.addColorStop(1, "rgba(255, 240, 224, 0)");
         ctx.fillStyle = sg;
         ctx.beginPath();
@@ -1021,53 +1467,152 @@ function playOneSecondIntro() {
       });
     }
 
-    // 4. Sleek dark cast-iron skillet silhouette lit warmly from above
+    // 4. Seasoned cast-iron chef skillet with riveted handle + sizzling oil sheen
     ctx.save();
     ctx.translate(cx, cy + 28);
     ctx.globalAlpha = easeIgnite;
 
-    // Warm rim shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    // Skillet riveted handle extending bottom-left
+    ctx.save();
+    ctx.rotate(-0.22);
+    const hGrad = ctx.createLinearGradient(-195, -8, -104, 12);
+    hGrad.addColorStop(0, "#3b2720");
+    hGrad.addColorStop(0.5, "#6b4838");
+    hGrad.addColorStop(1, "#1e120d");
+    ctx.fillStyle = hGrad;
+    ctx.strokeStyle = "#b87a52";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(0, 28, 128, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Brushed dark metallic pan rim
-    const panGrad = ctx.createLinearGradient(-118, 0, 118, 0);
-    panGrad.addColorStop(0, "#1c110d");
-    panGrad.addColorStop(0.24, "#9c6340");
-    panGrad.addColorStop(0.5, "#3a2218");
-    panGrad.addColorStop(0.76, "#d98d59");
-    panGrad.addColorStop(1, "#180d09");
-    ctx.fillStyle = "#160d09";
-    ctx.strokeStyle = panGrad;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 112, 24, 0, 0, Math.PI * 2);
+    ctx.roundRect(-205, -7, 102, 13, 6);
     ctx.fill();
     ctx.stroke();
-
-    // Inner molten golden ember shimmer
-    const inGrad = ctx.createRadialGradient(0, -2, 6, 0, -2, 92);
-    inGrad.addColorStop(0, `rgba(255, 198, 108, ${0.42 * easeIgnite})`);
-    inGrad.addColorStop(1, "rgba(220, 74, 24, 0)");
-    ctx.fillStyle = inGrad;
+    // Steel rivets & hanging eye
+    ctx.fillStyle = "#d9a279";
     ctx.beginPath();
-    ctx.ellipse(0, -1, 96, 17, 0, 0, Math.PI * 2);
+    ctx.arc(-120, -0.5, 2.5, 0, Math.PI * 2);
+    ctx.arc(-132, -0.5, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 5. Realistic depth-of-field bokeh micro-embers drifting upward
+    // Skillet outer shadow & deep bowl
+    ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+    ctx.beginPath();
+    ctx.ellipse(0, 24, 126, 23, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bowlGrad = ctx.createLinearGradient(0, 0, 0, 26);
+    bowlGrad.addColorStop(0, "#241712");
+    bowlGrad.addColorStop(1, "#0d0705");
+    ctx.fillStyle = bowlGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 114, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Brushed metallic rim speculars
+    const panGrad = ctx.createLinearGradient(-122, 0, 122, 0);
+    panGrad.addColorStop(0, "#1c110d");
+    panGrad.addColorStop(0.24, "#b5744a");
+    panGrad.addColorStop(0.5, "#3a2218");
+    panGrad.addColorStop(0.76, "#e89d68");
+    panGrad.addColorStop(1, "#180d09");
+    ctx.fillStyle = "#180f0b";
+    ctx.strokeStyle = panGrad;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 118, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sizzling golden oil sheen inside the dish
+    const inGrad = ctx.createRadialGradient(0, -1, 6, 0, -1, 102);
+    inGrad.addColorStop(0, `rgba(255, 206, 116, ${0.46 * easeIgnite})`);
+    inGrad.addColorStop(0.6, `rgba(235, 112, 42, ${0.24 * easeIgnite})`);
+    inGrad.addColorStop(1, "rgba(220, 74, 24, 0)");
+    ctx.fillStyle = inGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 104, 19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Realistic 3D-perspective flying food items arcing into the sizzling skillet!
+    flyingFoods.forEach((item) => {
+      const localT = (elapsed - item.launch) / item.dur;
+      if (localT < 0) return;
+
+      if (localT < 1) {
+        const p = localT;
+        const ease = 1 - Math.pow(1 - p, 2);
+        const arcLift = Math.sin(p * Math.PI) * 78;
+        const x = item.sx * (1 - ease) + item.tx * ease;
+        const y = item.sy * (1 - ease) + item.ty * ease - arcLift;
+        const zScale = 1.65 - 0.65 * ease;
+        const rot = item.rot0 + (item.rot1 - item.rot0) * ease;
+
+        // Motion trail
+        ctx.save();
+        ctx.globalAlpha = 0.24 * (1 - p);
+        ctx.translate(x - (item.tx - item.sx) * 0.05, y + 10);
+        ctx.rotate(rot - 0.2);
+        ctx.scale(zScale * 0.85, zScale * 0.85);
+        drawFlyingIngredientSprite(ctx, item.type, item.r);
+        ctx.restore();
+
+        // Drop shadow in skillet
+        ctx.save();
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.28 * ease})`;
+        ctx.beginPath();
+        ctx.ellipse(item.tx, item.ty + 4, item.r * (0.5 + 0.5 * ease), item.r * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Active flying food sprite
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(zScale, zScale);
+        drawFlyingIngredientSprite(ctx, item.type, item.r);
+        ctx.restore();
+      } else {
+        // Golden sizzle impact flare right after landing
+        const sinceLand = localT - 1;
+        if (sinceLand < 0.55) {
+          const flareAlpha = (1 - sinceLand / 0.55) * 0.85;
+          const flareR = 14 + sinceLand * 36;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const sg = ctx.createRadialGradient(item.tx, item.ty, 1, item.tx, item.ty, flareR);
+          sg.addColorStop(0, `rgba(255, 240, 175, ${flareAlpha})`);
+          sg.addColorStop(1, "rgba(255, 130, 42, 0)");
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(item.tx, item.ty, flareR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Resting visibly inside the sizzling skillet!
+        const sizzleBob = reducedMotion ? 0 : Math.sin(elapsed * 14 + item.tx) * 1.1;
+        ctx.save();
+        ctx.translate(item.tx, item.ty + sizzleBob);
+        ctx.rotate(item.rot1);
+        drawFlyingIngredientSprite(ctx, item.type, item.r * 0.92);
+        ctx.restore();
+      }
+    });
+    ctx.restore();
+
+    // 6. Bokeh embers drifting upward
     embers.forEach((e) => {
-      e.y -= e.vy;
-      e.x += e.vx + Math.sin(elapsed * 1.4 + e.phase) * 0.4;
-      if (e.y < -h * 0.55) {
-        e.y = 80 + Math.random() * 120;
-        e.x = (Math.random() - 0.5) * 260;
+      if (!reducedMotion) {
+        e.y -= e.vy;
+        e.x += e.vx + Math.sin(elapsed * 2.0 + e.phase) * 0.45;
+        if (e.y < -h * 0.55) {
+          e.y = 80 + Math.random() * 110;
+          e.x = (Math.random() - 0.5) * 260;
+        }
       }
       const ex = cx + e.x;
       const ey = cy + e.y;
-      const rad = e.blur ? e.r * 3.8 : e.r * 2.0;
+      const rad = e.blur ? e.r * 3.5 : e.r * 1.9;
       const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, rad);
       eg.addColorStop(0, `hsla(${e.hue}, 100%, 76%, ${e.alpha * easeIgnite})`);
       eg.addColorStop(0.45, `hsla(${e.hue}, 95%, 56%, ${e.alpha * 0.4 * easeIgnite})`);
@@ -1078,30 +1623,39 @@ function playOneSecondIntro() {
       ctx.fill();
     });
 
-    if (elapsed >= 1.35 && !logoShown) {
+    if ((reducedMotion || elapsed >= 0.55) && !logoShown) {
       logoShown = true;
       logoHud.classList.add("visible");
     }
 
-    introRafId = requestAnimationFrame(renderFrame);
+    if (!reducedMotion) {
+      introRafId = requestAnimationFrame(renderFrame);
+    }
   }
 
   cancelAnimationFrame(introRafId);
   introRafId = requestAnimationFrame(renderFrame);
 
   clearTimeout(introAutoTimer);
-  introAutoTimer = setTimeout(dismissIntroSplash, 3800);
+  introAutoTimer = setTimeout(dismissIntroSplash, reducedMotion ? 450 : 1650);
 }
 
 /* --- Calm Transparent Cozy Hearth Fire Background --- */
 let ambientFireRafId = null;
+let ambientResizeBound = false;
+function shouldRunAmbientFire() {
+  const cookEl = document.getElementById("cook-mode-overlay");
+  const cookOpen = Boolean(cookEl && !cookEl.classList.contains("hidden"));
+  return Boolean(state.settings.ambientFire) && !document.hidden && !cookOpen;
+}
+
 function applyAmbientFireSetting() {
   const canvas = document.getElementById("ambient-fire-canvas");
   if (!canvas) return;
   const enabled = Boolean(state.settings.ambientFire);
   canvas.classList.toggle("is-off", !enabled);
 
-  if (!enabled) {
+  if (!shouldRunAmbientFire()) {
     cancelAnimationFrame(ambientFireRafId);
     ambientFireRafId = null;
     return;
@@ -1115,7 +1669,10 @@ function applyAmbientFireSetting() {
     canvas.height = window.innerHeight;
   }
   resize();
-  window.addEventListener("resize", resize);
+  if (!ambientResizeBound) {
+    ambientResizeBound = true;
+    window.addEventListener("resize", resize);
+  }
 
   const wisps = Array.from({ length: 10 }, (_, i) => ({
     xFrac: 0.08 + (i / 9) * 0.84,
@@ -1135,7 +1692,7 @@ function applyAmbientFireSetting() {
 
   let t = 0;
   function tickFire() {
-    if (!state.settings.ambientFire) {
+    if (!shouldRunAmbientFire()) {
       ambientFireRafId = null;
       return;
     }
@@ -1309,8 +1866,15 @@ function mapWorldCategory(cat) {
   const c = String(cat || "").toLowerCase();
   if (c.includes("breakfast")) return "Breakfast";
   if (c.includes("dessert")) return "Dessert";
-  if (c.includes("starter") || c.includes("side")) return "Snack";
+  if (c.includes("drink") || c.includes("cocktail") || c.includes("mocktail") || c.includes("beverage")) return "Drinks";
+  if (c.includes("starter") || c.includes("side") || c.includes("snack")) return "Snack";
+  if (c.includes("lunch")) return "Lunch";
   return "Dinner";
+}
+
+function sanitizeHttpsImageUrl(url) {
+  const s = String(url || "").trim();
+  return /^https:\/\//i.test(s) ? s : DEFAULT_COVER;
 }
 
 /* ---------------------------------------------------------
@@ -1404,25 +1968,66 @@ function extractTimerFromStep(text) {
 function updateLibraryBadge() {
   const n = state.activeLibraries.size;
   const lbl = document.getElementById("library-badge-label");
-  if (lbl) lbl.textContent = n === 3 ? "3 Libraries Active" : `${n} ${n === 1 ? "Library" : "Libraries"} Active`;
+  if (lbl) lbl.textContent = n === 5 ? "5 Libraries Active" : `${n} ${n === 1 ? "Library" : "Libraries"} Active`;
 }
 
-// Unified Search across ALL selected free recipe libraries!
+function setEditorSectionDropdownOpen(el, isOpen) {
+  const section = el?.closest(".editor-section");
+  if (section) section.classList.toggle("is-dropdown-open", Boolean(isOpen));
+}
+
+function closeDishSuggestions() {
+  const box = document.getElementById("dish-suggestions");
+  if (box) {
+    box.classList.add("hidden");
+    const libMenu = document.getElementById("library-dropdown-menu");
+    const libOpen = Boolean(libMenu && !libMenu.classList.contains("hidden"));
+    setEditorSectionDropdownOpen(box, libOpen);
+  }
+}
+
+let sampleApisCache = null;
+async function getSampleApisRecipes() {
+  if (Array.isArray(sampleApisCache)) return sampleApisCache;
+  try {
+    const res = await fetch("https://api.sampleapis.com/recipes/recipes");
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    sampleApisCache = data
+      .filter((r) => r && r.title && (r.directions || r.instructions))
+      .map((r) => ({
+        source: "sampleapis",
+        strMeal: r.title,
+        strArea: r.cuisine || "Global",
+        strCategory: r.course || "Dinner",
+        strMealThumb: sanitizeHttpsImageUrl(r.photoUrl),
+        rawSample: r
+      }));
+    return sampleApisCache;
+  } catch (_) {
+    return [];
+  }
+}
+
+// Unified Search across ALL 5 zero-config recipe libraries!
 async function searchWorldDishes(query) {
   const box = document.getElementById("dish-suggestions");
   if (!query || query.length < 2) {
-    box.classList.add("hidden");
+    closeDishSuggestions();
     return;
   }
 
   if (state.activeLibraries.size === 0) {
     box.innerHTML = `<div class="smart-status-row">Enable at least 1 library in the badge dropdown above.</div>`;
     box.classList.remove("hidden");
+    setEditorSectionDropdownOpen(box, true);
     return;
   }
 
   box.innerHTML = `<div class="smart-status-row">Searching active recipe libraries...</div>`;
   box.classList.remove("hidden");
+  setEditorSectionDropdownOpen(box, true);
 
   const results = [];
   const qLower = query.toLowerCase();
@@ -1443,7 +2048,9 @@ async function searchWorldDishes(query) {
       fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`)
         .then((r) => r.json())
         .then((d) => {
-          (d.meals || []).slice(0, 6).forEach((m) => results.push({ ...m, source: "themealdb" }));
+          (d.meals || []).slice(0, 5).forEach((m) =>
+            results.push({ ...m, strMealThumb: sanitizeHttpsImageUrl(m.strMealThumb), source: "themealdb" })
+          );
         })
         .catch(() => {})
     );
@@ -1452,7 +2059,7 @@ async function searchWorldDishes(query) {
   // 3. DummyJSON Kitchen (includes calories & prep/cook times!)
   if (state.activeLibraries.has("dummyjson")) {
     fetches.push(
-      fetch(`https://dummyjson.com/recipes/search?q=${encodeURIComponent(query)}&limit=5`)
+      fetch(`https://dummyjson.com/recipes/search?q=${encodeURIComponent(query)}&limit=4`)
         .then((r) => r.json())
         .then((d) => {
           (d.recipes || []).forEach((r) =>
@@ -1461,7 +2068,7 @@ async function searchWorldDishes(query) {
               strMeal: r.name,
               strArea: r.cuisine || "Global",
               strCategory: (r.mealType && r.mealType[0]) || "Dinner",
-              strMealThumb: r.image || DEFAULT_COVER,
+              strMealThumb: sanitizeHttpsImageUrl(r.image),
               rawDummy: r
             })
           );
@@ -1470,20 +2077,62 @@ async function searchWorldDishes(query) {
     );
   }
 
+  // 4. SampleAPIs World Cookbook
+  if (state.activeLibraries.has("sampleapis")) {
+    fetches.push(
+      getSampleApisRecipes().then((list) => {
+        list
+          .filter((r) => {
+            const hay = `${r.strMeal} ${r.strArea} ${r.strCategory} ${r.rawSample?.tags || ""}`.toLowerCase();
+            return hay.includes(qLower);
+          })
+          .slice(0, 4)
+          .forEach((item) => results.push(item));
+      })
+    );
+  }
+
+  // 5. TheCocktailDB Drinks & Pairings
+  if (state.activeLibraries.has("thecocktaildb")) {
+    fetches.push(
+      fetch(`https://www.thecocktaildb.com/api/json/v1/1/search.php?s=${encodeURIComponent(query)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          (d.drinks || []).slice(0, 4).forEach((dr) =>
+            results.push({
+              ...dr,
+              source: "thecocktaildb",
+              strMeal: dr.strDrink,
+              strArea: dr.strAlcoholic || "Drink",
+              strCategory: "Drinks",
+              strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+            })
+          );
+        })
+        .catch(() => {})
+    );
+  }
+
   await Promise.all(fetches);
-  state.lastWorldMeals = results.slice(0, 12);
+  state.lastWorldMeals = results.slice(0, 14);
 
   if (state.lastWorldMeals.length === 0) {
     box.innerHTML = `<div class="smart-status-row">No match for "${escapeHtml(query)}" — keep typing to create your own dish!</div>`;
     return;
   }
 
-  const srcLabels = { fireclassics: "FireRecipe", themealdb: "TheMealDB", dummyjson: "DummyJSON" };
+  const srcLabels = {
+    fireclassics: "FireRecipe",
+    themealdb: "TheMealDB",
+    dummyjson: "DummyJSON",
+    sampleapis: "SampleAPIs",
+    thecocktaildb: "CocktailDB"
+  };
   box.innerHTML = state.lastWorldMeals
     .map(
       (m, idx) => `
       <button type="button" class="smart-item" data-world-meal-idx="${idx}" role="option">
-        <img class="smart-item-thumb" src="${escapeHtml(m.strMealThumb)}" alt="" loading="lazy" />
+        <img class="smart-item-thumb" src="${escapeHtml(sanitizeHttpsImageUrl(m.strMealThumb))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
         <span class="smart-item-info">
           <strong>${escapeHtml(m.strMeal)}</strong>
           <small>${escapeHtml(m.strArea || "Global")} • ${escapeHtml(m.strCategory || "Dish")} • ${srcLabels[m.source] || "Global"}</small>
@@ -1495,13 +2144,15 @@ async function searchWorldDishes(query) {
     .join("");
 }
 
-// Cuisine / Nation & Food-Type Discovery Browser (No typing required!)
+// Cuisine / Nation & Food-Type Discovery Browser across ALL 5 active libraries!
 async function discoverDishesByFilter(type, value) {
   const resBox = document.getElementById("discover-results");
   resBox.classList.remove("hidden");
   resBox.innerHTML = `<div class="smart-status-row">Loading ${escapeHtml(value)} dishes...</div>`;
 
   const found = [];
+  const fetches = [];
+  const valLower = String(value || "").toLowerCase();
 
   if (type === "surprise") {
     if (state.activeLibraries.has("fireclassics")) {
@@ -1509,44 +2160,184 @@ async function discoverDishesByFilter(type, value) {
       shuffled.forEach((m) => found.push(m));
     }
     if (state.activeLibraries.has("themealdb")) {
-      try {
-        const d = await fetch("https://www.themealdb.com/api/json/v1/1/random.php").then((r) => r.json());
-        if (d.meals && d.meals[0]) found.push({ ...d.meals[0], source: "themealdb" });
-      } catch (_) {}
+      fetches.push(
+        fetch("https://www.themealdb.com/api/json/v1/1/random.php")
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.meals && d.meals[0]) {
+              found.push({ ...d.meals[0], strMealThumb: sanitizeHttpsImageUrl(d.meals[0].strMealThumb), source: "themealdb" });
+            }
+          })
+          .catch(() => {})
+      );
+    }
+    if (state.activeLibraries.has("dummyjson")) {
+      fetches.push(
+        fetch("https://dummyjson.com/recipes?limit=25")
+          .then((r) => r.json())
+          .then((d) => {
+            const list = d.recipes || [];
+            if (list.length) {
+              const r = list[Math.floor(Math.random() * list.length)];
+              found.push({
+                source: "dummyjson",
+                strMeal: r.name,
+                strArea: r.cuisine || "Global",
+                strCategory: (r.mealType && r.mealType[0]) || "Dinner",
+                strMealThumb: sanitizeHttpsImageUrl(r.image),
+                rawDummy: r
+              });
+            }
+          })
+          .catch(() => {})
+      );
+    }
+    if (state.activeLibraries.has("sampleapis")) {
+      fetches.push(
+        getSampleApisRecipes().then((list) => {
+          if (list.length) found.push(list[Math.floor(Math.random() * list.length)]);
+        })
+      );
+    }
+    if (state.activeLibraries.has("thecocktaildb")) {
+      fetches.push(
+        fetch("https://www.thecocktaildb.com/api/json/v1/1/random.php")
+          .then((r) => r.json())
+          .then((d) => {
+            const dr = d.drinks?.[0];
+            if (dr) {
+              found.push({
+                ...dr,
+                source: "thecocktaildb",
+                strMeal: dr.strDrink,
+                strArea: dr.strAlcoholic || "Drink",
+                strCategory: "Drinks",
+                strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+              });
+            }
+          })
+          .catch(() => {})
+      );
     }
   } else {
-    // 1. Check built-in classics
+    // 1. Built-in Classics
     if (state.activeLibraries.has("fireclassics")) {
       FIRE_CLASSICS.forEach((m) => {
         if (
-          (type === "area" && m.strArea.toLowerCase() === value.toLowerCase()) ||
-          (type === "category" && m.strCategory.toLowerCase() === value.toLowerCase())
+          (type === "area" && m.strArea.toLowerCase() === valLower) ||
+          (type === "category" && m.strCategory.toLowerCase() === valLower)
         ) {
           found.push(m);
         }
       });
     }
 
-    // 2. Check TheMealDB by Nation/Area or Category!
-    if (state.activeLibraries.has("themealdb")) {
-      try {
-        const param = type === "area" ? `a=${encodeURIComponent(value)}` : `c=${encodeURIComponent(value === "Comfort" ? "Beef" : value)}`;
-        const d = await fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?${param}`).then((r) => r.json());
-        (d.meals || []).slice(0, 6).forEach((m) =>
-          found.push({
-            source: "themealdb-lite",
-            idMeal: m.idMeal,
-            strMeal: m.strMeal,
-            strArea: type === "area" ? value : "Global",
-            strCategory: type === "category" ? value : "Dish",
-            strMealThumb: m.strMealThumb
+    // 2. TheMealDB by Nation/Area or Category
+    if (state.activeLibraries.has("themealdb") && valLower !== "drinks") {
+      const param = type === "area" ? `a=${encodeURIComponent(value)}` : `c=${encodeURIComponent(value === "Comfort" ? "Beef" : value)}`;
+      fetches.push(
+        fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?${param}`)
+          .then((r) => r.json())
+          .then((d) => {
+            (d.meals || []).slice(0, 4).forEach((m) =>
+              found.push({
+                source: "themealdb-lite",
+                idMeal: m.idMeal,
+                strMeal: m.strMeal,
+                strArea: type === "area" ? value : "Global",
+                strCategory: type === "category" ? value : "Dish",
+                strMealThumb: sanitizeHttpsImageUrl(m.strMealThumb)
+              })
+            );
           })
-        );
-      } catch (_) {}
+          .catch(() => {})
+      );
+    }
+
+    // 3. DummyJSON Kitchen wired into discovery chips!
+    if (state.activeLibraries.has("dummyjson") && valLower !== "drinks") {
+      let djUrl = "https://dummyjson.com/recipes?limit=30";
+      if (type === "category") {
+        if (valLower === "dessert") djUrl = "https://dummyjson.com/recipes/meal-type/dessert?limit=6";
+        else if (valLower === "starter") djUrl = "https://dummyjson.com/recipes/meal-type/snack?limit=6";
+        else if (valLower === "vegetarian") djUrl = "https://dummyjson.com/recipes/tag/Vegetarian?limit=6";
+      }
+      fetches.push(
+        fetch(djUrl)
+          .then((r) => r.json())
+          .then((d) => {
+            const list = (d.recipes || []).filter((r) => {
+              if (type === "area") {
+                return `${r.cuisine || ""} ${(r.tags || []).join(" ")}`.toLowerCase().includes(valLower);
+              }
+              if (valLower === "seafood") {
+                return `${r.name} ${(r.tags || []).join(" ")} ${(r.ingredients || []).join(" ")}`.toLowerCase().includes("shrimp") ||
+                  `${r.name} ${(r.tags || []).join(" ")}`.toLowerCase().includes("salmon");
+              }
+              if (valLower === "comfort") {
+                return `${r.name} ${(r.tags || []).join(" ")}`.toLowerCase().match(/soup|curry|pasta|stew|chili|butter/);
+              }
+              return true;
+            });
+            list.slice(0, 4).forEach((r) =>
+              found.push({
+                source: "dummyjson",
+                strMeal: r.name,
+                strArea: r.cuisine || "Global",
+                strCategory: (r.mealType && r.mealType[0]) || "Dinner",
+                strMealThumb: sanitizeHttpsImageUrl(r.image),
+                rawDummy: r
+              })
+            );
+          })
+          .catch(() => {})
+      );
+    }
+
+    // 4. SampleAPIs World Cookbook
+    if (state.activeLibraries.has("sampleapis") && valLower !== "drinks") {
+      fetches.push(
+        getSampleApisRecipes().then((list) => {
+          list
+            .filter((item) => {
+              const r = item.rawSample;
+              const hay = `${r.title} ${r.cuisine || ""} ${r.course || ""} ${r.tags || ""} ${r.mainIngredient || ""}`.toLowerCase();
+              if (type === "area") return hay.includes(valLower);
+              if (valLower === "comfort") return /stew|soup|pasta|casserole|chili|roast/.test(hay);
+              if (valLower === "starter") return /appetizer|snack|side|starter|salad/.test(hay);
+              return hay.includes(valLower);
+            })
+            .slice(0, 4)
+            .forEach((item) => found.push(item));
+        })
+      );
+    }
+
+    // 5. TheCocktailDB Drinks & Pairings
+    if (state.activeLibraries.has("thecocktaildb") && (valLower === "drinks" || valLower === "starter")) {
+      fetches.push(
+        fetch("https://www.thecocktaildb.com/api/json/v1/1/filter.php?c=Cocktail")
+          .then((r) => r.json())
+          .then((d) => {
+            (d.drinks || []).slice(0, 6).forEach((dr) =>
+              found.push({
+                source: "thecocktaildb-lite",
+                idDrink: dr.idDrink,
+                strMeal: dr.strDrink,
+                strArea: "Cocktail",
+                strCategory: "Drinks",
+                strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+              })
+            );
+          })
+          .catch(() => {})
+      );
     }
   }
 
-  state.lastWorldMeals = found.slice(0, 8);
+  await Promise.all(fetches);
+  state.lastWorldMeals = found.slice(0, 10);
+
   if (state.lastWorldMeals.length === 0) {
     resBox.innerHTML = `<div class="smart-status-row">No dishes found for ${escapeHtml(value)}. Try another chip or enable more libraries!</div>`;
     return;
@@ -1556,7 +2347,7 @@ async function discoverDishesByFilter(type, value) {
     .map(
       (m, i) => `
       <button type="button" class="discover-card-btn" data-world-meal-idx="${i}">
-        <img src="${escapeHtml(m.strMealThumb)}" alt="" loading="lazy" />
+        <img src="${escapeHtml(sanitizeHttpsImageUrl(m.strMealThumb))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
         <span>
           <strong>${escapeHtml(m.strMeal)}</strong>
           <small>${escapeHtml(m.strArea || value)}</small>
@@ -1568,14 +2359,32 @@ async function discoverDishesByFilter(type, value) {
 }
 
 async function applyWorldMealToEditor(meal) {
-  document.getElementById("dish-suggestions").classList.add("hidden");
+  closeDishSuggestions();
 
-  // If it's a lightweight filter result from TheMealDB, fetch full recipe details first!
+  // Fetch full details if lightweight search result
   if (meal.source === "themealdb-lite" && meal.idMeal) {
     showToast(`Loading ${meal.strMeal}...`);
     try {
       const d = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idMeal)}`).then((r) => r.json());
-      if (d.meals && d.meals[0]) meal = { ...d.meals[0], source: "themealdb" };
+      if (d.meals && d.meals[0]) {
+        meal = { ...d.meals[0], strMealThumb: sanitizeHttpsImageUrl(d.meals[0].strMealThumb), source: "themealdb" };
+      }
+    } catch (_) {}
+  } else if (meal.source === "thecocktaildb-lite" && meal.idDrink) {
+    showToast(`Loading ${meal.strMeal}...`);
+    try {
+      const d = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idDrink)}`).then((r) => r.json());
+      const dr = d.drinks?.[0];
+      if (dr) {
+        meal = {
+          ...dr,
+          source: "thecocktaildb",
+          strMeal: dr.strDrink,
+          strArea: dr.strAlcoholic || "Drink",
+          strCategory: "Drinks",
+          strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+        };
+      }
     } catch (_) {}
   }
 
@@ -1599,6 +2408,12 @@ async function applyWorldMealToEditor(meal) {
   const stepContainer = document.getElementById("steps-builder");
   ingContainer.innerHTML = "";
   stepContainer.innerHTML = "";
+
+  // Clear previous nutrition values so switching to a drink or unestimated dish never leaves stale macros
+  ["nutri-kcal-input", "nutri-protein-input", "nutri-fat-input", "nutri-carbs-input", "nutri-sugar-input"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
 
   if (meal.source === "fireclassics") {
     document.getElementById("recipe-prep-input").value = meal.prepMinutes || 15;
@@ -1632,6 +2447,45 @@ async function applyWorldMealToEditor(meal) {
     if (r.caloriesPerServing) {
       document.getElementById("nutri-kcal-input").value = r.caloriesPerServing;
     }
+  } else if (meal.source === "sampleapis" && meal.rawSample) {
+    const r = meal.rawSample;
+    document.getElementById("recipe-prep-input").value = parseInt(r.prepTime, 10) || 15;
+    document.getElementById("recipe-cook-input").value = parseInt(r.cookTime, 10) || 25;
+    document.getElementById("recipe-servings-input").value = parseInt(r.servings, 10) || 4;
+    const ingLines = Array.isArray(r.ingredients)
+      ? r.ingredients
+      : String(r.ingredients || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    ingLines.forEach((line) => {
+      const m = parseMeasureToMetric(line, line);
+      const cleanName = line.replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch)?\s*/i, "").trim() || line;
+      ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: cleanName }));
+    });
+    const broken = smartBreakDownSteps(r.directions || r.instructions || "");
+    (broken.length ? broken : ["Prepare and cook according to taste."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
+    if (r.calories && !isNaN(Number(r.calories))) {
+      document.getElementById("nutri-kcal-input").value = Number(r.calories);
+    }
+  } else if (meal.source === "thecocktaildb") {
+    document.getElementById("recipe-prep-input").value = 5;
+    document.getElementById("recipe-cook-input").value = 0;
+    document.getElementById("recipe-servings-input").value = 1;
+    for (let i = 1; i <= 15; i++) {
+      const ingName = (meal[`strIngredient${i}`] || "").trim();
+      const rawMeasure = (meal[`strMeasure${i}`] || "").trim();
+      if (!ingName) continue;
+      const { amount, unit } = parseMeasureToMetric(rawMeasure || "30 ml", ingName);
+      ingContainer.appendChild(createIngredientRowEl({ amount, unit, name: ingName }));
+    }
+    const broken = smartBreakDownSteps(meal.strInstructions || "");
+    (broken.length ? broken : ["Combine chilled ingredients and serve immediately."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
   } else {
     document.getElementById("recipe-prep-input").value = 15;
     document.getElementById("recipe-cook-input").value = 25;
@@ -1662,12 +2516,14 @@ async function applyWorldMealToEditor(meal) {
 function renderCategories() {
   const container = document.getElementById("category-pills");
   container.innerHTML = CATEGORIES.map((cat) => {
-    const isActive = state.activeCategory === cat.id ? "active" : "";
+    const isActive = state.activeCategory === cat.id;
     return `
       <button
         type="button"
-        class="pill-btn ${isActive}"
+        class="pill-btn ${isActive ? "active" : ""}"
         data-category="${escapeHtml(cat.id)}"
+        role="tab"
+        aria-selected="${isActive ? "true" : "false"}"
       >
         ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
         <span>${escapeHtml(cat.label)}</span>
@@ -1701,12 +2557,34 @@ function updateViewModeUI() {
   });
 }
 
-function closeViewDropdown() {
+function closeViewDropdown({ restoreFocus = false } = {}) {
   const menu = document.getElementById("view-dropdown-menu");
   const btn = document.getElementById("view-dropdown-btn");
   if (menu && !menu.classList.contains("hidden")) {
     menu.classList.add("hidden");
-    btn.setAttribute("aria-expanded", "false");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (restoreFocus && btn) {
+      try {
+        btn.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+}
+
+function closeLibraryDropdown({ restoreFocus = false } = {}) {
+  const menu = document.getElementById("library-dropdown-menu");
+  const btn = document.getElementById("library-dropdown-btn");
+  if (menu && !menu.classList.contains("hidden")) {
+    menu.classList.add("hidden");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    const dishBox = document.getElementById("dish-suggestions");
+    const dishOpen = Boolean(dishBox && !dishBox.classList.contains("hidden"));
+    setEditorSectionDropdownOpen(menu, dishOpen);
+    if (restoreFocus && btn) {
+      try {
+        btn.focus({ preventScroll: true });
+      } catch (_) {}
+    }
   }
 }
 
@@ -1797,7 +2675,13 @@ function renderRecipeGrid() {
       }
 
       return `
-        <article class="recipe-card liquid-glass" data-recipe-id="${escapeHtml(recipe.id)}">
+        <article
+          class="recipe-card liquid-glass"
+          data-recipe-id="${escapeHtml(recipe.id)}"
+          tabindex="0"
+          role="button"
+          aria-label="Open ${escapeHtml(recipe.title)}"
+        >
           <div class="card-cover">
             <span class="card-category-tag">${escapeHtml(recipe.category || "Dish")}</span>
             <button
@@ -1871,29 +2755,43 @@ function renderRecipeGrid() {
 function openRecipeModal(recipeId) {
   const recipe = state.recipes.find((r) => r.id === recipeId);
   if (!recipe) return;
+  captureOverlayFocus("recipe");
   state.openRecipeId = recipeId;
-  state.checkedIngredients = new Set();
   renderRecipeModal();
-  document.getElementById("recipe-modal").classList.remove("hidden");
+  const modal = document.getElementById("recipe-modal");
+  modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
+  pushOverlayHistory("recipe");
+  focusInitialOverlayElement(modal, "#close-modal-btn");
 }
 
-function closeRecipeModal() {
+function closeRecipeModal({ skipHistory = false, restoreFocus = true, fromPopstate = false } = {}) {
+  if (!state.openRecipeId && document.getElementById("recipe-modal").classList.contains("hidden")) return;
   state.openRecipeId = null;
   document.getElementById("recipe-modal").classList.add("hidden");
-  document.body.style.overflow = "";
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  if (!skipHistory) popOverlayHistory("recipe", fromPopstate);
+  if (restoreFocus) restoreOverlayFocus("recipe");
 }
 
 function openSettingsModal() {
   closeViewDropdown();
+  captureOverlayFocus("settings");
   syncSettingsControlsUI();
-  document.getElementById("settings-modal").classList.remove("hidden");
+  const modal = document.getElementById("settings-modal");
+  modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
+  pushOverlayHistory("settings");
+  focusInitialOverlayElement(modal, "#close-settings-btn");
 }
 
-function closeSettingsModal() {
-  document.getElementById("settings-modal").classList.add("hidden");
-  if (!state.openRecipeId) document.body.style.overflow = "";
+function closeSettingsModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("settings-modal");
+  if (modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("settings", fromPopstate);
+  restoreOverlayFocus("settings", document.getElementById("settings-btn"));
 }
 
 function renderRecipeModal() {
@@ -2081,36 +2979,75 @@ function compressImageFile(file) {
   });
 }
 
-function closeAllIngredientDropdowns() {
-  document.querySelectorAll(".ing-smart-dropdown").forEach((el) => el.classList.add("hidden"));
+function closeIngredientPortal() {
+  const portal = document.getElementById("editor-autocomplete-portal");
+  if (portal) portal.classList.add("hidden");
+  activeIngredientInput = null;
 }
 
-function renderIngredientSuggestions(inputEl, dropdownEl) {
+function positionIngredientPortal() {
+  const portal = document.getElementById("editor-autocomplete-portal");
+  const editorCard = document.querySelector("#editor-modal .editor-card");
+  if (!portal || portal.classList.contains("hidden") || !activeIngredientInput || !activeIngredientInput.isConnected) {
+    return;
+  }
+
+  const rect = activeIngredientInput.getBoundingClientRect();
+  if (editorCard) {
+    const cardRect = editorCard.getBoundingClientRect();
+    if (rect.bottom < cardRect.top + 8 || rect.top > cardRect.bottom - 8) {
+      closeIngredientPortal();
+      return;
+    }
+  }
+
+  const width = Math.max(rect.width, Math.min(340, window.innerWidth - 24));
+  const left = Math.min(Math.max(12, rect.right - width), window.innerWidth - width - 12);
+  portal.style.width = `${Math.round(width)}px`;
+  portal.style.left = `${Math.round(left)}px`;
+
+  const spaceBelow = window.innerHeight - rect.bottom;
+  if (spaceBelow < 220 && rect.top > 240) {
+    portal.style.top = "auto";
+    portal.style.bottom = `${Math.round(window.innerHeight - rect.top + 6)}px`;
+    portal.style.maxHeight = `${Math.min(260, Math.round(rect.top - 16))}px`;
+  } else {
+    portal.style.bottom = "auto";
+    portal.style.top = `${Math.round(rect.bottom + 6)}px`;
+    portal.style.maxHeight = `${Math.min(260, Math.round(window.innerHeight - rect.bottom - 16))}px`;
+  }
+}
+
+function openIngredientPortal(inputEl) {
+  const portal = document.getElementById("editor-autocomplete-portal");
+  if (!portal || !inputEl) return;
+  activeIngredientInput = inputEl;
+
   const q = inputEl.value.trim().toLowerCase();
   const matches = globalIngredientCatalog
     .filter((item) => !q || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q))
     .slice(0, 8);
 
   if (matches.length === 0) {
-    dropdownEl.innerHTML = `<div class="smart-status-row">Custom ingredient "${escapeHtml(inputEl.value.trim())}" — press Tab or keep typing</div>`;
-    dropdownEl.classList.remove("hidden");
-    return;
+    portal.innerHTML = `<div class="smart-status-row">Custom ingredient "${escapeHtml(inputEl.value.trim())}" — press Tab or keep typing</div>`;
+  } else {
+    portal.innerHTML = matches
+      .map(
+        (item) => `
+        <button type="button" class="smart-item" data-pick-ing="${escapeHtml(item.name)}" role="option">
+          <span class="smart-item-info">
+            <strong>${escapeHtml(item.name)}</strong>
+            <small>${escapeHtml(item.category)}${item.kcal != null ? ` • ${item.kcal} kcal / 100g` : ""}</small>
+          </span>
+          ${item.protein != null ? `<span class="smart-item-pill">${item.protein}g pro</span>` : ""}
+        </button>
+      `
+      )
+      .join("");
   }
 
-  dropdownEl.innerHTML = matches
-    .map(
-      (item) => `
-      <button type="button" class="smart-item" data-pick-ing="${escapeHtml(item.name)}">
-        <span class="smart-item-info">
-          <strong>${escapeHtml(item.name)}</strong>
-          <small>${escapeHtml(item.category)}${item.kcal != null ? ` • ${item.kcal} kcal / 100g` : ""}</small>
-        </span>
-        ${item.protein != null ? `<span class="smart-item-pill">${item.protein}g pro</span>` : ""}
-      </button>
-    `
-    )
-    .join("");
-  dropdownEl.classList.remove("hidden");
+  portal.classList.remove("hidden");
+  positionIngredientPortal();
 }
 
 function createIngredientRowEl(ing = {}) {
@@ -2127,7 +3064,6 @@ function createIngredientRowEl(ing = {}) {
     <select class="glass-input ing-unit-input" aria-label="Metric unit">${optionsHtml}</select>
     <div class="ing-name-wrap">
       <input type="text" class="glass-input ing-name-input" placeholder="Search ingredient (e.g., chicken, garlic)..." value="${escapeHtml(ing.name || "")}" autocomplete="off" aria-label="Ingredient name" />
-      <div class="smart-dropdown liquid-glass-strong ing-smart-dropdown hidden" role="listbox"></div>
     </div>
     <button type="button" class="remove-row-btn" data-remove-row aria-label="Remove ingredient">${ICONS.close}</button>
   `;
@@ -2160,12 +3096,21 @@ function createStepRowEl(step = {}, index = 0) {
 
 function openEditorModal(recipeToEdit = null) {
   closeViewDropdown();
-  closeRecipeModal();
+  closeLibraryDropdown();
+  isTransitioningOverlay = true;
+  const handedOffFromRecipe = Boolean(state.openRecipeId);
+  if (handedOffFromRecipe) {
+    overlayOpenerFocus.editor = overlayOpenerFocus.recipe || document.getElementById("add-recipe-btn");
+  } else {
+    captureOverlayFocus("editor");
+  }
+  closeRecipeModal({ skipHistory: true, restoreFocus: false });
 
   const titleEl = document.getElementById("editor-modal-title");
   const errorEl = document.getElementById("editor-error-msg");
   errorEl.classList.add("hidden");
-  document.getElementById("dish-suggestions").classList.add("hidden");
+  closeDishSuggestions();
+  closeIngredientPortal();
 
   const isEdit = Boolean(recipeToEdit);
   titleEl.textContent = isEdit ? `Edit "${recipeToEdit.title}"` : "New Recipe";
@@ -2217,15 +3162,26 @@ function openEditorModal(recipeToEdit = null) {
   const stepList = isEdit && recipeToEdit.steps?.length ? recipeToEdit.steps : [{}, {}];
   stepList.forEach((st, idx) => stepContainer.appendChild(createStepRowEl(st, idx)));
 
-  document.getElementById("editor-modal").classList.remove("hidden");
+  const modal = document.getElementById("editor-modal");
+  modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
+  pushOverlayHistory("editor", handedOffFromRecipe);
+  setTimeout(() => {
+    isTransitioningOverlay = false;
+  }, 0);
+  focusInitialOverlayElement(modal, "#recipe-title-input");
 }
 
-function closeEditorModal() {
-  document.getElementById("dish-suggestions").classList.add("hidden");
-  closeAllIngredientDropdowns();
-  document.getElementById("editor-modal").classList.add("hidden");
-  if (!state.openRecipeId) document.body.style.overflow = "";
+function closeEditorModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("editor-modal");
+  if (modal.classList.contains("hidden")) return;
+  closeDishSuggestions();
+  closeLibraryDropdown();
+  closeIngredientPortal();
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("editor", fromPopstate);
+  restoreOverlayFocus("editor", document.getElementById("add-recipe-btn"));
 }
 
 function handleRecipeFormSubmit(e) {
@@ -2327,6 +3283,18 @@ function handleRecipeFormSubmit(e) {
     const idx = state.recipes.findIndex((r) => r.id === existing.id);
     state.recipes[idx] = recipePayload;
     delete state.customServings[existing.id];
+    const activeCookSession = cookState.sessions.find((s) => s.recipeId === existing.id);
+    if (activeCookSession) {
+      activeCookSession.recipe = recipePayload;
+      if (activeCookSession.stepIndex > recipePayload.steps.length) {
+        activeCookSession.stepIndex = Math.max(-1, recipePayload.steps.length - 1);
+      }
+      renderCookSessionTabs();
+      if (!document.getElementById("cook-mode-overlay").classList.contains("hidden")) {
+        renderCookMode();
+      }
+      updateDockCookBadge();
+    }
   } else {
     state.recipes.unshift(recipePayload);
   }
@@ -2609,16 +3577,19 @@ function exportCookbookPdf() {
         .map((i) => `<li><strong>${escapeHtml(formatMetricQuantity(i.amount, i.unit, 1))}</strong> ${escapeHtml(i.name)}</li>`)
         .join("");
       const steps = (r.steps || [])
-        .map((s) => `<li>${escapeHtml(s.text)}${s.timerMinutes ? ` <em>(${s.timerMinutes} min)</em>` : ""}</li>`)
+        .map((s) => {
+          const mins = Number(s.timerMinutes) || 0;
+          return `<li>${escapeHtml(s.text)}${mins > 0 ? ` <em>(${mins} min)</em>` : ""}</li>`;
+        })
         .join("");
       const n = r.nutrition;
       const nutriLine = n
-        ? `<p class="nutri"><strong>Nutrition / serving:</strong> ${n.kcal} kcal · Protein ${n.protein}g · Fat ${n.fat}g · Carbs ${n.carbs}g · Sugar ${n.sugar}g</p>`
+        ? `<p class="nutri"><strong>Nutrition / serving:</strong> ${Number(n.kcal) || 0} kcal · Protein ${Number(n.protein) || 0}g · Fat ${Number(n.fat) || 0}g · Carbs ${Number(n.carbs) || 0}g · Sugar ${Number(n.sugar) || 0}g</p>`
         : "";
       return `
         <article class="pdf-dish">
           <h2>${escapeHtml(r.title)}</h2>
-          <p class="meta">${escapeHtml(r.category)} · Prep ${r.prepMinutes || 0}m · Cook ${r.cookMinutes || 0}m · ${r.servings} servings</p>
+          <p class="meta">${escapeHtml(r.category || "Dish")} · Prep ${Number(r.prepMinutes) || 0}m · Cook ${Number(r.cookMinutes) || 0}m · ${Number(r.servings) || 1} servings</p>
           ${nutriLine}
           <div class="cols">
             <div><h3>Ingredients</h3><ul>${ings}</ul></div>
@@ -2734,19 +3705,154 @@ const radioState = {
   playing: false,
   volume: 65,
   audioEl: null,
-  vizRaf: null
+  vizRaf: null,
+  status: "idle", // "idle" | "connecting" | "live" | "hearth"
+  triedFallback: false,
+  hearthMode: false
 };
+
+const hearthAudio = {
+  ctx: null,
+  masterGain: null,
+  crackleTimer: null,
+  active: false
+};
+
+function startHearthAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return false;
+    if (!hearthAudio.ctx) hearthAudio.ctx = new AudioCtx();
+    if (hearthAudio.ctx.state === "suspended") hearthAudio.ctx.resume();
+
+    if (hearthAudio.active) {
+      setHearthVolume(radioState.volume);
+      return true;
+    }
+
+    const ctx = hearthAudio.ctx;
+    const masterGain = ctx.createGain();
+    masterGain.gain.value = (radioState.volume / 100) * 0.42;
+    masterGain.connect(ctx.destination);
+    hearthAudio.masterGain = masterGain;
+
+    // Warm filtered brown-noise fire bed
+    const bufferSize = ctx.sampleRate * 2;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      output[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = output[i];
+      output[i] *= 3.2;
+    }
+
+    const whiteNoise = ctx.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    whiteNoise.loop = true;
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 280;
+
+    whiteNoise.connect(lowpass);
+    lowpass.connect(masterGain);
+    whiteNoise.start();
+    hearthAudio.sourceNode = whiteNoise;
+    hearthAudio.active = true;
+
+    // Gentle randomized cozy crackles
+    hearthAudio.crackleTimer = setInterval(() => {
+      if (!hearthAudio.active || !hearthAudio.ctx) return;
+      if (Math.random() > 0.52) return;
+      const now = hearthAudio.ctx.currentTime;
+      const popBuf = hearthAudio.ctx.createBuffer(1, Math.floor(hearthAudio.ctx.sampleRate * 0.03), hearthAudio.ctx.sampleRate);
+      const data = popBuf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.22));
+      }
+      const src = hearthAudio.ctx.createBufferSource();
+      src.buffer = popBuf;
+      const bp = hearthAudio.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1600 + Math.random() * 1800;
+      const g = hearthAudio.ctx.createGain();
+      g.gain.value = 0.08 + Math.random() * 0.14;
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(masterGain);
+      src.start(now);
+    }, 240);
+
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function stopHearthAudio() {
+  hearthAudio.active = false;
+  clearInterval(hearthAudio.crackleTimer);
+  hearthAudio.crackleTimer = null;
+  if (hearthAudio.sourceNode) {
+    try {
+      hearthAudio.sourceNode.stop();
+      hearthAudio.sourceNode.disconnect();
+    } catch (_) {}
+    hearthAudio.sourceNode = null;
+  }
+}
+
+function setHearthVolume(vol) {
+  if (hearthAudio.masterGain && hearthAudio.ctx) {
+    hearthAudio.masterGain.gain.setTargetAtTime((vol / 100) * 0.42, hearthAudio.ctx.currentTime, 0.04);
+  }
+}
+
+function activateHearthFallback(reasonToast = null) {
+  const audio = radioState.audioEl;
+  if (audio) audio.pause();
+  radioState.hearthMode = true;
+  radioState.playing = startHearthAudio();
+  radioState.status = radioState.playing ? "hearth" : "idle";
+  syncRadioUI();
+  startRadioVisualizer();
+  if (reasonToast) showToast(reasonToast);
+}
 
 function getRadioAudio() {
   if (!radioState.audioEl) {
     radioState.audioEl = document.getElementById("radio-audio-el");
     if (radioState.audioEl) {
       radioState.audioEl.volume = radioState.volume / 100;
-      radioState.audioEl.addEventListener("error", () => {
-        if (radioState.playing) {
-          showToast("Stream unreachable — try switching station");
-          radioState.playing = false;
+      radioState.audioEl.addEventListener("loadstart", () => {
+        if (radioState.playing && !radioState.hearthMode) {
+          radioState.status = "connecting";
           syncRadioUI();
+        }
+      });
+      radioState.audioEl.addEventListener("playing", () => {
+        if (!radioState.hearthMode) {
+          radioState.playing = true;
+          radioState.status = "live";
+          syncRadioUI();
+          startRadioVisualizer();
+        }
+      });
+      radioState.audioEl.addEventListener("error", () => {
+        if (!radioState.playing || radioState.hearthMode) return;
+        const st = RADIO_STATIONS[radioState.idx];
+        if (!radioState.triedFallback && st.fallbackUrl) {
+          radioState.triedFallback = true;
+          radioState.status = "connecting";
+          syncRadioUI();
+          radioState.audioEl.src = st.fallbackUrl;
+          radioState.audioEl.play().catch(() => {
+            activateHearthFallback("Stream offline — Cozy Hearth Ambiance active");
+          });
+        } else {
+          activateHearthFallback("Stream offline — Cozy Hearth Ambiance active");
         }
       });
     }
@@ -2757,22 +3863,42 @@ function getRadioAudio() {
 function renderRadioPresets() {
   const container = document.getElementById("radio-station-list");
   if (!container) return;
-  container.innerHTML = RADIO_STATIONS.map(
+  const stationBtns = RADIO_STATIONS.map(
     (st, i) => `
-    <button type="button" class="radio-preset-btn ${i === radioState.idx ? "active" : ""}" data-radio-station="${i}">
+    <button type="button" class="radio-preset-btn ${!radioState.hearthMode && i === radioState.idx ? "active" : ""}" data-radio-station="${i}">
       <span>${escapeHtml(st.name)}</span>
       <span>${escapeHtml(st.freq)}</span>
     </button>
   `
   ).join("");
+  const hearthBtn = `
+    <button type="button" class="radio-preset-btn ${radioState.hearthMode ? "active" : ""}" data-radio-hearth="true">
+      <span>Hearth Fire</span>
+      <span>Cozy</span>
+    </button>
+  `;
+  container.innerHTML = stationBtns + hearthBtn;
 }
 
 function syncRadioUI() {
   const st = RADIO_STATIONS[radioState.idx];
-  document.getElementById("radio-mini-freq").textContent = st.freq;
-  document.getElementById("radio-station-name").textContent = st.name;
-  document.getElementById("radio-station-sub").textContent = st.sub;
-  document.getElementById("radio-needle").style.left = `${st.needle}%`;
+  const subEl = document.getElementById("radio-station-sub");
+  document.getElementById("radio-mini-freq").textContent = radioState.hearthMode ? "FIRE" : st.freq;
+  document.getElementById("radio-station-name").textContent = radioState.hearthMode ? "Hearth Crackling" : st.name;
+  document.getElementById("radio-needle").style.left = radioState.hearthMode ? "50%" : `${st.needle}%`;
+
+  if (subEl) {
+    subEl.classList.remove("is-connecting", "is-hearth");
+    if (radioState.hearthMode && radioState.playing) {
+      subEl.textContent = "Cozy Web Audio Fire Ambiance";
+      subEl.classList.add("is-hearth");
+    } else if (radioState.status === "connecting" && radioState.playing) {
+      subEl.textContent = `Connecting... • CH ${radioState.idx + 1}`;
+      subEl.classList.add("is-connecting");
+    } else {
+      subEl.textContent = st.sub;
+    }
+  }
 
   const ledMini = document.getElementById("radio-led");
   const ledMain = document.getElementById("radio-power-led");
@@ -2790,46 +3916,95 @@ function syncRadioUI() {
 function toggleRadioPlayback() {
   const audio = getRadioAudio();
   const st = RADIO_STATIONS[radioState.idx];
-  if (!audio) return;
 
   if (radioState.playing) {
-    audio.pause();
+    if (audio) audio.pause();
+    stopHearthAudio();
     radioState.playing = false;
-  } else {
-    if (!audio.src || audio.src !== st.url) {
-      audio.src = st.url;
-    }
-    audio.volume = radioState.volume / 100;
-    audio.play().catch(() => {
-      showToast("Press play again to start live audio");
-      radioState.playing = false;
-      syncRadioUI();
-    });
-    radioState.playing = true;
+    radioState.status = "idle";
+    syncRadioUI();
+    startRadioVisualizer();
+    return;
   }
+
+  if (radioState.hearthMode) {
+    radioState.playing = startHearthAudio();
+    radioState.status = radioState.playing ? "hearth" : "idle";
+    syncRadioUI();
+    startRadioVisualizer();
+    return;
+  }
+
+  if (!audio) return;
+  radioState.triedFallback = false;
+  if (!audio.src || (audio.src !== st.url && audio.src !== st.fallbackUrl)) {
+    audio.src = st.url;
+  }
+  audio.volume = radioState.volume / 100;
+  radioState.playing = true;
+  radioState.status = "connecting";
   syncRadioUI();
+  startRadioVisualizer();
+
+  audio.play().catch((err) => {
+    if (err && err.name === "NotAllowedError") {
+      radioState.playing = false;
+      radioState.status = "idle";
+      syncRadioUI();
+      startRadioVisualizer();
+      showToast("Tap play again to start live audio");
+    } else if (!radioState.triedFallback && st.fallbackUrl) {
+      radioState.triedFallback = true;
+      audio.src = st.fallbackUrl;
+      audio.play().catch(() => activateHearthFallback("Stream offline — Cozy Hearth Ambiance active"));
+    } else {
+      activateHearthFallback("Stream offline — Cozy Hearth Ambiance active");
+    }
+  });
 }
 
 function tuneRadioStation(newIdx) {
   const audio = getRadioAudio();
+  stopHearthAudio();
+  radioState.hearthMode = false;
+  radioState.triedFallback = false;
   radioState.idx = (newIdx + RADIO_STATIONS.length) % RADIO_STATIONS.length;
   const st = RADIO_STATIONS[radioState.idx];
   radioState.playing = true;
+  radioState.status = "connecting";
+  syncRadioUI();
+  startRadioVisualizer();
+
   if (audio) {
     audio.src = st.url;
     audio.volume = radioState.volume / 100;
-    audio.play().catch(() => {});
+    audio.play().catch((err) => {
+      if (err && err.name === "NotAllowedError") {
+        radioState.playing = false;
+        radioState.status = "idle";
+        syncRadioUI();
+        startRadioVisualizer();
+        showToast("Tap play to start live stream");
+      } else if (!radioState.triedFallback && st.fallbackUrl) {
+        radioState.triedFallback = true;
+        audio.src = st.fallbackUrl;
+        audio.play().catch(() => activateHearthFallback("Stream offline — Cozy Hearth Ambiance active"));
+      } else {
+        activateHearthFallback("Stream offline — Cozy Hearth Ambiance active");
+      }
+    });
   }
-  syncRadioUI();
   showToast(`${st.freq} FM — ${st.name}`);
 }
 
+const radioVizBars = Array.from({ length: 24 }, () => 4);
+
 function startRadioVisualizer() {
   const canvas = document.getElementById("radio-visualizer");
+  const expanded = document.getElementById("radio-expanded");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
-  const bars = 24;
-  const heights = Array.from({ length: bars }, () => 4);
+  const bars = radioVizBars.length;
 
   function draw() {
     const w = canvas.width;
@@ -2851,10 +4026,12 @@ function startRadioVisualizer() {
       const target = radioState.playing
         ? (6 + (Math.sin(t * 1.9 + i * 0.6) * 0.5 + 0.5) * 26 + (Math.cos(t * 3.1 + i * 1.2) * 0.5 + 0.5) * 10) *
           Math.max(0.2, volScale)
-        : 3 + Math.sin(t * 0.6 + i * 0.5) * 1.2;
+        : 3 + Math.sin(0.6 + i * 0.5) * 1.2;
 
-      heights[i] += (target - heights[i]) * 0.22;
-      const bh = Math.max(2, Math.min(h - 6, heights[i]));
+      radioVizBars[i] = radioState.playing
+        ? radioVizBars[i] + (target - radioVizBars[i]) * 0.22
+        : target;
+      const bh = Math.max(2, Math.min(h - 6, radioVizBars[i]));
       const bx = 8 + i * bw + 1.5;
       const by = h - bh - 3;
 
@@ -2868,10 +4045,30 @@ function startRadioVisualizer() {
       ctx.fill();
     }
 
-    radioState.vizRaf = requestAnimationFrame(draw);
+    const isExpanded = Boolean(expanded && !expanded.classList.contains("hidden"));
+    if (radioState.playing && isExpanded) {
+      radioState.vizRaf = requestAnimationFrame(draw);
+    } else {
+      radioState.vizRaf = null;
+    }
   }
   cancelAnimationFrame(radioState.vizRaf);
   radioState.vizRaf = requestAnimationFrame(draw);
+}
+
+function closeRadioExpanded({ restoreFocus = false } = {}) {
+  const miniBtn = document.getElementById("radio-mini-btn");
+  const expanded = document.getElementById("radio-expanded");
+  if (!expanded || expanded.classList.contains("hidden")) return;
+  expanded.classList.add("hidden");
+  if (miniBtn) miniBtn.classList.remove("hidden");
+  cancelAnimationFrame(radioState.vizRaf);
+  radioState.vizRaf = null;
+  if (restoreFocus && miniBtn) {
+    try {
+      miniBtn.focus({ preventScroll: true });
+    } catch (_) {}
+  }
 }
 
 function initCozyRadio() {
@@ -2885,11 +4082,12 @@ function initCozyRadio() {
   miniBtn.addEventListener("click", () => {
     miniBtn.classList.add("hidden");
     expanded.classList.remove("hidden");
+    startRadioVisualizer();
+    focusInitialOverlayElement(expanded, "#radio-collapse-btn");
   });
 
   collapseBtn.addEventListener("click", () => {
-    expanded.classList.add("hidden");
-    miniBtn.classList.remove("hidden");
+    closeRadioExpanded({ restoreFocus: true });
   });
 
   document.getElementById("radio-play-btn").addEventListener("click", toggleRadioPlayback);
@@ -2900,9 +4098,15 @@ function initCozyRadio() {
     radioState.volume = Number(e.target.value);
     const audio = getRadioAudio();
     if (audio) audio.volume = radioState.volume / 100;
+    setHearthVolume(radioState.volume);
   });
 
   document.getElementById("radio-station-list").addEventListener("click", (e) => {
+    const hearthBtn = e.target.closest("[data-radio-hearth]");
+    if (hearthBtn) {
+      activateHearthFallback("Cozy Hearth Fire Ambiance");
+      return;
+    }
     const btn = e.target.closest("[data-radio-station]");
     if (!btn) return;
     tuneRadioStation(Number(btn.dataset.radioStation));
@@ -2932,12 +4136,17 @@ function updateDockCookBadge() {
   if (!badge || !btn) return;
 
   const totalSessions = cookState.sessions.length;
+  const unackDoneCount = cookState.sessions.reduce(
+    (sum, s) => sum + s.timers.filter((t) => t.done && !t.acknowledged).length,
+    0
+  );
   const totalRunning = cookState.sessions.reduce(
     (sum, s) => sum + s.timers.filter((t) => t.running || t.done).length,
     0
   );
   const displayCount = totalRunning > 0 ? totalRunning : totalSessions;
 
+  btn.classList.toggle("has-done-timer", unackDoneCount > 0);
   if (displayCount > 0) {
     badge.textContent = String(displayCount);
     badge.classList.remove("hidden");
@@ -2946,6 +4155,41 @@ function updateDockCookBadge() {
     badge.classList.add("hidden");
     btn.classList.remove("has-active-cook");
   }
+}
+
+function renderCookDoneBanner() {
+  const banner = document.getElementById("cook-done-banner");
+  if (!banner) return;
+
+  const alerts = [];
+  cookState.sessions.forEach((sess) => {
+    sess.timers.forEach((t) => {
+      if (t.done && !t.acknowledged) {
+        alerts.push({ session: sess, timer: t });
+      }
+    });
+  });
+
+  if (alerts.length === 0) {
+    banner.classList.add("hidden");
+    banner.innerHTML = "";
+    return;
+  }
+
+  banner.classList.remove("hidden");
+  banner.innerHTML = alerts
+    .map(
+      ({ session, timer }) => `
+      <div class="cook-done-banner-row" data-alert-recipe="${escapeHtml(session.recipeId)}" data-alert-timer="${escapeHtml(timer.id)}">
+        <span class="cook-done-banner-text">Timer Done: ${escapeHtml(session.recipe.title)} — ${escapeHtml(timer.label)}</span>
+        <div class="cook-done-banner-actions">
+          <button type="button" class="timer-mini-btn" data-alert-action="plus2">+2m</button>
+          <button type="button" class="timer-mini-btn" data-alert-action="dismiss">Dismiss</button>
+        </div>
+      </div>
+    `
+    )
+    .join("");
 }
 
 function formatClock(sec) {
@@ -2978,7 +4222,7 @@ function sendTimerDoneNotification(dishTitle, timerLabel) {
     try {
       new Notification(`FireRecipe Timer Done: ${dishTitle}`, {
         body: `${timerLabel} has finished!`,
-        icon: "assets/logo-3d.svg"
+        icon: "assets/logo-3d.svg?v=13"
       });
     } catch (_) {}
   }
@@ -3044,6 +4288,7 @@ function ensureCookTimerLoop() {
           if (t.remainingSec === 0) {
             t.running = false;
             t.done = true;
+            t.acknowledged = false;
             if (state.settings.timerSound) playKitchenChime();
             sendTimerDoneNotification(sess.recipe.title, t.label);
             showToast(`${sess.recipe.title}: ${t.label} done!`);
@@ -3056,12 +4301,14 @@ function ensureCookTimerLoop() {
       updateDockCookBadge();
       if (!document.getElementById("cook-mode-overlay").classList.contains("hidden")) {
         renderCookSessionTabs();
+        renderCookDoneBanner();
         renderCookTimersBar();
       }
     }
     if (!anyRunning) {
       clearInterval(cookState.tickInterval);
       cookState.tickInterval = null;
+      syncWakeLock();
     }
   }, 1000);
 }
@@ -3076,10 +4323,13 @@ function addCookTimer(label, minutes) {
     totalSec: secs,
     remainingSec: secs,
     running: true,
-    done: false
+    done: false,
+    acknowledged: false
   });
   ensureCookTimerLoop();
+  syncWakeLock();
   renderCookSessionTabs();
+  renderCookDoneBanner();
   renderCookTimersBar();
   updateDockCookBadge();
   showToast(`Timer set: ${minutes >= 60 ? `${Math.round((minutes / 60) * 10) / 10} hr` : `${minutes} min`}`);
@@ -3101,10 +4351,24 @@ function renderCookSessionTabs() {
       const nextTimer = s.timers.find((t) => t.running || t.done);
       const shortName = s.recipe.title.length > 20 ? s.recipe.title.slice(0, 18) + "…" : s.recipe.title;
       return `
-        <div class="cook-session-tab ${isAct ? "active" : ""}" data-switch-session="${escapeHtml(s.recipeId)}">
-          <span>${escapeHtml(shortName)}</span>
-          ${nextTimer ? `<span class="tab-timer-dot">${nextTimer.done ? "DONE" : formatClock(nextTimer.remainingSec)}</span>` : ""}
-          <button type="button" class="tab-close-x" data-end-session="${escapeHtml(s.recipeId)}" title="Finish &amp; close dish" aria-label="Close ${escapeHtml(s.recipe.title)}">✕</button>
+        <div class="cook-session-tab-group ${isAct ? "active" : ""}">
+          <button
+            type="button"
+            class="cook-session-tab"
+            role="tab"
+            aria-selected="${isAct ? "true" : "false"}"
+            data-switch-session="${escapeHtml(s.recipeId)}"
+          >
+            <span>${escapeHtml(shortName)}</span>
+            ${nextTimer ? `<span class="tab-timer-dot">${nextTimer.done ? "DONE" : formatClock(nextTimer.remainingSec)}</span>` : ""}
+          </button>
+          <button
+            type="button"
+            class="tab-close-x"
+            data-end-session="${escapeHtml(s.recipeId)}"
+            title="Finish &amp; close dish"
+            aria-label="Close ${escapeHtml(s.recipe.title)}"
+          >✕</button>
         </div>
       `;
     })
@@ -3165,29 +4429,52 @@ function openCookMode(recipe = null) {
     return;
   }
 
-  closeRecipeModal();
+  isTransitioningOverlay = true;
+  const handedOffFromRecipe = Boolean(state.openRecipeId);
+  if (handedOffFromRecipe) {
+    overlayOpenerFocus.cook = overlayOpenerFocus.recipe || document.getElementById("dock-cook-btn");
+  } else {
+    captureOverlayFocus("cook");
+  }
+  closeRecipeModal({ skipHistory: true, restoreFocus: false });
+
   const overlay = document.getElementById("cook-mode-overlay");
   overlay.classList.remove("hidden");
-  if (!overlay.dataset.themeInit) {
-    overlay.dataset.themeInit = "1";
-    cookState.darkMode = document.documentElement.getAttribute("data-theme") === "dark";
-  }
+  const resolvedAppDark = document.documentElement.getAttribute("data-theme") === "dark";
+  cookState.darkMode =
+    state.settings.cookDarkMode === null || state.settings.cookDarkMode === undefined
+      ? resolvedAppDark
+      : Boolean(state.settings.cookDarkMode);
   overlay.classList.toggle("cook-dark", cookState.darkMode);
   document.getElementById("cook-dark-toggle-btn").classList.toggle("is-active", cookState.darkMode);
   document.body.style.overflow = "hidden";
 
+  pushOverlayHistory("cook", handedOffFromRecipe);
+  setTimeout(() => {
+    isTransitioningOverlay = false;
+  }, 0);
+
+  applyAmbientFireSetting();
   syncWakeLock();
   updateDockCookBadge();
   renderCookSessionTabs();
+  renderCookDoneBanner();
   renderCookMode();
   renderCookTimersBar();
+  focusInitialOverlayElement(overlay, "#cook-close-btn");
 }
 
 // Minimize Cook Mode — keeps ALL dishes & timers running cleanly in the background!
-function closeCookMode() {
+function closeCookMode({ fromPopstate = false } = {}) {
+  const overlay = document.getElementById("cook-mode-overlay");
+  if (overlay.classList.contains("hidden")) return;
   stopSpeech();
-  document.getElementById("cook-mode-overlay").classList.add("hidden");
-  document.body.style.overflow = "";
+  overlay.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("cook", fromPopstate);
+  restoreOverlayFocus("cook", document.getElementById("dock-cook-btn"));
+  applyAmbientFireSetting();
+  syncWakeLock();
   updateDockCookBadge();
 }
 
@@ -3197,10 +4484,12 @@ function endCookSession(recipeId) {
     cookState.activeRecipeId = cookState.sessions.length ? cookState.sessions[0].recipeId : null;
   }
   updateDockCookBadge();
+  syncWakeLock();
   if (!cookState.activeRecipeId) {
     closeCookMode();
   } else {
     renderCookSessionTabs();
+    renderCookDoneBanner();
     renderCookMode();
     renderCookTimersBar();
   }
@@ -3303,6 +4592,10 @@ function renderCookMode() {
           <button type="button" class="glass-btn cook-quick-timer" data-start-timer="1" data-timer-label="Step ${idx + 1}">+1m</button>
           <button type="button" class="glass-btn cook-quick-timer" data-start-timer="5" data-timer-label="Step ${idx + 1}">+5m</button>
           <button type="button" class="glass-btn cook-quick-timer" data-start-timer="15" data-timer-label="Step ${idx + 1}">+15m</button>
+          <div class="cook-custom-timer-wrap">
+            <input type="number" id="cook-custom-timer-input" class="cook-custom-timer-input" min="1" max="600" placeholder="Min" aria-label="Custom timer minutes" />
+            <button type="button" id="cook-custom-timer-btn" class="glass-btn cook-custom-timer-set" data-timer-label="Step ${idx + 1}">Set</button>
+          </div>
         </div>
       </div>
     `;
@@ -3323,7 +4616,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=11" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=13" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;">
@@ -3345,12 +4638,30 @@ function renderCookMode() {
 /* ---------------------------------------------------------
    12. EVENT LISTENERS
    --------------------------------------------------------- */
+function syncMobileSearchClearBtn() {
+  const input = document.getElementById("mobile-search-input");
+  const clearBtn = document.getElementById("clear-mobile-search-btn");
+  if (!input || !clearBtn) return;
+  clearBtn.classList.toggle("hidden", input.value.trim().length === 0);
+}
+
+function closeMobileSearchPopover({ restoreFocus = false } = {}) {
+  const pop = document.getElementById("mobile-search-popover");
+  if (!pop || pop.classList.contains("hidden")) return;
+  pop.classList.add("hidden");
+  document.getElementById("cozy-radio").classList.remove("hidden-by-search");
+  if (restoreFocus) {
+    restoreOverlayFocus("mobileSearch", document.querySelector('[data-dock="search"]'));
+  }
+}
+
 function syncSearchInputs(value) {
   state.searchQuery = value;
   const desktopInput = document.getElementById("search-input");
   const mobileInput = document.getElementById("mobile-search-input");
   if (desktopInput && desktopInput.value !== value) desktopInput.value = value;
   if (mobileInput && mobileInput.value !== value) mobileInput.value = value;
+  syncMobileSearchClearBtn();
   renderRecipeGrid();
 }
 
@@ -3371,10 +4682,12 @@ function setupEventListeners() {
   document.getElementById("mobile-search-input").addEventListener("input", (e) => {
     syncSearchInputs(e.target.value);
   });
-  document.getElementById("close-mobile-search-btn").addEventListener("click", () => {
-    document.getElementById("mobile-search-popover").classList.add("hidden");
-    document.getElementById("cozy-radio").classList.remove("hidden-by-search");
+  document.getElementById("clear-mobile-search-btn").addEventListener("click", () => {
     syncSearchInputs("");
+    document.getElementById("mobile-search-input").focus();
+  });
+  document.getElementById("close-mobile-search-btn").addEventListener("click", () => {
+    closeMobileSearchPopover({ restoreFocus: true });
   });
 
   // Category Pills
@@ -3387,31 +4700,82 @@ function setupEventListeners() {
   });
 
   // Single View Dropdown
-  document.getElementById("view-dropdown-btn").addEventListener("click", (e) => {
+  const viewBtn = document.getElementById("view-dropdown-btn");
+  const viewMenu = document.getElementById("view-dropdown-menu");
+
+  viewBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    const menu = document.getElementById("view-dropdown-menu");
-    const isHidden = menu.classList.contains("hidden");
-    menu.classList.toggle("hidden", !isHidden);
+    const isHidden = viewMenu.classList.contains("hidden");
+    viewMenu.classList.toggle("hidden", !isHidden);
     e.currentTarget.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) {
+      const activeItem = viewMenu.querySelector(".popover-item.active") || viewMenu.querySelector(".popover-item");
+      if (activeItem) activeItem.focus({ preventScroll: true });
+    }
   });
 
-  document.getElementById("view-dropdown-menu").addEventListener("click", (e) => {
+  viewBtn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (viewMenu.classList.contains("hidden")) {
+        viewMenu.classList.remove("hidden");
+        viewBtn.setAttribute("aria-expanded", "true");
+      }
+      const items = Array.from(viewMenu.querySelectorAll(".popover-item"));
+      const target = e.key === "ArrowDown" ? items[0] : items[items.length - 1];
+      if (target) target.focus({ preventScroll: true });
+    }
+  });
+
+  viewMenu.addEventListener("keydown", (e) => {
+    const items = Array.from(viewMenu.querySelectorAll(".popover-item"));
+    const curIdx = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = items[(curIdx + 1) % items.length];
+      if (next) next.focus({ preventScroll: true });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const prev = items[(curIdx - 1 + items.length) % items.length];
+      if (prev) prev.focus({ preventScroll: true });
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0]?.focus({ preventScroll: true });
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1]?.focus({ preventScroll: true });
+    }
+  });
+
+  document.getElementById("close-view-dropdown-btn").addEventListener("click", () => {
+    closeViewDropdown({ restoreFocus: true });
+  });
+
+  viewMenu.addEventListener("click", (e) => {
     const item = e.target.closest("[data-view]");
     if (!item) return;
     state.viewMode = item.dataset.view;
     localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
     updateViewModeUI();
-    closeViewDropdown();
+    closeViewDropdown({ restoreFocus: true });
   });
 
   // Close popovers & smart dropdowns on outside click
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#view-dropdown")) closeViewDropdown();
-    if (!e.target.closest(".autocomplete-wrap")) {
-      document.getElementById("dish-suggestions").classList.add("hidden");
+    if (!e.target.closest("#library-dropdown-wrap")) closeLibraryDropdown();
+    if (!e.target.closest(".autocomplete-wrap")) closeDishSuggestions();
+    if (!e.target.closest("#editor-autocomplete-portal") && !e.target.classList.contains("ing-name-input")) {
+      closeIngredientPortal();
     }
-    if (!e.target.closest(".ing-name-wrap")) {
-      closeAllIngredientDropdowns();
+    const mobilePop = document.getElementById("mobile-search-popover");
+    if (
+      mobilePop &&
+      !mobilePop.classList.contains("hidden") &&
+      !e.target.closest("#mobile-search-popover") &&
+      !e.target.closest('[data-dock="search"]')
+    ) {
+      closeMobileSearchPopover({ restoreFocus: false });
     }
   });
 
@@ -3422,8 +4786,9 @@ function setupEventListeners() {
     renderRecipeGrid();
   });
 
-  // Recipe Grid Interactions
-  document.getElementById("recipe-grid").addEventListener("click", (e) => {
+  // Recipe Grid Interactions (Click + Keyboard)
+  const recipeGridEl = document.getElementById("recipe-grid");
+  recipeGridEl.addEventListener("click", (e) => {
     const cardScaleBtn = e.target.closest("[data-card-scale]");
     if (cardScaleBtn) {
       e.stopPropagation();
@@ -3448,8 +4813,17 @@ function setupEventListeners() {
     if (card) openRecipeModal(card.dataset.recipeId);
   });
 
+  recipeGridEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("button")) return;
+    const card = e.target.closest("[data-recipe-id]");
+    if (!card) return;
+    e.preventDefault();
+    openRecipeModal(card.dataset.recipeId);
+  });
+
   // Recipe Detail Modal Interactions
-  document.getElementById("close-modal-btn").addEventListener("click", closeRecipeModal);
+  document.getElementById("close-modal-btn").addEventListener("click", () => closeRecipeModal());
   document.getElementById("recipe-modal").addEventListener("click", (e) => {
     if (e.target.id === "recipe-modal") {
       closeRecipeModal();
@@ -3460,14 +4834,6 @@ function setupEventListeners() {
     if (scaleBtn && state.openRecipeId) {
       const action = scaleBtn.dataset.scale === "reset" ? "reset" : Number(scaleBtn.dataset.scale);
       adjustRecipeServings(state.openRecipeId, action);
-      return;
-    }
-
-    if (e.target.matches("[data-ing-idx]")) {
-      const idx = Number(e.target.dataset.ingIdx);
-      if (e.target.checked) state.checkedIngredients.add(idx);
-      else state.checkedIngredients.delete(idx);
-      e.target.closest(".ingredient-item").classList.toggle("checked", e.target.checked);
       return;
     }
 
@@ -3531,9 +4897,15 @@ function setupEventListeners() {
       const pop = document.getElementById("mobile-search-popover");
       const radio = document.getElementById("cozy-radio");
       const opening = pop.classList.contains("hidden");
-      pop.classList.toggle("hidden", !opening);
-      radio.classList.toggle("hidden-by-search", opening);
-      if (opening) document.getElementById("mobile-search-input").focus();
+      if (opening) {
+        captureOverlayFocus("mobileSearch", item);
+        pop.classList.remove("hidden");
+        radio.classList.add("hidden-by-search");
+        syncMobileSearchClearBtn();
+        document.getElementById("mobile-search-input").focus();
+      } else {
+        closeMobileSearchPopover({ restoreFocus: true });
+      }
     } else if (action === "add") {
       openEditorModal(null);
     }
@@ -3546,6 +4918,13 @@ function setupEventListeners() {
     const open = menu.classList.contains("hidden");
     menu.classList.toggle("hidden", !open);
     e.currentTarget.setAttribute("aria-expanded", String(open));
+    const dishBox = document.getElementById("dish-suggestions");
+    const dishOpen = Boolean(dishBox && !dishBox.classList.contains("hidden"));
+    setEditorSectionDropdownOpen(menu, open || dishOpen);
+  });
+
+  document.getElementById("close-library-dropdown-btn").addEventListener("click", () => {
+    closeLibraryDropdown({ restoreFocus: true });
   });
 
   document.getElementById("library-dropdown-menu").addEventListener("change", (e) => {
@@ -3557,7 +4936,7 @@ function setupEventListeners() {
   });
 
   document.getElementById("library-select-all-btn").addEventListener("click", () => {
-    state.activeLibraries = new Set(["themealdb", "dummyjson", "fireclassics"]);
+    state.activeLibraries = new Set(["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"]);
     document.querySelectorAll("#library-dropdown-menu [data-lib-id]").forEach((cb) => {
       cb.checked = true;
     });
@@ -3607,8 +4986,8 @@ function setupEventListeners() {
   });
 
   // Recipe Editor Modal + World Cookbook Autofill + Smart Ingredient Search
-  document.getElementById("close-editor-btn").addEventListener("click", closeEditorModal);
-  document.getElementById("cancel-editor-btn").addEventListener("click", closeEditorModal);
+  document.getElementById("close-editor-btn").addEventListener("click", () => closeEditorModal());
+  document.getElementById("cancel-editor-btn").addEventListener("click", () => closeEditorModal());
   document.getElementById("editor-modal").addEventListener("click", (e) => {
     if (e.target.id === "editor-modal") closeEditorModal();
   });
@@ -3617,7 +4996,7 @@ function setupEventListeners() {
     const q = e.target.value.trim();
     clearTimeout(state.dishSearchTimer);
     if (q.length < 2) {
-      document.getElementById("dish-suggestions").classList.add("hidden");
+      closeDishSuggestions();
       return;
     }
     state.dishSearchTimer = setTimeout(() => searchWorldDishes(q), 280);
@@ -3638,44 +5017,64 @@ function setupEventListeners() {
     autoCalculateNutrition(true);
   });
 
-  // Smart Ingredient Search Dropdown & Live Nutrition Recalc
+  // Smart Ingredient Search Portal & Live Nutrition Recalc
   const ingBuilder = document.getElementById("ingredients-builder");
+  const ingPortal = document.getElementById("editor-autocomplete-portal");
+  const editorCardEl = document.querySelector("#editor-modal .editor-card");
 
   ingBuilder.addEventListener("focusin", (e) => {
     if (e.target.classList.contains("ing-name-input")) {
-      closeAllIngredientDropdowns();
-      const dd = e.target.closest(".ing-name-wrap").querySelector(".ing-smart-dropdown");
-      renderIngredientSuggestions(e.target, dd);
+      if (suppressNextPortalFocus) {
+        suppressNextPortalFocus = false;
+        return;
+      }
+      openIngredientPortal(e.target);
     }
   });
 
   ingBuilder.addEventListener("input", (e) => {
     if (e.target.classList.contains("ing-name-input")) {
-      const dd = e.target.closest(".ing-name-wrap").querySelector(".ing-smart-dropdown");
-      renderIngredientSuggestions(e.target, dd);
+      suppressNextPortalFocus = false;
+      openIngredientPortal(e.target);
     }
     autoCalculateNutrition(false);
   });
 
   ingBuilder.addEventListener("change", () => autoCalculateNutrition(false));
 
-  ingBuilder.addEventListener("click", (e) => {
+  function handlePortalPick(e) {
     const pickBtn = e.target.closest("[data-pick-ing]");
-    if (pickBtn) {
-      const wrap = pickBtn.closest(".ing-name-wrap");
-      wrap.querySelector(".ing-name-input").value = pickBtn.dataset.pickIng;
-      wrap.querySelector(".ing-smart-dropdown").classList.add("hidden");
-      autoCalculateNutrition(false);
-      return;
-    }
+    if (!pickBtn || !activeIngredientInput) return;
+    e.preventDefault();
+    const targetInput = activeIngredientInput;
+    targetInput.value = pickBtn.dataset.pickIng;
+    closeIngredientPortal();
+    autoCalculateNutrition(false);
+    try {
+      targetInput.focus({ preventScroll: true });
+    } catch (_) {}
+  }
 
+  ingPortal.addEventListener("mousedown", handlePortalPick);
+  ingPortal.addEventListener("click", handlePortalPick);
+
+  if (editorCardEl) {
+    editorCardEl.addEventListener("scroll", positionIngredientPortal, { passive: true });
+  }
+  window.addEventListener("resize", positionIngredientPortal, { passive: true });
+
+  ingBuilder.addEventListener("click", (e) => {
     const rm = e.target.closest("[data-remove-row]");
     if (rm) {
       if (ingBuilder.children.length <= 1) {
         showToast("Keep at least 1 ingredient row.");
         return;
       }
-      rm.closest(".ingredient-row-editor").remove();
+      const row = rm.closest(".ingredient-row-editor");
+      if (activeIngredientInput && row.contains(activeIngredientInput)) {
+        closeIngredientPortal();
+      }
+      row.remove();
       autoCalculateNutrition(false);
     }
   });
@@ -3734,7 +5133,7 @@ function setupEventListeners() {
   document.getElementById("recipe-form").addEventListener("submit", handleRecipeFormSubmit);
 
   // Settings Modal (Appearance, Cards, Assistant & Export/Backup)
-  document.getElementById("close-settings-btn").addEventListener("click", closeSettingsModal);
+  document.getElementById("close-settings-btn").addEventListener("click", () => closeSettingsModal());
   document.getElementById("settings-modal").addEventListener("click", (e) => {
     if (e.target.id === "settings-modal") closeSettingsModal();
   });
@@ -3819,13 +5218,38 @@ function setupEventListeners() {
   document.getElementById("restore-starters-btn").addEventListener("click", restoreStarterRecipes);
 
   // Multi-Dish Cooking Assistant Hub Listeners
-  document.getElementById("cook-close-btn").addEventListener("click", closeCookMode);
+  document.getElementById("cook-close-btn").addEventListener("click", () => closeCookMode());
   document.getElementById("cook-notify-btn").addEventListener("click", requestTimerNotificationPermission);
   document.getElementById("cook-voice-btn").addEventListener("click", speakCurrentCookStep);
   document.getElementById("cook-dark-toggle-btn").addEventListener("click", (e) => {
     cookState.darkMode = !cookState.darkMode;
+    state.settings.cookDarkMode = cookState.darkMode;
+    saveSettings();
     document.getElementById("cook-mode-overlay").classList.toggle("cook-dark", cookState.darkMode);
     e.currentTarget.classList.toggle("is-active", cookState.darkMode);
+  });
+
+  document.getElementById("cook-done-banner").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-alert-action]");
+    if (!btn) return;
+    const row = btn.closest("[data-alert-recipe]");
+    const sess = cookState.sessions.find((s) => s.recipeId === row?.dataset.alertRecipe);
+    const t = sess?.timers.find((x) => x.id === row?.dataset.alertTimer);
+    if (!t) return;
+    if (btn.dataset.alertAction === "plus2") {
+      t.remainingSec += 120;
+      t.done = false;
+      t.acknowledged = false;
+      t.running = true;
+      ensureCookTimerLoop();
+      syncWakeLock();
+    } else if (btn.dataset.alertAction === "dismiss") {
+      t.acknowledged = true;
+    }
+    renderCookSessionTabs();
+    renderCookDoneBanner();
+    renderCookTimersBar();
+    updateDockCookBadge();
   });
 
   document.getElementById("cook-session-tabs").addEventListener("click", (e) => {
@@ -3879,6 +5303,20 @@ function setupEventListeners() {
       return;
     }
 
+    const customTimerBtn = e.target.closest("#cook-custom-timer-btn");
+    if (customTimerBtn) {
+      const inp = document.getElementById("cook-custom-timer-input");
+      const mins = Number(inp?.value);
+      if (!mins || mins <= 0) {
+        showToast("Enter minutes (1–600) to start a custom timer.");
+        inp?.focus();
+        return;
+      }
+      addCookTimer(customTimerBtn.dataset.timerLabel || "Custom", Math.min(600, mins));
+      inp.value = "";
+      return;
+    }
+
     const actionBtn = e.target.closest("[data-cook-action]");
     if (actionBtn) {
       if (actionBtn.dataset.cookAction === "share") shareRecipeAsPng(session.recipe);
@@ -3913,6 +5351,40 @@ function setupEventListeners() {
     }
   });
 
+  // Horizontal Swipe Navigation in Cook Mode
+  let cookTouchStartX = 0;
+  let cookTouchStartY = 0;
+  const cookBodyEl = document.getElementById("cook-mode-body");
+  cookBodyEl.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) return;
+      cookTouchStartX = e.touches[0].clientX;
+      cookTouchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  cookBodyEl.addEventListener(
+    "touchend",
+    (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const session = getActiveSession();
+      if (!session) return;
+      const dx = e.changedTouches[0].clientX - cookTouchStartX;
+      const dy = e.changedTouches[0].clientY - cookTouchStartY;
+      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        stopSpeech();
+        if (dx < 0) {
+          session.stepIndex = Math.min(session.recipe.steps.length, session.stepIndex + 1);
+        } else {
+          session.stepIndex = Math.max(-1, session.stepIndex - 1);
+        }
+        renderCookMode();
+      }
+    },
+    { passive: true }
+  );
+
   document.getElementById("cook-timers-bar").addEventListener("click", (e) => {
     const session = getActiveSession();
     if (!session) return;
@@ -3929,36 +5401,69 @@ function setupEventListeners() {
     } else if (act === "plus") {
       t.remainingSec += 60;
       t.done = false;
+      t.acknowledged = false;
       t.running = true;
       ensureCookTimerLoop();
     } else if (act === "remove") {
       session.timers = session.timers.filter((x) => x.id !== id);
     }
+    syncWakeLock();
     renderCookSessionTabs();
+    renderCookDoneBanner();
     renderCookTimersBar();
     updateDockCookBadge();
   });
 
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("#library-dropdown-wrap")) {
-      const m = document.getElementById("library-dropdown-menu");
-      if (m) m.classList.add("hidden");
+  document.addEventListener("visibilitychange", () => {
+    syncWakeLock();
+    applyAmbientFireSetting();
+  });
+
+  window.addEventListener("popstate", (e) => {
+    if (isTransitioningOverlay) return;
+    const nextOverlay = e.state?.fireOverlay || null;
+    if (!document.getElementById("cook-mode-overlay").classList.contains("hidden") && nextOverlay !== "cook") {
+      closeCookMode({ fromPopstate: true });
+    } else if (!document.getElementById("editor-modal").classList.contains("hidden") && nextOverlay !== "editor") {
+      closeEditorModal({ fromPopstate: true });
+    } else if (!document.getElementById("settings-modal").classList.contains("hidden") && nextOverlay !== "settings") {
+      closeSettingsModal({ fromPopstate: true });
+    } else if (state.openRecipeId && nextOverlay !== "recipe") {
+      closeRecipeModal({ fromPopstate: true });
     }
   });
 
-  document.addEventListener("visibilitychange", syncWakeLock);
-
   document.addEventListener("keydown", (e) => {
+    // Modal Tab focus trap
+    if (e.key === "Tab") {
+      const topModal = getTopOpenModalEl();
+      if (topModal) {
+        const focusables = getFocusableElements(topModal);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && (document.activeElement === first || !topModal.contains(document.activeElement))) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+          } else if (!e.shiftKey && (document.activeElement === last || !topModal.contains(document.activeElement))) {
+            e.preventDefault();
+            first.focus({ preventScroll: true });
+          }
+        }
+      }
+      return;
+    }
+
     const cookOpen = !document.getElementById("cook-mode-overlay").classList.contains("hidden");
     const session = getActiveSession();
     if (cookOpen && session) {
-      if (e.key === "ArrowRight") {
+      if (e.key === "ArrowRight" && document.activeElement?.id !== "cook-custom-timer-input") {
         stopSpeech();
         session.stepIndex = Math.min(session.recipe.steps.length, session.stepIndex + 1);
         renderCookMode();
         return;
       }
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" && document.activeElement?.id !== "cook-custom-timer-input") {
         stopSpeech();
         session.stepIndex = Math.max(-1, session.stepIndex - 1);
         renderCookMode();
@@ -3969,19 +5474,65 @@ function setupEventListeners() {
         return;
       }
     }
+
     if (introActive && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
       dismissIntroSplash();
       return;
     }
+
     if (e.key === "Escape") {
-      closeViewDropdown();
-      document.getElementById("dish-suggestions").classList.add("hidden");
-      document.getElementById("mobile-search-popover").classList.add("hidden");
-      document.getElementById("cozy-radio").classList.remove("hidden-by-search");
-      closeAllIngredientDropdowns();
-      if (!document.getElementById("editor-modal").classList.contains("hidden")) closeEditorModal();
-      else if (!document.getElementById("settings-modal").classList.contains("hidden")) closeSettingsModal();
-      else if (state.openRecipeId) closeRecipeModal();
+      // Single-layer Escape precedence
+      const ingPortalEl = document.getElementById("editor-autocomplete-portal");
+      if (ingPortalEl && !ingPortalEl.classList.contains("hidden")) {
+        const targetBack = activeIngredientInput;
+        closeIngredientPortal();
+        if (targetBack) {
+          if (document.activeElement !== targetBack) {
+            suppressNextPortalFocus = true;
+          }
+          try {
+            targetBack.focus({ preventScroll: true });
+          } catch (_) {}
+        }
+        return;
+      }
+      const dishBox = document.getElementById("dish-suggestions");
+      if (dishBox && !dishBox.classList.contains("hidden")) {
+        closeDishSuggestions();
+        document.getElementById("recipe-title-input")?.focus({ preventScroll: true });
+        return;
+      }
+      const libMenu = document.getElementById("library-dropdown-menu");
+      if (libMenu && !libMenu.classList.contains("hidden")) {
+        closeLibraryDropdown({ restoreFocus: true });
+        return;
+      }
+      const viewMenuEl = document.getElementById("view-dropdown-menu");
+      if (viewMenuEl && !viewMenuEl.classList.contains("hidden")) {
+        closeViewDropdown({ restoreFocus: true });
+        return;
+      }
+      const mobilePopEl = document.getElementById("mobile-search-popover");
+      if (mobilePopEl && !mobilePopEl.classList.contains("hidden")) {
+        closeMobileSearchPopover({ restoreFocus: true });
+        return;
+      }
+      if (!document.getElementById("editor-modal").classList.contains("hidden")) {
+        closeEditorModal();
+        return;
+      }
+      if (!document.getElementById("settings-modal").classList.contains("hidden")) {
+        closeSettingsModal();
+        return;
+      }
+      if (state.openRecipeId) {
+        closeRecipeModal();
+        return;
+      }
+      const radioExp = document.getElementById("radio-expanded");
+      if (radioExp && !radioExp.classList.contains("hidden")) {
+        closeRadioExpanded({ restoreFocus: true });
+      }
     }
   });
 }

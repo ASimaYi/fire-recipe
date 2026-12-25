@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=11" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=11" />
-  <link rel="manifest" href="manifest.json?v=11" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=13" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=13" />
+  <link rel="manifest" href="manifest.json?v=13" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +55,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=11" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=13" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +72,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=11" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=13" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -121,6 +121,15 @@
             </button>
 
             <div id="view-dropdown-menu" class="glass-popover liquid-glass-strong hidden" role="menu" aria-label="View layout options">
+              <div class="popover-mobile-header">
+                <button type="button" id="close-view-dropdown-btn" class="glass-btn glass-btn-sm modal-back-btn popover-back-btn" aria-label="Back">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span>Back</span>
+                </button>
+                <span class="popover-mobile-title">Layout View</span>
+              </div>
               <button type="button" class="popover-item active" data-view="big" role="menuitemradio" aria-checked="true">
                 <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <rect x="2" y="3" width="7" height="14" rx="2"></rect>
@@ -206,7 +215,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=11" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=13" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -225,22 +234,30 @@
        ========================================================= -->
   <div id="mobile-search-popover" class="mobile-search-popover liquid-glass-strong hidden" role="dialog" aria-label="Search recipes">
     <div class="popover-search-inner">
-      <svg class="popover-search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-      </svg>
-      <input
-        type="search"
-        id="mobile-search-input"
-        placeholder="Search dishes, ingredients..."
-        autocomplete="off"
-      />
-      <button type="button" id="close-mobile-search-btn" class="mobile-search-close" aria-label="Close search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
+      <button type="button" id="close-mobile-search-btn" class="glass-btn glass-btn-sm modal-back-btn mobile-search-back-btn" aria-label="Back">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
         </svg>
+        <span>Back</span>
       </button>
+      <div class="mobile-search-field">
+        <svg class="popover-search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+        </svg>
+        <input
+          type="search"
+          id="mobile-search-input"
+          placeholder="Search dishes, ingredients..."
+          autocomplete="off"
+        />
+        <button type="button" id="clear-mobile-search-btn" class="mobile-search-clear hidden" aria-label="Clear search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -327,18 +344,26 @@
        ========================================================= -->
   <div id="editor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title">
     <div class="modal-card editor-card liquid-glass-modal">
-      <div class="settings-header">
-        <div>
-          <h2 id="editor-modal-title" class="settings-title">New Recipe</h2>
-          <p class="settings-subtitle">Search the World Cookbook to auto-fill, or craft your own metric dish</p>
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-editor-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back to cookbook">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="modal-sheet-hint">Tap outside or Esc to close</span>
         </div>
-        <button id="close-editor-btn" class="modal-close-btn settings-close-static liquid-glass" type="button" aria-label="Close recipe editor">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
       </div>
+
+      <div class="editor-content-pad">
+        <div class="settings-header">
+          <div>
+            <h2 id="editor-modal-title" class="settings-title">New Recipe</h2>
+            <p class="settings-subtitle">Search the World Cookbook to auto-fill, or craft your own metric dish</p>
+          </div>
+        </div>
 
       <form id="recipe-form" class="editor-form" novalidate>
         <input type="hidden" id="edit-recipe-id" value="" />
@@ -350,11 +375,17 @@
             <!-- Interactive Multi-Library Selector Dropdown -->
             <div class="library-dropdown-wrap" id="library-dropdown-wrap">
               <button type="button" id="library-dropdown-btn" class="subtle-badge library-badge-btn" aria-haspopup="true" aria-expanded="false">
-                <span id="library-badge-label">3 Libraries Active</span>
+                <span id="library-badge-label">5 Libraries Active</span>
                 <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="5 7.5 10 12.5 15 7.5"></polyline></svg>
               </button>
               <div id="library-dropdown-menu" class="glass-popover library-popover liquid-glass-strong hidden" role="menu">
                 <div class="library-popover-head">
+                  <button type="button" id="close-library-dropdown-btn" class="glass-btn glass-btn-sm modal-back-btn popover-back-btn" aria-label="Back">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    <span>Back</span>
+                  </button>
                   <strong>Recipe Libraries</strong>
                   <button type="button" id="library-select-all-btn" class="mini-link-btn">All</button>
                 </div>
@@ -367,8 +398,16 @@
                   <span><strong>DummyJSON Kitchen</strong><small>Global meals with calories</small></span>
                 </label>
                 <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="sampleapis" checked />
+                  <span><strong>SampleAPIs Cookbook</strong><small>59 curated world recipes</small></span>
+                </label>
+                <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="thecocktaildb" checked />
+                  <span><strong>TheCocktailDB Drinks</strong><small>Cocktails, mocktails &amp; pairings</small></span>
+                </label>
+                <label class="library-check-row">
                   <input type="checkbox" data-lib-id="fireclassics" checked />
-                  <span><strong>Asian &amp; World Classics</strong><small>Vietnamese, Korean, Thai, Chinese</small></span>
+                  <span><strong>FireRecipe World Classics</strong><small>13 offline-ready global dishes</small></span>
                 </label>
               </div>
             </div>
@@ -395,6 +434,7 @@
               <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Comfort">Comfort / Stew</button>
               <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Dessert">Dessert</button>
               <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Starter">Snacks</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Drinks">Drinks</button>
             </div>
             <div id="discover-results" class="discover-results hidden"></div>
           </div>
@@ -422,6 +462,7 @@
                 <option value="Lunch">Lunch</option>
                 <option value="Dessert">Dessert</option>
                 <option value="Snack">Snack</option>
+                <option value="Drinks">Drinks</option>
               </select>
             </div>
 
@@ -467,7 +508,7 @@
           <div class="setting-group-title">Dish Photo (Optional)</div>
           <div class="photo-editor-grid">
             <div class="photo-preview-frame">
-              <img id="editor-photo-preview" src="assets/default-dish.svg" alt="Dish photo preview" />
+              <img id="editor-photo-preview" src="assets/default-dish.svg" alt="Dish photo preview" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
               <button type="button" id="clear-photo-btn" class="clear-photo-btn hidden" title="Remove photo" aria-label="Remove photo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -586,7 +627,9 @@
           </button>
         </div>
       </form>
+      </div>
     </div>
+    <div id="editor-autocomplete-portal" class="smart-dropdown liquid-glass-strong hidden" role="listbox" aria-label="Ingredient suggestions"></div>
   </div>
 
   <!-- =========================================================
@@ -594,18 +637,26 @@
        ========================================================= -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card settings-card liquid-glass-modal">
-      <div class="settings-header">
-        <div>
-          <h2 id="settings-title" class="settings-title">Kitchen Settings</h2>
-          <p class="settings-subtitle">Appearance, card layout, assistant, and cookbook export</p>
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-settings-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back to cookbook">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="modal-sheet-hint">Tap outside or Esc to close</span>
         </div>
-        <button id="close-settings-btn" class="modal-close-btn settings-close-static liquid-glass" type="button" aria-label="Close settings">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
       </div>
+
+      <div class="settings-content-pad">
+        <div class="settings-header">
+          <div>
+            <h2 id="settings-title" class="settings-title">Kitchen Settings</h2>
+            <p class="settings-subtitle">Appearance, card layout, assistant, and cookbook export</p>
+          </div>
+        </div>
 
       <div class="settings-body">
         <!-- 1. Theme / Appearance -->
@@ -737,6 +788,7 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
   </div>
 
@@ -746,7 +798,7 @@
        a built-in gentle Web Audio fireplace ambiance fallback.
        ========================================================= -->
   <aside id="cozy-radio" class="cozy-radio collapsed" aria-label="Cozy Kitchen Radio">
-    <audio id="radio-audio-el" preload="none" crossorigin="anonymous"></audio>
+    <audio id="radio-audio-el" preload="none"></audio>
 
     <!-- Collapsed Miniature Retro Radio Button -->
     <button type="button" id="radio-mini-btn" class="radio-mini" title="Open Cozy Kitchen Radio">
@@ -766,15 +818,16 @@
     <div id="radio-expanded" class="radio-expanded hidden">
       <div class="radio-wood-frame">
         <div class="radio-top-strip">
+          <button type="button" id="radio-collapse-btn" class="glass-btn glass-btn-sm modal-back-btn radio-back-btn" aria-label="Back">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
           <div class="radio-brand-plate">
             <span id="radio-power-led" class="radio-led"></span>
             <span>FIRERADIO • AD-FREE</span>
           </div>
-          <button type="button" id="radio-collapse-btn" class="radio-close-btn" aria-label="Minimize radio">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
         </div>
 
         <!-- Backlit Analog Frequency Scale & Sliding Needle -->
@@ -785,7 +838,7 @@
           <div id="radio-needle" class="radio-needle"></div>
           <div class="radio-now-playing">
             <strong id="radio-station-name">Chillhop Live</strong>
-            <small id="radio-station-sub">Ad-Free Lo-Fi Beats • CH 1</small>
+            <small id="radio-station-sub">Ad-Free Live • CH 1</small>
           </div>
         </div>
 
@@ -828,9 +881,17 @@
        ========================================================= -->
   <section id="cook-mode-overlay" class="cook-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cook-dish-title">
     <div class="cook-topbar liquid-glass-strong">
-      <div class="cook-title-wrap">
-        <span class="cook-phase-badge" id="cook-phase-badge">Prep</span>
-        <h2 id="cook-dish-title" class="cook-dish-title">Cook Mode</h2>
+      <div class="cook-topbar-left">
+        <button type="button" id="cook-close-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Back to cookbook" title="Keep cooking in background">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Back</span>
+        </button>
+        <div class="cook-title-wrap">
+          <span class="cook-phase-badge" id="cook-phase-badge">Prep</span>
+          <h2 id="cook-dish-title" class="cook-dish-title">Cook Mode</h2>
+        </div>
       </div>
 
       <div class="cook-topbar-actions">
@@ -857,12 +918,6 @@
           </svg>
           <span>Dark</span>
         </button>
-
-        <button type="button" id="cook-close-btn" class="glass-btn glass-icon-only cook-close-btn" aria-label="Minimize to Cookbook" title="Keep cooking in background">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
       </div>
     </div>
 
@@ -876,6 +931,9 @@
     <main id="cook-mode-body" class="cook-mode-body">
       <!-- Populated dynamically by app.js -->
     </main>
+
+    <!-- Persistent Dismissible Timer-Done Alert Strip -->
+    <div id="cook-done-banner" class="cook-done-banner hidden" role="alert" aria-live="assertive"></div>
 
     <!-- Floating Multi-Timers Bar (Scoped strictly to the ACTIVE dish!) -->
     <div id="cook-timers-bar" class="cook-timers-bar hidden" aria-label="Timers for active dish"></div>
@@ -891,6 +949,6 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>
