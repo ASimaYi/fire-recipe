@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=28" />
+  <link rel="manifest" href="manifest.json?v=29" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=28" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=29" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=28" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=29" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -280,7 +280,7 @@
       <!-- Explore Sub-Tab Switcher (Community | Wiki) -->
       <div id="explore-subtabs" class="theme-segmented explore-subtabs hidden" role="tablist" aria-label="Explore sections">
         <button type="button" class="seg-btn active" data-explore-tab="community" role="tab" aria-selected="true">Community</button>
-        <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false">Wiki (2,700+)</button>
+        <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false">Wiki</button>
       </div>
 
       <!-- Explore (Community Dishes) Search, Sort & Refresh Bar -->
@@ -340,7 +340,8 @@
               />
             </div>
             <select id="wiki-library-select" class="glass-input wiki-lib-select" aria-label="Filter by connected library">
-              <option value="all">All Libraries (2,700+)</option>
+              <option value="all">All Libraries (3,200+)</option>
+              <option value="unitools">Unitools World Atlas (501 • 120+ nations)</option>
               <option value="fireclassics">Foundation Classics</option>
               <option value="bbcgoodfood">BBC Good Food (1,617)</option>
               <option value="recipedb">RecipeDB (561 w/ macros)</option>
@@ -400,7 +401,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=28" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=29" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -685,6 +686,10 @@
                   <span><strong>TheCocktailDB Drinks</strong><small>Cocktails, mocktails &amp; pairings</small></span>
                 </label>
                 <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="unitools" checked />
+                  <span><strong>Unitools World Atlas</strong><small>501 authentic dishes, 120+ nations w/ photos</small></span>
+                </label>
+                <label class="library-check-row">
                   <input type="checkbox" data-lib-id="bbcgoodfood" checked />
                   <span><strong>BBC Good Food Open</strong><small>1,617 full detailed recipes</small></span>
                 </label>
@@ -696,15 +701,20 @@
             </div>
           </div>
 
-          <!-- Quick Launch to Cookbook Libraries Wiki inside Explore -->
+          <!-- Quick Launch to Wiki + Smart Paste Recipe Text Analyzer -->
           <div class="editor-wiki-callout">
             <div>
-              <strong>Explore the Full Cookbook Libraries Wiki</strong>
-              <small>Browse 2,700+ dishes across 7 connected libraries by country, style, steak &amp; grill, seafood, desserts, or macros.</small>
+              <strong>Explore Wiki or Paste Any Recipe Text</strong>
+              <small>Browse 3,200+ dishes across 8 libraries (120+ nations), or paste raw EN/VI recipe text to auto-fill ingredients, steps &amp; timers.</small>
             </div>
-            <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
-              Open Wiki →
-            </button>
+            <div class="setting-inline-actions">
+              <button type="button" id="open-paste-recipe-btn" class="glass-btn glass-btn-sm">
+                Paste Text
+              </button>
+              <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
+                Open Wiki →
+              </button>
+            </div>
           </div>
 
           <div class="form-grid-2">
@@ -1643,6 +1653,7 @@
               <label class="library-check-row"><input type="checkbox" data-admin-lib="dummyjson" checked /> <span>DummyJSON Kitchen</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="sampleapis" checked /> <span>SampleAPIs Recipes</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="thecocktaildb" checked /> <span>TheCocktailDB Drinks</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="unitools" checked /> <span>Unitools World Atlas (501)</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="bbcgoodfood" checked /> <span>BBC Good Food (1,617)</span></label>
               <label class="library-check-row"><input type="checkbox" data-admin-lib="fireclassics" checked /> <span>Foundation Classics</span></label>
             </div>
@@ -1813,8 +1824,49 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=28" defer></script>
-  <script type="module" src="firebase-sync.js?v=28"></script>
-  <script src="app.js?v=28" defer></script>
+  <!-- Smart Natural Language Recipe Text Parser Modal (EN & VI, 100% Free On-Device!) -->
+  <div id="paste-recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="paste-recipe-title">
+    <div class="modal-card merge-card liquid-glass-modal">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-paste-recipe-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back</span>
+          </button>
+          <span class="subtle-badge">Smart Parser</span>
+        </div>
+      </div>
+      <div class="auth-content-pad">
+        <h2 id="paste-recipe-title" class="settings-title">Paste Recipe Text</h2>
+        <p class="settings-subtitle">Paste any English or Vietnamese recipe from notes, chats, or websites — we’ll detect title, servings, times, metric ingredients, steps &amp; timers automatically!</p>
+        <textarea
+          id="paste-recipe-textarea"
+          class="glass-input paste-recipe-textarea"
+          rows="9"
+          placeholder="Example:
+Garlic Butter Shrimp
+Serves 2 | Prep: 10 min | Cook: 8 min
+
+Ingredients:
+400g shrimp
+3 tbsp butter
+4 cloves garlic
+
+Steps:
+1. Melt butter in a skillet over medium heat for 1 minute.
+2. Add garlic and cook for 30 seconds.
+3. Add shrimp and sear for 4 minutes until pink."
+        ></textarea>
+        <div class="merge-actions">
+          <button type="button" id="analyze-paste-recipe-btn" class="glass-btn glass-btn-accent merge-action-btn">Analyze &amp; Auto-Fill</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js?v=29" defer></script>
+  <script type="module" src="firebase-sync.js?v=29"></script>
+  <script src="app.js?v=29" defer></script>
 </body>
 </html>
