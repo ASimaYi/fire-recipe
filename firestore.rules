@@ -144,7 +144,7 @@ rules_version = '2';
 //     - (Secret keys such as apiKey, secret, password, privateKey are forbidden)
 //
 // Collection: worldChat/{msgId}
-//   Real-time public community chat with 24h auto-expire (guests may read).
+//   Real-time community chat with 24h auto-expire (approved signed-in users only).
 //   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
 //   Document ID: auto-generated message ID
 //   Fields:
@@ -158,14 +158,29 @@ rules_version = '2';
 //     - reactions: map | null (optional, <= 12 keys, e.g., emoji -> list of uids; mutable only for approved users)
 //
 // Collection: publicProfiles/{uid}
-//   Public chef directory for Friends discovery (guests may read).
+//   Chef directory for Friends discovery (approved signed-in users only).
 //   STRICTLY NO PII (email, phone, role, admin fields forbidden; strict hasOnly).
 //   Document ID: Firebase Auth UID (must equal uid field)
 //   Fields:
 //     - uid: string (required, == {uid} path segment, 1..128 chars)
 //     - displayName: string (required, 1..80 chars)
 //     - photoURL: string | null (optional, <= 150000 chars — supports compressed 160x160 JPEG selfie data URL)
-//     - updatedAt: timestamp | number (optional)
+//     - lastActiveAt: timestamp | number | null (optional — online presence timestamp)
+//     - updatedAt: timestamp | number | null (optional)
+//
+// Collection: friendRequests/{reqId}
+//   Mutual friend requests with Accept / Reject workflow.
+//   Readable by participants (approved) or admin; deletable by participants or admin.
+//   Document ID: request ID string (e.g., deterministic sorted UID pair or auto-ID)
+//   Fields:
+//     - participants: list (required, immutable for non-admin, size 2, two distinct non-empty strings 1..128 chars)
+//     - fromUid: string (required, immutable for non-admin, 1..128 chars, must be in participants)
+//     - toUid: string (required, immutable for non-admin, 1..128 chars, must be in participants, != fromUid)
+//     - status: string (required, enum: 'pending' | 'accepted' | 'rejected'; 'pending' on create;
+//         receiver transitions 'pending' -> 'accepted' | 'rejected';
+//         sender transitions 'rejected' -> 'pending')
+//     - createdAt: timestamp | number | null (optional, immutable for non-admin)
+//     - updatedAt: timestamp | number | null (optional)
 //
 // Subcollection: users/{userId}/friends/{friendUid}
 //   Owner-only instant Add/Unfriend list.
@@ -576,7 +591,7 @@ service cloud.firestore {
 
     function isValidPublicProfile(data, uid) {
       return data.keys().hasAll(['uid', 'displayName'])
-        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'lastActiveAt', 'updatedAt'])
         // Privacy hygiene: strictly no PII, roles, or privilege fields
         && !data.keys().hasAny(['email', 'phone', 'role', 'roles', 'isAdmin', 'admin', 'permissions'])
         && data.uid is string
@@ -587,6 +602,34 @@ service cloud.firestore {
         && data.displayName.size() >= 1
         && data.displayName.size() <= 80
         && isOptionalStringOrNull(data, 'photoURL', 150000)
+        && isOptionalTimestampOrNumber(data, 'lastActiveAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidFriendRequest(data) {
+      return data.keys().hasAll(['participants', 'fromUid', 'toUid', 'status'])
+        && data.keys().hasOnly(['participants', 'fromUid', 'toUid', 'status', 'createdAt', 'updatedAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] is string
+        && data.participants[0].size() >= 1
+        && data.participants[0].size() <= 128
+        && data.participants[1] is string
+        && data.participants[1].size() >= 1
+        && data.participants[1].size() <= 128
+        && data.participants[0] != data.participants[1]
+        && data.fromUid is string
+        && data.fromUid.size() >= 1
+        && data.fromUid.size() <= 128
+        && data.fromUid in data.participants
+        && data.toUid is string
+        && data.toUid.size() >= 1
+        && data.toUid.size() <= 128
+        && data.toUid in data.participants
+        && data.fromUid != data.toUid
+        && data.status is string
+        && data.status in ['pending', 'accepted', 'rejected']
+        && isOptionalTimestampOrNumber(data, 'createdAt')
         && isOptionalTimestampOrNumber(data, 'updatedAt');
     }
 
@@ -851,10 +894,10 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 8. Public Worldchat (24h auto-expiring community chat)
+    // 8. Worldchat (24h auto-expiring community chat — approved users only)
     // ---------------------------------------------------------------
     match /worldChat/{msgId} {
-      allow read: if true;
+      allow read: if isAuthenticated() && isApproved();
 
       allow create: if isAuthenticated()
         && isApproved()
@@ -908,10 +951,10 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 10. Public Chef Profiles (Friends discovery — strictly NO PII)
+    // 10. Chef Profiles (Friends discovery — approved users only, NO PII)
     // ---------------------------------------------------------------
     match /publicProfiles/{uid} {
-      allow read: if true;
+      allow read: if isAuthenticated() && isApproved();
 
       allow create, update: if (
         isOwner(uid)
@@ -923,6 +966,45 @@ service cloud.firestore {
       );
 
       allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 10b. Mutual Friend Requests (Accept / Reject workflow)
+    // ---------------------------------------------------------------
+    match /friendRequests/{reqId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && isApproved() && isChatParticipant(resource.data.participants));
+
+      allow create: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && isValidFriendRequest(request.resource.data);
+
+      allow update: if (
+        isAdmin()
+        && isValidFriendRequest(request.resource.data)
+      ) || (
+        isAuthenticated()
+        && isApproved()
+        && areImmutableFieldsUnchanged(['participants', 'createdAt'])
+        && isValidFriendRequest(request.resource.data)
+        && (
+          (resource.data.toUid == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status in ['accepted', 'rejected']
+            && request.resource.data.fromUid == resource.data.fromUid
+            && request.resource.data.toUid == resource.data.toUid)
+          || (resource.data.fromUid == request.auth.uid
+            && resource.data.status == 'rejected'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.fromUid == resource.data.fromUid
+            && request.resource.data.toUid == resource.data.toUid)
+        )
+      );
+
+      allow delete: if isAdmin()
+        || (isAuthenticated() && isChatParticipant(resource.data.participants));
     }
 
     // ---------------------------------------------------------------
