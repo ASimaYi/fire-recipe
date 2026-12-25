@@ -2925,3 +2925,390 @@ body {
     width: min(300px, calc(100vw - 28px));
   }
 }
+
+/* =========================================================
+   MILESTONE 3: FULL-SCREEN GUIDING COOK MODE ASSISTANT
+   ========================================================= */
+.cook-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 20% 10%, rgba(232, 114, 58, 0.16), transparent 48%),
+    var(--bg-base);
+  color: var(--text-primary);
+  overflow: hidden;
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optional High-Contrast Kitchen Dark Mode (independent of main app theme) */
+.cook-overlay.cook-dark {
+  background: radial-gradient(circle at 25% 8%, rgba(224, 96, 46, 0.2), transparent 50%), #0a0807;
+  color: #fffaf5;
+  --text-primary: #fffaf5;
+  --text-secondary: #d8c8bc;
+  --text-muted: #9e8c80;
+  --glass-bg: rgba(28, 22, 19, 0.72);
+  --glass-bg-strong: rgba(22, 17, 15, 0.9);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-subtle: rgba(255, 255, 255, 0.1);
+}
+
+.cook-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) 18px 12px;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  z-index: 3;
+}
+
+.cook-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cook-phase-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-terracotta-soft);
+  color: var(--accent-terracotta);
+  flex-shrink: 0;
+}
+
+.cook-dish-title {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cook-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cook-topbar-actions .glass-btn.is-active {
+  background: var(--accent-terracotta);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cook-close-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.cook-progress-track {
+  width: 100%;
+  height: 4px;
+  background: var(--glass-border-subtle);
+  flex-shrink: 0;
+}
+
+.cook-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #e06336, #ffb668);
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cook-mode-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 26px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cook-stage-card {
+  width: 100%;
+  max-width: 780px;
+  padding: 28px 30px;
+  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Phase 1: Ingredient Prep Checklist */
+.cook-prep-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.cook-prep-head h3 {
+  font-family: var(--font-heading);
+  font-size: 1.65rem;
+  line-height: 1.18;
+}
+
+.cook-prep-sub {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.cook-prep-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.cook-prep-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-subtle);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.cook-prep-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--accent-sage);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cook-prep-item.checked {
+  background: var(--accent-sage-soft);
+  border-color: rgba(74, 140, 96, 0.35);
+}
+
+.cook-prep-item.checked span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Phase 2: Big Step Card */
+.cook-step-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cook-step-kicker {
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-terracotta);
+}
+
+.cook-step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cook-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.cook-dot.done {
+  background: var(--accent-sage-soft);
+  color: var(--accent-sage);
+  border-color: rgba(74, 140, 96, 0.4);
+}
+
+.cook-dot.active {
+  background: var(--accent-terracotta);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cook-big-text {
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 3.6vw, 2.05rem);
+  line-height: 1.38;
+  color: var(--text-primary);
+}
+
+.cook-tip-card {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--accent-amber-soft);
+  border-left: 4px solid var(--accent-amber);
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+}
+
+.cook-timer-launch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cook-quick-timer {
+  font-size: 0.8rem;
+  padding: 7px 13px;
+  min-height: 36px;
+}
+
+/* Completion Celebration Card */
+.cook-done-card {
+  text-align: center;
+  align-items: center;
+  padding: 40px 28px;
+}
+
+.cook-done-logo {
+  width: 84px;
+  height: 84px;
+  border-radius: 24px;
+  box-shadow: 0 16px 38px rgba(212, 91, 48, 0.35);
+}
+
+.cook-done-card h3 {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+}
+
+/* Floating Multi-Timers Bar */
+.cook-timers-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 16px;
+  background: rgba(20, 12, 8, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 210, 165, 0.2);
+}
+
+.cook-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 224, 190, 0.28);
+  color: #fff6ee;
+  flex-shrink: 0;
+}
+
+.cook-timer-pill.is-done {
+  background: rgba(224, 92, 46, 0.85);
+  border-color: #ffd099;
+  animation: timerDonePulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes timerDonePulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 130, 66, 0.6);
+  }
+  to {
+    box-shadow: 0 0 18px 4px rgba(255, 130, 66, 0.85);
+  }
+}
+
+.timer-pill-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgba(255, 232, 210, 0.85);
+}
+
+.timer-pill-clock {
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #ffd18a;
+}
+
+.cook-timer-pill.is-done .timer-pill-clock {
+  color: #ffffff;
+}
+
+.timer-mini-btn {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Bottom Navigation Footer */
+.cook-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+.cook-nav-btn {
+  flex: 1;
+  max-width: 240px;
+  min-height: 48px;
+  font-size: 0.96rem;
+}
+
+@media (max-width: 680px) {
+  .cook-mode-body {
+    padding: 16px 12px 24px;
+  }
+
+  .cook-stage-card {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+
+  .cook-prep-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cook-topbar-actions .glass-btn span {
+    display: none;
+  }
+}
