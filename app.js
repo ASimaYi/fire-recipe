@@ -4332,7 +4332,13 @@ function addCookTimer(label, minutes) {
   renderCookDoneBanner();
   renderCookTimersBar();
   updateDockCookBadge();
-  showToast(`Timer set: ${minutes >= 60 ? `${Math.round((minutes / 60) * 10) / 10} hr` : `${minutes} min`}`);
+  const timerToastLabel =
+    minutes < 1
+      ? `${Math.max(1, Math.round(minutes * 60))} sec`
+      : minutes >= 60
+      ? `${Math.round((minutes / 60) * 10) / 10} hr`
+      : `${Math.round(minutes * 10) / 10} min`;
+  showToast(`Timer set: ${timerToastLabel}`);
 }
 
 function renderCookSessionTabs() {
