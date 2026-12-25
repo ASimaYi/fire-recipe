@@ -1,0 +1,426 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (FireRecipe — Firebase Free Spark Plan)
+// ===============================================================
+//
+// Collection: admins/{uid}
+//   Server/Console-provisioned admin allowlist. No client writes allowed.
+//   Document ID: Firebase Auth UID of the administrator
+//   Fields: any metadata (optional, readable only by that user)
+//
+// Collection: users/{userId}
+//   Private user profile and app preferences (contains PII such as email).
+//   Document ID: Firebase Auth UID (must equal userId)
+//   Fields:
+//     - email: string (optional, <= 254 chars, PII — strictly owner-only)
+//     - displayName: string (optional, <= 120 chars)
+//     - photoURL: string (optional, <= 2048 chars)
+//     - viewMode: string (optional, <= 40 chars)
+//     - settings: map (optional, <= 30 keys)
+//     - activeLibraries: list (optional, <= 50 items)
+//     - updatedAt: timestamp | number (optional)
+//     - (Role/privilege keys such as isAdmin, admin, role, roles, permissions are forbidden)
+//
+// Subcollection: users/{userId}/recipes/{recipeId}
+//   Private user recipe library. Strictly owner-only.
+//   Document ID: recipe ID string
+//   Fields:
+//     - id: string (optional, 1..200 chars)
+//     - title: string (optional, <= 200 chars)
+//     - description: string | null (optional, <= 2000 chars)
+//     - category: string | null (optional, <= 80 chars)
+//     - tags: list | null (optional, <= 30 items)
+//     - ingredients: list | null (optional, <= 100 items)
+//     - steps: list | null (optional, <= 100 items)
+//     - photo: string | null (optional, <= 900000 chars)
+//     - prepMinutes / cookMinutes / servings: number | null (optional, 0..10000)
+//     - favorite: bool | null (optional)
+//     - nutrition: map | null (optional, <= 20 keys)
+//     - createdAt / updatedAt: timestamp | number | null (optional)
+//
+// Collection: communityRecipes/{postId}
+//   Public community cookbook (guests may browse). NO PII (email/authorEmail forbidden).
+//   Document ID: postId string
+//   Fields:
+//     - title: string (required, 1..200 chars)
+//     - authorUid: string (required, immutable, == request.auth.uid on create)
+//     - authorName: string (required, <= 80 chars)
+//     - ingredients: list (required, <= 100 items)
+//     - steps: list (required, <= 100 items)
+//     - likesCount: int (required, == 0 on create, >= 0 always; +/- 1 on like toggle)
+//     - postId: string (optional, if present must equal {postId} path segment)
+//     - isFeatured: bool (optional, must be false/absent on create unless admin; admin-only toggle)
+//     - photo: string | null (optional, <= 900000 chars to prevent 1 MB doc abuse)
+//     - description: string | null (optional, <= 2000 chars)
+//     - category: string | null (optional, <= 80 chars)
+//     - tags: list | null (optional, <= 30 items)
+//     - prepMinutes / cookMinutes / servings: number | null (optional, 0..10000)
+//     - nutrition: map | null (optional, <= 20 keys)
+//     - authorPhotoURL: string | null (optional, <= 2048 chars)
+//     - sourceRecipeId / recipeId: string | null (optional, <= 200 chars)
+//     - createdAt: timestamp | number | null (optional, immutable on update)
+//     - updatedAt: timestamp | number | null (optional)
+//
+// Subcollection: communityRecipes/{postId}/likes/{uid}
+//   Per-user like marker document. Read requires auth; create/delete strictly self.
+//   Document ID: Firebase Auth UID of the user who liked the post
+//   Fields:
+//     - uid: string (required, == uid path segment and request.auth.uid)
+//     - postId: string (optional, == {postId})
+//     - createdAt: timestamp | number (optional)
+//
+// Collection: communityReports/{reportId}
+//   Abuse/moderation reports submitted by signed-in users. Admin-only read/manage.
+//   Document ID: auto-generated report ID
+//   Fields:
+//     - reporterUid: string (required, immutable, == request.auth.uid on create)
+//     - postId: string (required, immutable, 1..200 chars)
+//     - postTitle: string (required, <= 200 chars)
+//     - reason: string (required, 1..120 chars)
+//     - note: string | null (optional, <= 600 chars)
+//     - status: string (optional, enum; on create only 'open' or 'pending')
+//     - createdAt: timestamp | number (optional, immutable)
+//     - updatedAt / resolvedAt: timestamp | number | null (optional; resolvedAt admin-only)
+//     - resolvedBy: string | null (optional, <= 128 chars; admin-only)
+//
+// Collection: starterRecipes/{recipeId}
+//   Public starter recipe catalog curated by admins.
+//   Document ID: recipe ID string
+//   Fields: title (required), ingredients (required), steps (required), plus recipe metadata.
+//
+// Collection: appConfig/{docId}
+//   Public app configuration managed by admins (no secrets/keys).
+//   Document ID: config doc name
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Helper Functions
+    // ---------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Trusted server-side admin check (admins/{uid} is writable only via Console / Admin SDK)
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isOptionalStringOrNull(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalListOrNull(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is list && data[field].size() <= maxLen);
+    }
+
+    function isOptionalMapOrNull(data, field, maxKeys) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is map && data[field].keys().size() <= maxKeys);
+    }
+
+    function isOptionalNumberInRange(data, field, minVal, maxVal) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptionalTimestampOrNumber(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is timestamp
+        || data[field] is number;
+    }
+
+    // ---------------------------------------------------------------
+    // Domain Validators
+    // ---------------------------------------------------------------
+
+    function isValidUserProfile(data) {
+      return data.keys().size() <= 40
+        && !data.keys().hasAny(['isAdmin', 'admin', 'role', 'roles', 'permissions'])
+        && isOptionalStringOrNull(data, 'email', 254)
+        && isOptionalStringOrNull(data, 'displayName', 120)
+        && isOptionalStringOrNull(data, 'photoURL', 2048)
+        && isOptionalStringOrNull(data, 'viewMode', 40)
+        && isOptionalMapOrNull(data, 'settings', 30)
+        && isOptionalListOrNull(data, 'activeLibraries', 50)
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidUserRecipe(data) {
+      return data.keys().size() <= 50
+        && isOptionalStringOrNull(data, 'id', 200)
+        && isOptionalStringOrNull(data, 'title', 200)
+        && isOptionalStringOrNull(data, 'description', 2000)
+        && isOptionalStringOrNull(data, 'category', 80)
+        && isOptionalListOrNull(data, 'tags', 30)
+        && isOptionalListOrNull(data, 'ingredients', 100)
+        && isOptionalListOrNull(data, 'steps', 100)
+        && isOptionalStringOrNull(data, 'photo', 900000)
+        && isOptionalNumberInRange(data, 'prepMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'cookMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'servings', 0, 10000)
+        && (!('favorite' in data) || data.favorite == null || data.favorite is bool)
+        && isOptionalMapOrNull(data, 'nutrition', 20)
+        && isOptionalTimestampOrNumber(data, 'createdAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidCommunityContent(data, postId) {
+      return data.keys().size() <= 35
+        && data.keys().hasAll([
+          'title',
+          'authorUid',
+          'authorName',
+          'ingredients',
+          'steps',
+          'likesCount'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in public posts
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.authorUid is string && data.authorUid.size() > 0 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.ingredients is list && data.ingredients.size() <= 100
+        && data.steps is list && data.steps.size() <= 100
+        && data.likesCount is int && data.likesCount >= 0
+        // Optional fields & DoS bounds
+        && (!('postId' in data) || (data.postId is string && data.postId == postId))
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && isOptionalStringOrNull(data, 'photo', 900000)
+        && isOptionalStringOrNull(data, 'description', 2000)
+        && isOptionalStringOrNull(data, 'category', 80)
+        && isOptionalListOrNull(data, 'tags', 30)
+        && isOptionalNumberInRange(data, 'prepMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'cookMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'servings', 0, 10000)
+        && isOptionalMapOrNull(data, 'nutrition', 20)
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 2048)
+        && isOptionalStringOrNull(data, 'sourceRecipeId', 200)
+        && isOptionalStringOrNull(data, 'recipeId', 200)
+        && isOptionalTimestampOrNumber(data, 'createdAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    // Option B: Any signed-in user toggling likesCount by exactly +1 or -1.
+    // Note: For full anti-replay hardening against unbatched spam, pair client
+    // like toggles in a writeBatch and add getAfter()/exists() checks on
+    // /communityRecipes/{postId}/likes/$(request.auth.uid).
+    function isValidLikeCountToggle() {
+      return isAuthenticated()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount'])
+        && ('likesCount' in resource.data)
+        && resource.data.likesCount is int
+        && request.resource.data.likesCount is int
+        && request.resource.data.likesCount >= 0
+        && math.abs(request.resource.data.likesCount - resource.data.likesCount) == 1;
+    }
+
+    function isValidLikeDoc(data, postId, uid) {
+      return data.keys().hasAll(['uid'])
+        && data.keys().hasOnly(['uid', 'postId', 'createdAt'])
+        && data.uid is string
+        && data.uid == uid
+        && (!('postId' in data) || (data.postId is string && data.postId == postId))
+        && isOptionalTimestampOrNumber(data, 'createdAt');
+    }
+
+    function isValidCommunityReport(data) {
+      return data.keys().hasAll(['reporterUid', 'postId', 'postTitle', 'reason'])
+        && data.keys().hasOnly([
+          'reporterUid',
+          'postId',
+          'postTitle',
+          'reason',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'resolvedAt',
+          'resolvedBy'
+        ])
+        && data.reporterUid is string
+        && data.reporterUid.size() > 0
+        && data.reporterUid.size() <= 128
+        && data.postId is string
+        && data.postId.size() >= 1
+        && data.postId.size() <= 200
+        && data.postTitle is string
+        && data.postTitle.size() <= 200
+        && data.reason is string
+        && data.reason.size() >= 1
+        && data.reason.size() <= 120
+        && isOptionalStringOrNull(data, 'note', 600)
+        && (!('status' in data) || (data.status is string && data.status in ['open', 'pending', 'reviewed', 'resolved', 'dismissed']))
+        && isOptionalTimestampOrNumber(data, 'createdAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt')
+        && isOptionalTimestampOrNumber(data, 'resolvedAt')
+        && isOptionalStringOrNull(data, 'resolvedBy', 128);
+    }
+
+    function isValidStarterRecipe(data) {
+      return data.keys().size() <= 50
+        && data.keys().hasAll(['title', 'ingredients', 'steps'])
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.ingredients is list && data.ingredients.size() <= 100
+        && data.steps is list && data.steps.size() <= 100
+        && isOptionalStringOrNull(data, 'id', 200)
+        && isOptionalStringOrNull(data, 'description', 2000)
+        && isOptionalStringOrNull(data, 'category', 80)
+        && isOptionalListOrNull(data, 'tags', 30)
+        && isOptionalStringOrNull(data, 'photo', 900000)
+        && isOptionalNumberInRange(data, 'prepMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'cookMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'servings', 0, 10000)
+        && isOptionalMapOrNull(data, 'nutrition', 20)
+        && isOptionalTimestampOrNumber(data, 'createdAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().size() <= 40
+        && !data.keys().hasAny(['apiKey', 'secret', 'password', 'privateKey'])
+        && isOptionalListOrNull(data, 'featuredPostIds', 100)
+        && isOptionalStringOrNull(data, 'announcement', 1000)
+        && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
+        && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    // ---------------------------------------------------------------
+    // 1. Admins (console / Admin SDK writable only)
+    // ---------------------------------------------------------------
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // 2. Private User Profiles & Recipes (strictly owner-only)
+    // ---------------------------------------------------------------
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+
+      match /recipes/{recipeId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidUserRecipe(request.resource.data);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // 3. Public Community Cookbook
+    // ---------------------------------------------------------------
+    match /communityRecipes/{postId} {
+      allow read: if true;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.likesCount == 0
+        && (!('isFeatured' in request.resource.data)
+            || request.resource.data.isFeatured == false
+            || isAdmin())
+        && isValidCommunityContent(request.resource.data, postId);
+
+      // Update supports:
+      //  - Option A: Author editing/re-sharing own post (preserves authorUid, likesCount, isFeatured, createdAt)
+      //  - Option B: Any signed-in user toggling likesCount by exactly +/- 1
+      //  - Option C: Admin moderating content or toggling isFeatured (authorUid & createdAt unchanged)
+      //
+      // Note on setDoc(..., { merge: true }): Firestore evaluates merge writes on
+      // existing docs as `update` with the merged result in request.resource.data.
+      // Because immutable checks use diff().affectedKeys(), omitting likesCount,
+      // createdAt, isFeatured, or authorUid (or passing their exact unchanged values)
+      // succeeds cleanly without throwing undefined-property errors.
+      allow update: if (
+        // Option A: Author editing own post
+        isAuthenticated()
+        && resource.data.get('authorUid', '') == request.auth.uid
+        && areImmutableFieldsUnchanged(['authorUid', 'likesCount', 'isFeatured', 'createdAt'])
+        && isValidCommunityContent(request.resource.data, postId)
+      ) || (
+        // Option B: Signed-in user toggling likesCount by +/- 1
+        isValidLikeCountToggle()
+      ) || (
+        // Option C: Admin editing content / toggling isFeatured
+        isAdmin()
+        && areImmutableFieldsUnchanged(['authorUid', 'createdAt'])
+        && isValidCommunityContent(request.resource.data, postId)
+      );
+
+      allow delete: if isAuthenticated()
+        && (resource.data.get('authorUid', '') == request.auth.uid || isAdmin());
+
+      // Likes subcollection (self create/delete, auth read, no update)
+      match /likes/{uid} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(uid)
+          && isValidLikeDoc(request.resource.data, postId, uid);
+        allow delete: if isOwner(uid);
+        allow update: if false;
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // 4. Community Reports (users submit, admins review/manage)
+    // ---------------------------------------------------------------
+    match /communityReports/{reportId} {
+      allow create: if isAuthenticated()
+        && request.resource.data.reporterUid == request.auth.uid
+        && !('resolvedAt' in request.resource.data)
+        && !('resolvedBy' in request.resource.data)
+        && (!('status' in request.resource.data) || request.resource.data.status in ['open', 'pending'])
+        && isValidCommunityReport(request.resource.data);
+
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['reporterUid', 'postId', 'createdAt'])
+        && isValidCommunityReport(request.resource.data);
+    }
+
+    // ---------------------------------------------------------------
+    // 5. Public Starter Recipes (admin curated)
+    // ---------------------------------------------------------------
+    match /starterRecipes/{recipeId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidStarterRecipe(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 6. Public App Config (admin managed)
+    // ---------------------------------------------------------------
+    match /appConfig/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidAppConfig(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------------
+    // 7. Default Deny Catch-All
+    // ---------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
