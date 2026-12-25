@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=20" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=20" />
-  <link rel="manifest" href="manifest.json?v=20" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=21" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=21" />
+  <link rel="manifest" href="manifest.json?v=21" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=21" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +55,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=20" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=21" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +72,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=20" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=21" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -252,7 +252,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=20" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=21" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -1235,14 +1235,28 @@
           <p class="settings-subtitle">Moderation queue, global default dishes, and live app config.</p>
         </div>
 
-        <div class="theme-segmented admin-tabs" role="tablist" aria-label="Admin sections">
-          <button type="button" class="seg-btn active" data-admin-tab="reports" role="tab" aria-selected="true">Reports</button>
+        <div class="theme-segmented admin-tabs admin-tabs-4" role="tablist" aria-label="Admin sections">
+          <button type="button" class="seg-btn active" data-admin-tab="users" role="tab" aria-selected="true" id="admin-tab-users-btn">Users</button>
+          <button type="button" class="seg-btn" data-admin-tab="reports" role="tab" aria-selected="false">Reports</button>
           <button type="button" class="seg-btn" data-admin-tab="starters" role="tab" aria-selected="false">Defaults</button>
-          <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">App Config</button>
+          <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">Config</button>
+        </div>
+
+        <!-- Tab 0: User Sign-Up Approvals -->
+        <div id="admin-panel-users" class="admin-panel">
+          <div class="admin-panel-head">
+            <div class="admin-user-filters" role="tablist" aria-label="Filter users">
+              <button type="button" class="glass-btn glass-btn-sm admin-filter-chip active" data-user-filter="pending">Pending</button>
+              <button type="button" class="glass-btn glass-btn-sm admin-filter-chip" data-user-filter="approved">Approved</button>
+              <button type="button" class="glass-btn glass-btn-sm admin-filter-chip" data-user-filter="all">All</button>
+            </div>
+            <button type="button" id="admin-refresh-users-btn" class="glass-btn glass-btn-sm">Refresh</button>
+          </div>
+          <div id="admin-users-list" class="admin-list"></div>
         </div>
 
         <!-- Tab 1: Reports Queue -->
-        <div id="admin-panel-reports" class="admin-panel">
+        <div id="admin-panel-reports" class="admin-panel hidden">
           <div class="admin-panel-head">
             <span id="admin-reports-count" class="setting-hint">Loading reports...</span>
             <button type="button" id="admin-refresh-reports-btn" class="glass-btn glass-btn-sm">Refresh</button>
@@ -1305,6 +1319,45 @@
   </div>
 
   <!-- =========================================================
+       PENDING / REJECTED ACCOUNT APPROVAL MODAL
+       ========================================================= -->
+  <div id="pending-approval-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pending-approval-title">
+    <div class="modal-card merge-card liquid-glass-modal">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-pending-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span id="pending-status-badge" class="account-status-pill is-setup">Pending Approval</span>
+        </div>
+      </div>
+
+      <div class="auth-content-pad">
+        <h2 id="pending-approval-title" class="settings-title">Waiting for Admin Approval</h2>
+        <p id="pending-approval-desc" class="settings-subtitle">
+          Your account request has been received! Until the FireRecipe admin approves your sign-up, you can keep cooking in Guest Mode locally. Cloud Sync &amp; Community posting will unlock automatically once approved.
+        </p>
+
+        <div class="merge-actions">
+          <button type="button" id="pending-check-btn" class="glass-btn glass-btn-accent merge-action-btn">
+            Check Approval Status
+          </button>
+          <button type="button" id="pending-guest-btn" class="glass-btn merge-action-btn">
+            Continue in Guest Mode
+          </button>
+          <button type="button" id="pending-signout-btn" class="auth-link-btn">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        INTERACTIVE SPOTLIGHT WALKTHROUGH (New Users + Help Replay)
        ========================================================= -->
   <div id="walkthrough-overlay" class="walkthrough-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="walkthrough-title">
@@ -1330,7 +1383,7 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script type="module" src="firebase-sync.js?v=20"></script>
-  <script src="app.js?v=20" defer></script>
+  <script type="module" src="firebase-sync.js?v=21"></script>
+  <script src="app.js?v=21" defer></script>
 </body>
 </html>
