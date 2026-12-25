@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=26";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=27";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -826,6 +826,23 @@ async function sendWorldChatMessage(user, text, avatarOverride = "") {
   });
 }
 
+async function purgeWorldChat({ onlyExpired = true } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst) return { deleted: 0 };
+  const { collection, getDocs, deleteDoc, doc } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "worldChat"));
+  const now = Date.now();
+  let deleted = 0;
+  for (const d of snap.docs) {
+    const expMs = toMillis(d.data()?.expiresAt);
+    if (!onlyExpired || (expMs && expMs <= now)) {
+      await deleteDoc(doc(inst.db, "worldChat", d.id));
+      deleted += 1;
+    }
+  }
+  return { deleted };
+}
+
 async function deleteWorldChatMessage(msgId) {
   const inst = await ensureInitialized();
   if (!inst || !msgId) return;
@@ -866,6 +883,7 @@ window.FireRecipeCloud = {
   deleteAdminNotification,
   subscribeWorldChat,
   sendWorldChatMessage,
+  purgeWorldChat,
   deleteWorldChatMessage,
   toggleWorldChatReaction,
   signUpWithEmail,
