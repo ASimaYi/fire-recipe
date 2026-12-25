@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=10" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=10" />
-  <link rel="manifest" href="manifest.json?v=10" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=11" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=11" />
+  <link rel="manifest" href="manifest.json?v=11" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -48,22 +48,18 @@
   </div>
 
   <!-- =========================================================
-       3D INTERACTIVE AD-STYLE INTRO SCENE
-       Flying 3D kitchen ingredients swirl from space & assemble
-       into a sizzling hot dish. Tap/click anywhere to skip!
+       REALISTIC CINEMATIC INTRO SCENE (Tap anywhere to skip)
        ========================================================= -->
-  <div id="intro-splash" class="intro-splash" role="dialog" aria-label="FireRecipe 3D Introduction — tap anywhere to skip">
+  <div id="intro-splash" class="intro-splash" role="dialog" aria-label="FireRecipe Introduction">
     <canvas id="intro-3d-canvas" class="intro-3d-canvas" aria-hidden="true"></canvas>
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=7" alt="FireRecipe" class="intro-logo-3d" width="94" height="94" />
+        <img src="assets/logo-3d.svg?v=11" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
     </div>
-
-    <div class="intro-skip-hint">Tap or click anywhere to skip</div>
   </div>
 
   <!-- =========================================================
@@ -74,9 +70,9 @@
     <div class="container">
       <div class="glass-menubar liquid-glass">
         <!-- Brand -->
-        <div class="brand" id="brand-replay-btn" title="Replay 3D intro">
+        <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=7" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=11" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -177,7 +173,7 @@
             <span>New</span>
           </button>
 
-          <button id="settings-btn" class="glass-btn glass-icon-only desktop-only-btn" type="button" aria-label="Open settings" title="Settings &amp; Export">
+          <button id="settings-btn" class="glass-btn glass-icon-only" type="button" aria-label="Open settings" title="Settings &amp; Export">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -210,7 +206,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=6" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=11" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -250,8 +246,7 @@
 
   <!-- =========================================================
        PHONE FLOATING APPLE LIQUID GLASS MENU BAR (BOTTOM DOCK)
-       Zero emojis — pure crisp SVG icons!
-       Layout: Dishes (hot food plate) | Favorites | [Search] | New | Settings
+       Layout: Dishes | Favorites | [Cook (Center)] | Search | New
        ========================================================= -->
   <nav class="mobile-glass-dock liquid-glass-strong" aria-label="Mobile menu bar">
     <button type="button" class="dock-item active" data-dock="all">
@@ -274,16 +269,25 @@
       <span class="dock-label">Favorites</span>
     </button>
 
-    <!-- CENTER FOCAL BUTTON: Search -->
-    <button type="button" class="dock-item dock-item-primary" data-dock="search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <!-- CENTER FOCAL BUTTON: Cooking Assistant Mode (returns to ongoing dishes anytime!) -->
+    <button type="button" class="dock-item dock-item-primary" data-dock="cook" id="dock-cook-btn">
+      <span class="dock-cook-badge hidden" id="dock-cook-badge">0</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+      </svg>
+      <span class="dock-label">Cook</span>
+    </button>
+
+    <!-- Search (moved to slot 4 — pops up right above the Search button) -->
+    <button type="button" class="dock-item" data-dock="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
       </svg>
       <span class="dock-label">Search</span>
     </button>
 
-    <!-- + New Recipe (moved to slot 4 where Backup used to be) -->
+    <!-- New Recipe (moved to slot 5 where Settings was) -->
     <button type="button" class="dock-item" data-dock="add">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9"></circle>
@@ -292,27 +296,25 @@
       </svg>
       <span class="dock-label">New</span>
     </button>
-
-    <button type="button" class="dock-item" data-dock="settings">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-      </svg>
-      <span class="dock-label">Settings</span>
-    </button>
   </nav>
 
   <!-- =========================================================
-       RECIPE DETAIL MODAL (Liquid Glass Sheet)
+       RECIPE DETAIL MODAL (Liquid Glass Sheet with Intuitive Back Bar)
        ========================================================= -->
   <div id="recipe-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-recipe-title">
     <div class="modal-card liquid-glass-modal">
-      <button id="close-modal-btn" class="modal-close-btn liquid-glass" type="button" aria-label="Close recipe details">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-modal-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back to cookbook">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="modal-sheet-hint">Swipe or tap outside to close</span>
+        </div>
+      </div>
       <div id="modal-body"></div>
     </div>
   </div>
@@ -341,21 +343,70 @@
       <form id="recipe-form" class="editor-form" novalidate>
         <input type="hidden" id="edit-recipe-id" value="" />
 
-        <!-- 1. Dish Basics + World Cookbook Library Auto-Fill -->
+        <!-- 1. Dish Basics + Multi-Library World Discovery -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
-            <div class="setting-group-title">Dish Basics &amp; World Cookbook Search</div>
-            <span class="subtle-badge">Global Library Connected</span>
+            <div class="setting-group-title">Discover or Create a Dish</div>
+            <!-- Interactive Multi-Library Selector Dropdown -->
+            <div class="library-dropdown-wrap" id="library-dropdown-wrap">
+              <button type="button" id="library-dropdown-btn" class="subtle-badge library-badge-btn" aria-haspopup="true" aria-expanded="false">
+                <span id="library-badge-label">3 Libraries Active</span>
+                <svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="5 7.5 10 12.5 15 7.5"></polyline></svg>
+              </button>
+              <div id="library-dropdown-menu" class="glass-popover library-popover liquid-glass-strong hidden" role="menu">
+                <div class="library-popover-head">
+                  <strong>Recipe Libraries</strong>
+                  <button type="button" id="library-select-all-btn" class="mini-link-btn">All</button>
+                </div>
+                <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="themealdb" checked />
+                  <span><strong>TheMealDB Global</strong><small>300+ dishes, 25+ nations</small></span>
+                </label>
+                <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="dummyjson" checked />
+                  <span><strong>DummyJSON Kitchen</strong><small>Global meals with calories</small></span>
+                </label>
+                <label class="library-check-row">
+                  <input type="checkbox" data-lib-id="fireclassics" checked />
+                  <span><strong>Asian &amp; World Classics</strong><small>Vietnamese, Korean, Thai, Chinese</small></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Smart Discovery Filter Chips (Nations & Food Types) -->
+          <div class="discover-panel">
+            <div class="discover-label-row">
+              <span class="field-label">Browse by cuisine or food style (no need to type!)</span>
+              <button type="button" id="discover-surprise-btn" class="mini-link-btn">Surprise Me</button>
+            </div>
+            <div class="discover-chips" id="discover-cuisine-chips">
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Vietnamese">Vietnamese</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Korean">Korean</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Chinese">Chinese</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Thai">Thai</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Japanese">Japanese</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Italian">Italian</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Mexican">Mexican</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="Indian">Indian</button>
+              <button type="button" class="discover-chip" data-discover-type="area" data-discover-val="French">French</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Seafood">Seafood</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Vegetarian">Vegetarian</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Comfort">Comfort / Stew</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Dessert">Dessert</button>
+              <button type="button" class="discover-chip" data-discover-type="category" data-discover-val="Starter">Snacks</button>
+            </div>
+            <div id="discover-results" class="discover-results hidden"></div>
           </div>
 
           <div class="form-grid-2">
             <div class="field-group span-2 autocomplete-wrap">
-              <label class="field-label" for="recipe-title-input">Dish Name * (Type any world dish like Pad Thai, Carbonara, Curry to auto-fill!)</label>
+              <label class="field-label" for="recipe-title-input">Dish Name * (Search all active libraries or type your own)</label>
               <input
                 type="text"
                 id="recipe-title-input"
                 class="glass-input"
-                placeholder="Search world dishes or type your own dish name..."
+                placeholder="Search e.g. Pho, Bibimbap, Pad Thai, Carbonara..."
                 autocomplete="off"
                 required
               />
@@ -500,17 +551,23 @@
           </div>
         </div>
 
-        <!-- 5. Dynamic Cooking Steps Builder -->
+        <!-- 5. Dynamic Cooking Steps Builder (with Smart Split & Auto Chef Tips!) -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
             <div class="setting-group-title">Cooking Steps &amp; Timers *</div>
-            <button type="button" id="add-step-row-btn" class="glass-btn glass-btn-sm">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              <span>Add Step</span>
-            </button>
+            <div class="editor-head-actions">
+              <button type="button" id="smart-split-steps-btn" class="glass-btn glass-btn-sm" title="Automatically break long paragraphs into clear steps with chef tips">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <span>Smart Split &amp; Tips</span>
+              </button>
+              <button type="button" id="add-step-row-btn" class="glass-btn glass-btn-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>Add Step</span>
+              </button>
+            </div>
           </div>
           <div id="steps-builder" class="dynamic-rows">
             <!-- Populated dynamically by app.js -->
@@ -684,13 +741,12 @@
   </div>
 
   <!-- =========================================================
-       RETRO COZY KITCHEN RADIO WIDGET (Hover Corner + Expandable)
-       Plays your 5 curated hours-long YouTube cozy kitchen stations
-       with a vintage analog dial & live phosphor sound visualizer!
+       RETRO COZY KITCHEN RADIO WIDGET (Ad-Free 24/7 Live Streams!)
+       Uses free Icecast/MP3 live streams (zero YouTube ads!) with
+       a built-in gentle Web Audio fireplace ambiance fallback.
        ========================================================= -->
   <aside id="cozy-radio" class="cozy-radio collapsed" aria-label="Cozy Kitchen Radio">
-    <!-- Hidden YouTube IFrame Player Container -->
-    <div id="yt-radio-host" class="yt-radio-host" aria-hidden="true"></div>
+    <audio id="radio-audio-el" preload="none" crossorigin="anonymous"></audio>
 
     <!-- Collapsed Miniature Retro Radio Button -->
     <button type="button" id="radio-mini-btn" class="radio-mini" title="Open Cozy Kitchen Radio">
@@ -712,7 +768,7 @@
         <div class="radio-top-strip">
           <div class="radio-brand-plate">
             <span id="radio-power-led" class="radio-led"></span>
-            <span>FIRERADIO FM</span>
+            <span>FIRERADIO • AD-FREE</span>
           </div>
           <button type="button" id="radio-collapse-btn" class="radio-close-btn" aria-label="Minimize radio">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -728,8 +784,8 @@
           </div>
           <div id="radio-needle" class="radio-needle"></div>
           <div class="radio-now-playing">
-            <strong id="radio-station-name">Hearth Jazz</strong>
-            <small id="radio-station-sub">Warm Cooking Jazz • CH 1</small>
+            <strong id="radio-station-name">Chillhop Live</strong>
+            <small id="radio-station-sub">Ad-Free Lo-Fi Beats • CH 1</small>
           </div>
         </div>
 
@@ -778,6 +834,14 @@
       </div>
 
       <div class="cook-topbar-actions">
+        <button type="button" id="cook-notify-btn" class="glass-btn glass-btn-sm" title="Enable timer notifications">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>Alerts</span>
+        </button>
+
         <button type="button" id="cook-voice-btn" class="glass-btn glass-btn-sm" title="Read current step aloud">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -794,14 +858,16 @@
           <span>Dark</span>
         </button>
 
-        <button type="button" id="cook-close-btn" class="glass-btn glass-icon-only cook-close-btn" aria-label="Exit Cook Mode" title="Exit Cook Mode">
+        <button type="button" id="cook-close-btn" class="glass-btn glass-icon-only cook-close-btn" aria-label="Minimize to Cookbook" title="Keep cooking in background">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
       </div>
     </div>
+
+    <!-- Active Multi-Dish Session Switcher Tabs -->
+    <div id="cook-session-tabs" class="cook-session-tabs hidden" role="tablist" aria-label="Active cooking dishes"></div>
 
     <div class="cook-progress-track" aria-hidden="true">
       <div id="cook-progress-fill" class="cook-progress-fill"></div>
@@ -811,17 +877,20 @@
       <!-- Populated dynamically by app.js -->
     </main>
 
-    <!-- Floating Multi-Timers Bar (stays visible across ALL steps!) -->
-    <div id="cook-timers-bar" class="cook-timers-bar hidden" aria-label="Active cooking timers"></div>
+    <!-- Floating Multi-Timers Bar (Scoped strictly to the ACTIVE dish!) -->
+    <div id="cook-timers-bar" class="cook-timers-bar hidden" aria-label="Timers for active dish"></div>
 
     <footer id="cook-mode-footer" class="cook-footer liquid-glass-strong">
       <!-- Populated dynamically by app.js -->
     </footer>
   </section>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite"></div>
+  <!-- Compact Dynamic-Island Style Notification Banner -->
+  <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toast-text" class="toast-text"></span>
+  </div>
 
-  <script src="app.js?v=10" defer></script>
+  <script src="app.js?v=12" defer></script>
 </body>
 </html>
