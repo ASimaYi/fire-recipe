@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>FireRecipe — Ignite Every Dish. Master Every Step.</title>
+  <title>FireRecipe</title>
 
   <!-- Prevent theme flash before app.js runs -->
   <script>
@@ -30,13 +30,15 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=23" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=23" />
-  <link rel="manifest" href="manifest.json?v=23" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=24" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=24" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=24" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png?v=24" />
+  <link rel="manifest" href="manifest.json?v=24" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=23" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +57,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=23" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=24" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +74,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=23" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=24" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -91,9 +93,12 @@
               type="search"
               id="search-input"
               placeholder="Search dishes, ingredients, or tags..."
+              data-i18n-placeholder="searchPlaceholder"
               autocomplete="off"
             />
           </div>
+          <!-- Unified Search Results Dropdown (Saved -> Community -> Global Library) -->
+          <div id="desktop-search-dropdown" class="unified-search-dropdown liquid-glass-strong hidden" role="listbox" aria-label="Search suggestions"></div>
         </div>
 
         <!-- Right Menu Actions (View Dropdown + New Recipe + Settings) -->
@@ -260,7 +265,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=23" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=24" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -294,6 +299,7 @@
           type="search"
           id="mobile-search-input"
           placeholder="Search dishes, ingredients..."
+          data-i18n-placeholder="mobileSearchPlaceholder"
           autocomplete="off"
         />
         <button type="button" id="clear-mobile-search-btn" class="mobile-search-clear hidden" aria-label="Clear search">
@@ -304,6 +310,8 @@
         </button>
       </div>
     </div>
+    <!-- Mobile Unified Search Results (Saved -> Community -> Global Library) -->
+    <div id="mobile-search-results" class="mobile-search-results hidden" role="listbox" aria-label="Search suggestions"></div>
   </div>
 
   <!-- =========================================================
@@ -762,23 +770,31 @@
           </button>
         </div>
 
-        <!-- 1. Theme / Appearance -->
+        <!-- 1. Theme / Appearance & Language -->
         <div class="settings-group liquid-glass">
-          <div class="setting-group-title">Appearance &amp; Theme</div>
+          <div class="setting-group-title" data-i18n="appearanceTitle">Appearance &amp; Theme</div>
           <p class="setting-hint">Follow your device's dark/light mode automatically, or choose a fixed glass theme.</p>
           <div class="theme-segmented" id="theme-segmented" role="radiogroup" aria-label="Color theme">
             <button type="button" class="seg-btn active" data-theme-choice="system">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-              <span>Auto</span>
+              <span data-i18n="themeAuto">Auto</span>
             </button>
             <button type="button" class="seg-btn" data-theme-choice="light">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
-              <span>Light</span>
+              <span data-i18n="themeLight">Light</span>
             </button>
             <button type="button" class="seg-btn" data-theme-choice="dark">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-              <span>Dark</span>
+              <span data-i18n="themeDark">Dark</span>
             </button>
+          </div>
+
+          <div class="setting-divider"></div>
+          <div class="setting-group-title" data-i18n="languageTitle">Language</div>
+          <p class="setting-hint" data-i18n="languageHint">Switch UI and auto-translate English cookbook dishes to Vietnamese.</p>
+          <div class="theme-segmented lang-segmented" id="lang-segmented" role="radiogroup" aria-label="Language">
+            <button type="button" class="seg-btn active" data-lang-choice="en" aria-pressed="true">English</button>
+            <button type="button" class="seg-btn" data-lang-choice="vi" aria-pressed="false">Tiếng Việt</button>
           </div>
         </div>
 
@@ -987,8 +1003,34 @@
           </div>
         </div>
 
-        <!-- 5 Curated Cozy Kitchen Stations -->
+        <!-- 5 Curated Cozy Kitchen Stations + YouTube Search -->
         <div id="radio-station-list" class="radio-station-list" role="radiogroup" aria-label="Cozy radio stations"></div>
+
+        <!-- Inline YouTube Search & Embedded Player Panel (opened by YouTube button) -->
+        <div id="radio-youtube-panel" class="radio-yt-panel hidden">
+          <form id="radio-yt-form" class="radio-yt-form">
+            <input
+              type="text"
+              id="radio-yt-input"
+              class="radio-yt-input"
+              placeholder="Search YouTube or paste URL..."
+              data-i18n-placeholder="ytSearchPlaceholder"
+              autocomplete="off"
+            />
+            <button type="submit" id="radio-yt-search-btn" class="radio-yt-btn" data-i18n="ytSearch">Search</button>
+          </form>
+          <div id="radio-yt-player-wrap" class="radio-yt-player-wrap hidden">
+            <iframe
+              id="radio-yt-iframe"
+              title="FireRadio YouTube player"
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowfullscreen
+              loading="lazy"
+            ></iframe>
+            <button type="button" id="radio-yt-stop-btn" class="radio-yt-stop-btn" aria-label="Close video player">✕</button>
+          </div>
+          <div id="radio-yt-results" class="radio-yt-results"></div>
+        </div>
       </div>
     </div>
   </aside>
@@ -1377,6 +1419,10 @@
       </div>
       <h3 id="walkthrough-title" class="walkthrough-title">Welcome to FireRecipe</h3>
       <p id="walkthrough-body" class="walkthrough-body"></p>
+      <div id="walkthrough-lang-picker" class="theme-segmented lang-segmented walkthrough-lang-picker hidden" role="radiogroup" aria-label="Choose language">
+        <button type="button" class="seg-btn active" data-lang-choice="en" aria-pressed="true">English</button>
+        <button type="button" class="seg-btn" data-lang-choice="vi" aria-pressed="false">Tiếng Việt</button>
+      </div>
       <button type="button" id="walkthrough-enable-alerts-btn" class="glass-btn glass-btn-sm walkthrough-alerts-btn hidden">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
         <span id="walkthrough-enable-alerts-label">Enable Timer Notifications</span>
@@ -1414,7 +1460,8 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script type="module" src="firebase-sync.js?v=23"></script>
-  <script src="app.js?v=23" defer></script>
+  <script src="i18n.js?v=24" defer></script>
+  <script type="module" src="firebase-sync.js?v=24"></script>
+  <script src="app.js?v=24" defer></script>
 </body>
 </html>
