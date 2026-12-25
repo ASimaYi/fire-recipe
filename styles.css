@@ -7515,22 +7515,209 @@ main.main-content {
   margin-bottom: 6px;
 }
 
-@media (min-width: 980px) {
-  .worldchat-popover {
-    right: 112px !important;
-    bottom: 24px !important;
-  }
+/* =========================================================
+   V31: GUEST CHAT GATE, ADMIN STRIP, ONLINE PRESENCE,
+   MUTUAL FRIEND REQUESTS & WALKTHROUGH PROGRESS BAR
+   ========================================================= */
+
+.worldchat-pop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-close-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wc-admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wc-admin-bar .glass-btn-sm {
+  padding: 4px 9px;
+  font-size: 0.7rem;
+}
+
+.chat-guest-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 18px;
+  color: var(--text-primary);
+}
+
+.chat-guest-gate svg {
+  color: var(--accent-terracotta);
+  opacity: 0.9;
+}
+
+.chat-guest-gate p {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.friends-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  margin-left: 2px;
+}
+
+.chef-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.presence-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-base, #181412);
+  background: #6b7280;
+}
+
+.presence-dot.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.75);
+}
+
+.friend-row-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.friend-row-sub {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.friend-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.friend-status-pill.is-pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+}
+
+.friend-status-pill.is-incoming {
+  background: var(--accent-terracotta-soft);
+  color: var(--accent-terracotta);
+}
+
+.friend-status-pill.is-accepted {
+  background: rgba(34, 197, 94, 0.16);
+  color: #22c55e;
+}
+
+.friend-status-pill.is-rejected {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+}
+
+.friend-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.friend-row-actions .glass-btn-sm {
+  padding: 4px 8px;
+  font-size: 0.7rem;
+}
+
+/* Sleek Walkthrough Progress Bar (prevents 17 dots from clipping Next / Get Started!) */
+.walkthrough-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.walkthrough-actions .glass-btn-sm {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.walkthrough-progress-track {
+  flex: 1 1 auto;
+  min-width: 48px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.24);
+  overflow: hidden;
+}
+
+.walkthrough-progress-fill {
+  height: 100%;
+  width: 6%;
+  border-radius: 999px;
+  background: var(--accent-terracotta);
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Bright encouraging glow on Enable Timer Notifications when permission is NOT granted yet! */
+.walkthrough-alerts-btn.walkthrough-alert-glow {
+  background: var(--accent-terracotta) !important;
+  color: #fff !important;
+  border-color: rgba(255, 224, 194, 0.65) !important;
+  font-weight: 700;
+  animation: alertBtnGlow 1.35s ease-in-out infinite;
+}
+
+@keyframes alertBtnGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 91, 48, 0.75), 0 6px 18px rgba(212, 91, 48, 0.35); }
+  50% { box-shadow: 0 0 0 7px rgba(212, 91, 48, 0), 0 8px 24px rgba(212, 91, 48, 0.55); }
 }
 
 @media (max-width: 680px) {
   .worldchat-popover {
     width: calc(100vw - 20px) !important;
     right: 10px !important;
-    max-width: 390px !important;
-  }
-  .wc-head-actions .glass-btn-sm {
-    padding: 4px 6px;
-    font-size: 0.66rem;
+    left: 10px !important;
+    max-width: none !important;
   }
   .admin-tabs-6 .seg-btn {
     font-size: 0.65rem;
