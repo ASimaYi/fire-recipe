@@ -11,15 +11,20 @@ rules_version = '2';
 //
 // Collection: users/{userId}
 //   Private user profile and app preferences (contains PII such as email).
+//   get: owner or admin; list: admin only (for Admin Sign-Up Approval queue).
 //   Document ID: Firebase Auth UID (must equal userId)
 //   Fields:
-//     - email: string (optional, <= 254 chars, PII — strictly owner-only)
+//     - email: string (optional, <= 254 chars, PII — strictly owner/admin only)
 //     - displayName: string (optional, <= 120 chars)
 //     - photoURL: string (optional, <= 2048 chars)
 //     - viewMode: string (optional, <= 40 chars)
 //     - settings: map (optional, <= 30 keys)
 //     - activeLibraries: list (optional, <= 50 items)
 //     - updatedAt: timestamp | number (optional)
+//     - approvalStatus: string (optional on legacy docs; required == 'pending' on non-admin create; enum: 'pending' | 'approved' | 'rejected'; admin-only update)
+//     - requestedAt: timestamp | number | null (optional; immutable for non-admins)
+//     - reviewedAt: timestamp | number | null (optional; forbidden on non-admin create, immutable for non-admins)
+//     - reviewedBy: string | null (optional, <= 128 chars; forbidden on non-admin create, immutable for non-admins)
 //     - (Role/privilege keys such as isAdmin, admin, role, roles, permissions are forbidden)
 //
 // Subcollection: users/{userId}/recipes/{recipeId}
@@ -116,6 +121,18 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // Require admin status or an existing users/{uid} profile with approvalStatus == 'approved'.
+    // Missing users/{uid} docs are denied to prevent bypassing sign-up approval;
+    // legacy users/{uid} docs without approvalStatus default to 'approved'.
+    function isApproved() {
+      return isAdmin()
+        || (
+          isAuthenticated()
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('approvalStatus', 'approved') == 'approved'
+        );
+    }
+
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
@@ -164,7 +181,13 @@ service cloud.firestore {
         && isOptionalStringOrNull(data, 'viewMode', 40)
         && isOptionalMapOrNull(data, 'settings', 30)
         && isOptionalListOrNull(data, 'activeLibraries', 50)
-        && isOptionalTimestampOrNumber(data, 'updatedAt');
+        && isOptionalTimestampOrNumber(data, 'updatedAt')
+        && (!('approvalStatus' in data)
+            || (data.approvalStatus is string
+                && data.approvalStatus in ['pending', 'approved', 'rejected']))
+        && isOptionalTimestampOrNumber(data, 'requestedAt')
+        && isOptionalTimestampOrNumber(data, 'reviewedAt')
+        && isOptionalStringOrNull(data, 'reviewedBy', 128);
     }
 
     function isValidUserRecipe(data) {
@@ -229,6 +252,7 @@ service cloud.firestore {
     // /communityRecipes/{postId}/likes/$(request.auth.uid).
     function isValidLikeCountToggle() {
       return isAuthenticated()
+        && isApproved()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount'])
         && ('likesCount' in resource.data)
         && resource.data.likesCount is int
@@ -316,15 +340,36 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 2. Private User Profiles & Recipes (strictly owner-only)
+    // 2. Private User Profiles & Recipes (with Admin Sign-Up Approval)
     // ---------------------------------------------------------------
     match /users/{userId} {
-      allow read, delete: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if (
+        isAdmin() && isValidUserProfile(request.resource.data)
+      ) || (
+        isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && ('approvalStatus' in request.resource.data)
+        && request.resource.data.approvalStatus == 'pending'
+        && !('reviewedAt' in request.resource.data)
+        && !('reviewedBy' in request.resource.data)
+      );
+
+      allow update: if (
+        isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && areImmutableFieldsUnchanged(['approvalStatus', 'requestedAt', 'reviewedAt', 'reviewedBy'])
+      ) || (
+        isAdmin() && isValidUserProfile(request.resource.data)
+      );
+
+      allow delete: if isOwner(userId) || isAdmin();
 
       match /recipes/{recipeId} {
         allow read, delete: if isOwner(userId);
-        allow create, update: if isOwner(userId) && isValidUserRecipe(request.resource.data);
+        allow create, update: if isOwner(userId) && isApproved() && isValidUserRecipe(request.resource.data);
       }
     }
 
@@ -335,6 +380,7 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if isAuthenticated()
+        && isApproved()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.likesCount == 0
         && (!('isFeatured' in request.resource.data)
@@ -343,8 +389,8 @@ service cloud.firestore {
         && isValidCommunityContent(request.resource.data, postId);
 
       // Update supports:
-      //  - Option A: Author editing/re-sharing own post (preserves authorUid, likesCount, isFeatured, createdAt)
-      //  - Option B: Any signed-in user toggling likesCount by exactly +/- 1
+      //  - Option A: Approved author editing/re-sharing own post (preserves authorUid, likesCount, isFeatured, createdAt)
+      //  - Option B: Approved signed-in user toggling likesCount by exactly +/- 1
       //  - Option C: Admin moderating content or toggling isFeatured (authorUid & createdAt unchanged)
       //
       // Note on setDoc(..., { merge: true }): Firestore evaluates merge writes on
@@ -353,13 +399,14 @@ service cloud.firestore {
       // createdAt, isFeatured, or authorUid (or passing their exact unchanged values)
       // succeeds cleanly without throwing undefined-property errors.
       allow update: if (
-        // Option A: Author editing own post
+        // Option A: Approved author editing own post
         isAuthenticated()
+        && isApproved()
         && resource.data.get('authorUid', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['authorUid', 'likesCount', 'isFeatured', 'createdAt'])
         && isValidCommunityContent(request.resource.data, postId)
       ) || (
-        // Option B: Signed-in user toggling likesCount by +/- 1
+        // Option B: Approved signed-in user toggling likesCount by +/- 1
         isValidLikeCountToggle()
       ) || (
         // Option C: Admin editing content / toggling isFeatured
@@ -371,10 +418,11 @@ service cloud.firestore {
       allow delete: if isAuthenticated()
         && (resource.data.get('authorUid', '') == request.auth.uid || isAdmin());
 
-      // Likes subcollection (self create/delete, auth read, no update)
+      // Likes subcollection (self create requires approval, self delete, auth read, no update)
       match /likes/{uid} {
         allow read: if isAuthenticated();
         allow create: if isOwner(uid)
+          && isApproved()
           && isValidLikeDoc(request.resource.data, postId, uid);
         allow delete: if isOwner(uid);
         allow update: if false;
@@ -382,10 +430,11 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 4. Community Reports (users submit, admins review/manage)
+    // 4. Community Reports (approved users submit, admins review/manage)
     // ---------------------------------------------------------------
     match /communityReports/{reportId} {
       allow create: if isAuthenticated()
+        && isApproved()
         && request.resource.data.reporterUid == request.auth.uid
         && !('resolvedAt' in request.resource.data)
         && !('resolvedBy' in request.resource.data)
