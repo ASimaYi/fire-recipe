@@ -2776,6 +2776,7 @@ function updateViewModeUI() {
     item.classList.toggle("active", active);
     item.setAttribute("aria-checked", String(active));
   });
+  if (typeof syncAzScrubBar === "function") syncAzScrubBar();
 }
 
 function closeViewDropdown({ restoreFocus = false } = {}) {
