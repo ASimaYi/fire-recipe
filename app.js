@@ -680,7 +680,7 @@ const FIRE_CLASSICS = [
     strMeal: "Indian Butter Chicken Masala",
     strArea: "Indian",
     strCategory: "Comfort",
-    strMealThumb: "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+    strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg/600px-Butter_Chicken_%26_Butter_Naan_-_Home_-_Chandigarh_-_India_-_0006.jpg",
     prepMinutes: 15,
     cookMinutes: 25,
     servings: 4,
@@ -933,29 +933,46 @@ function getAlarmAudioContext() {
   return sharedAlarmCtx;
 }
 
-// Loud, unmistakable multi-harmonic kitchen timer alarm ring
-function playKitchenChime({ test = false } = {}) {
+function playKitchenChime({ test = false, toneOverride = "" } = {}) {
   try {
     const ctx = getAlarmAudioContext();
     if (!ctx) return;
     const base = ctx.currentTime;
-    const pattern = test ? [0] : [0, 0.34, 0.68];
-    const peakGain = test ? 0.55 : 0.72;
-    pattern.forEach((offset) => {
-      [880, 1174.66, 1760].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = idx === 2 ? "sine" : "triangle";
-        osc.frequency.value = freq;
-        const start = base + offset + idx * 0.04;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(peakGain / (idx === 2 ? 2.2 : 1), start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.3);
-      });
+    const tone = toneOverride || state.settings.chimeTone || "bell";
+    const gainMult = test ? 0.58 : 0.78;
+    const playNote = (freq, startOffset, dur, type = "triangle", vol = 1) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const st = base + startOffset;
+      gain.gain.setValueAtTime(0.001, st);
+      gain.gain.exponentialRampToValueAtTime(gainMult * vol, st + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(st);
+      osc.stop(st + dur + 0.02);
+    };
+
+    const reps = test ? [0] : [0, 0.75];
+    reps.forEach((rep) => {
+      if (tone === "ding") {
+        playNote(1568, rep, 0.25, "sine", 0.9);
+        playNote(2093, rep + 0.16, 0.32, "sine", 0.85);
+      } else if (tone === "chime") {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playNote(f, rep + i * 0.11, 0.42, "triangle", 0.7));
+      } else if (tone === "gong") {
+        playNote(196, rep, 0.72, "sine", 0.95);
+        playNote(293.66, rep + 0.02, 0.65, "triangle", 0.5);
+        playNote(392, rep + 0.04, 0.55, "sine", 0.32);
+      } else if (tone === "pulse") {
+        [0, 0.16, 0.32].forEach((d) => playNote(1046.5, rep + d, 0.12, "square", 0.42));
+      } else {
+        // Classic loud multi-harmonic brass kitchen bell
+        [880, 1174.66, 1760].forEach((f, i) => playNote(f, rep + i * 0.04, 0.36, i === 2 ? "sine" : "triangle", i === 2 ? 0.5 : 0.9));
+        playNote(880, rep + 0.34, 0.32, "triangle", 0.85);
+      }
     });
   } catch (_) {}
 }
@@ -2768,7 +2785,7 @@ function closeLibraryDropdown({ restoreFocus = false } = {}) {
 function getFilteredRecipes() {
   const query = state.searchQuery.trim().toLowerCase();
 
-  return state.recipes.filter((recipe) => {
+  const filtered = state.recipes.filter((recipe) => {
     const totalMinutes = (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0);
 
     let matchesCategory = true;
@@ -2797,6 +2814,17 @@ function getFilteredRecipes() {
 
     return haystack.includes(query);
   });
+
+  const sortMode = state.sortBy || (state.viewMode === "list" ? "az" : "latest");
+  const sorted = [...filtered];
+  if (sortMode === "az") {
+    sorted.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), undefined, { sensitivity: "base" }));
+  } else if (sortMode === "oldest") {
+    sorted.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+  } else {
+    sorted.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  }
+  return sorted;
 }
 
 function renderRecipeGrid() {
@@ -2868,10 +2896,14 @@ function renderRecipeGrid() {
       const servLbl = currentServings === 1 ? t("servingSingular", "serving") : t("servingPlural", "servings");
       const timerLbl = timerCount === 1 ? t("timer", "timer") : t("timers", "timers");
 
+      const alphaChar = String(dispTitle || "#").trim().charAt(0).toUpperCase();
+      const alphaKey = /[A-Z]/.test(alphaChar) ? alphaChar : "#";
+
       return `
         <article
           class="recipe-card liquid-glass"
           data-recipe-id="${escapeHtml(recipe.id)}"
+          data-alpha="${escapeHtml(alphaKey)}"
           tabindex="0"
           role="button"
           aria-label="Open ${escapeHtml(dispTitle)}"
@@ -2898,7 +2930,19 @@ function renderRecipeGrid() {
           </div>
 
           <div class="card-body">
-            <h2 class="card-title">${escapeHtml(dispTitle)}</h2>
+            <div class="list-row-main">
+              <h2 class="card-title">${escapeHtml(dispTitle)}</h2>
+              <div class="list-row-sub">${escapeHtml(dispCat)} • ${totalMins}m • ${currentServings} ${escapeHtml(servLbl)}</div>
+            </div>
+            <button
+              type="button"
+              class="list-fav-btn ${recipe.favorite ? "is-fav" : ""}"
+              data-fav-id="${escapeHtml(recipe.id)}"
+              aria-label="${recipe.favorite ? "Remove from favorites" : "Add to favorites"}"
+              title="Toggle favorite"
+            >
+              ${recipe.favorite ? ICONS.heartFilled : ICONS.heartOutline}
+            </button>
             <p class="card-desc">${escapeHtml(dispDesc)}</p>
 
             ${nutritionHtml}
@@ -3532,6 +3576,19 @@ function handleRecipeFormSubmit(e) {
   const photo = state.editorPhotoData || photoUrl || "";
 
   const existing = editId ? state.recipes.find((r) => r.id === editId) : null;
+  // Block duplicate auto-filled dish saves (prevent cluttering cookbook with identical dishes)
+  if (!existing && state.editorIsAutoFilled) {
+    const normTitle = String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const dup = state.recipes.find(
+      (r) => String(r.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === normTitle
+    );
+    if (dup) {
+      closeEditorModal();
+      setTimeout(() => openRecipeModal(dup.id), 180);
+      showToast(`"${dup.title}" is already saved — opened your existing copy!`);
+      return;
+    }
+  }
   const recipePayload = {
     id: existing ? existing.id : `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     title,
@@ -5113,7 +5170,9 @@ function setupEventListeners() {
   // Tap/Click anywhere on 3D Intro Screen to skip immediately
   document.getElementById("intro-splash").addEventListener("click", dismissIntroSplash);
 
-  document.getElementById("brand-replay-btn").addEventListener("click", playOneSecondIntro);
+  document.getElementById("brand-replay-btn").addEventListener("click", () => {
+    window.location.reload();
+  });
 
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     if (state.settings.theme === "system") applyTheme();
@@ -6450,6 +6509,8 @@ function startWalkthrough() {
 function closeWalkthrough({ markDone = true, fromPopstate = false } = {}) {
   const overlay = document.getElementById("walkthrough-overlay");
   if (!overlay || overlay.classList.contains("hidden")) return;
+  const completedAllSteps =
+    walkthroughState.steps.length > 0 && walkthroughState.index >= walkthroughState.steps.length - 1;
   walkthroughState.active = false;
   overlay.classList.add("hidden");
   popOverlayHistory("walkthrough", fromPopstate);
@@ -6457,6 +6518,15 @@ function closeWalkthrough({ markDone = true, fromPopstate = false } = {}) {
     try {
       localStorage.setItem(WALKTHROUGH_KEY, "1");
     } catch (_) {}
+  }
+  // After completing the initial walkthrough as a Guest, suggest creating an account + selfie avatar!
+  if (completedAllSteps && !authState.user && !fromPopstate && typeof openAuthModal === "function") {
+    setTimeout(() => {
+      openAuthModal();
+      const signupTab = document.querySelector('[data-auth-tab="signup"]');
+      if (signupTab) signupTab.click();
+      showToast("Create a free account to sync recipes, upload a selfie avatar & join Worldchat!");
+    }, 280);
   }
 }
 
@@ -6937,8 +7007,10 @@ function setupAccountAndTourEvents() {
     }
   });
 
-  // Urgent Full-Screen Alarm Controls
+  // Urgent Full-Screen Alarm Controls — take user STRAIGHT into the ongoing dish inside Cook Assistant!
   document.getElementById("alarm-stop-all-btn")?.addEventListener("click", () => {
+    const firstAlert = getUnacknowledgedDoneTimers()[0];
+    const targetRecipe = firstAlert?.session?.recipe || null;
     getUnacknowledgedDoneTimers().forEach(({ timer }) => {
       timer.acknowledged = true;
     });
@@ -6948,10 +7020,17 @@ function setupAccountAndTourEvents() {
     renderCookDoneBanner();
     renderCookTimersBar();
     updateDockCookBadge();
-    showToast("Alarm stopped.");
+    if (targetRecipe) {
+      openCookMode(targetRecipe);
+      showToast(`Opened ${targetRecipe.title} in Cook Assistant.`);
+    } else {
+      showToast("Alarm stopped.");
+    }
   });
 
   document.getElementById("alarm-snooze-all-btn")?.addEventListener("click", () => {
+    const firstAlert = getUnacknowledgedDoneTimers()[0];
+    const targetRecipe = firstAlert?.session?.recipe || null;
     getUnacknowledgedDoneTimers().forEach(({ timer }) => {
       timer.remainingSec = 120;
       timer.endAt = Date.now() + 120 * 1000;
@@ -6967,6 +7046,7 @@ function setupAccountAndTourEvents() {
     renderCookDoneBanner();
     renderCookTimersBar();
     updateDockCookBadge();
+    if (targetRecipe) openCookMode(targetRecipe);
     showToast("Snoozed for +2 min.");
   });
   document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () => closeWalkthrough({ markDone: true }));
@@ -7767,24 +7847,33 @@ function renderAdminUsersList() {
       const dateStr = u.requestedAtMs
         ? new Date(u.requestedAtMs).toLocaleDateString([], { month: "short", day: "numeric" })
         : "";
+      const initials = (u.displayName || "C").slice(0, 2).toUpperCase();
+      const avatarHtml = u.photoURL
+        ? `<img class="admin-user-avatar" src="${escapeHtml(u.photoURL)}" alt="" />`
+        : `<span class="admin-user-avatar">${escapeHtml(initials)}</span>`;
       return `
         <div class="admin-list-row">
           <div class="admin-list-row-top">
-            <div>
-              <strong>${escapeHtml(u.displayName)}${isSelf ? " (You)" : ""}</strong>
-              <small>${escapeHtml(u.email || u.uid)}${dateStr ? ` • ${escapeHtml(dateStr)}` : ""}</small>
+            <div class="admin-user-lead">
+              ${avatarHtml}
+              <div>
+                <strong>${escapeHtml(u.displayName)}${isSelf ? " (You)" : ""}</strong>
+                <small>${escapeHtml(u.email || u.uid)}${dateStr ? ` • ${escapeHtml(dateStr)}` : ""}</small>
+              </div>
             </div>
             <span class="user-status-chip ${chipCls}">${escapeHtml(status)}</span>
           </div>
-          ${
-            isSelf
-              ? ""
-              : `<div class="admin-list-actions">
-                  ${status !== "approved" ? `<button type="button" class="glass-btn glass-btn-accent glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="approved">Approve</button>` : ""}
-                  ${status === "pending" ? `<button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="rejected">Reject</button>` : ""}
-                  ${status === "approved" ? `<button type="button" class="glass-btn glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="pending">Revoke</button>` : ""}
-                </div>`
-          }
+          <div class="admin-list-actions">
+            <button type="button" class="glass-btn glass-btn-sm" data-admin-edit-user="${escapeHtml(u.uid)}" data-current-name="${escapeHtml(u.displayName)}">Edit Name</button>
+            ${
+              isSelf
+                ? ""
+                : `${status !== "approved" ? `<button type="button" class="glass-btn glass-btn-accent glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="approved">Approve</button>` : ""}
+                   ${status === "pending" ? `<button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="rejected">Reject</button>` : ""}
+                   ${status === "approved" ? `<button type="button" class="glass-btn glass-btn-sm" data-admin-approve-uid="${escapeHtml(u.uid)}" data-approval-val="pending">Revoke</button>` : ""}
+                   <button type="button" class="glass-btn glass-btn-danger glass-btn-sm" data-admin-delete-user="${escapeHtml(u.uid)}" data-user-name="${escapeHtml(u.displayName)}">Delete</button>`
+            }
+          </div>
         </div>
       `;
     })
@@ -7876,9 +7965,20 @@ async function loadAdminStarters() {
 function syncAdminConfigFormUI() {
   const annToggle = document.getElementById("admin-cfg-announcement-enabled");
   const annText = document.getElementById("admin-cfg-announcement-text");
+  const annStart = document.getElementById("admin-cfg-announcement-start");
+  const annEnd = document.getElementById("admin-cfg-announcement-end");
   const postToggle = document.getElementById("admin-cfg-posting-enabled");
+  const toLocalInput = (ms) => {
+    if (!ms) return "";
+    const d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return "";
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
   if (annToggle) annToggle.checked = Boolean(remoteAppConfig.announcementEnabled);
   if (annText) annText.value = remoteAppConfig.announcement || "";
+  if (annStart) annStart.value = toLocalInput(remoteAppConfig.announcementStartAt);
+  if (annEnd) annEnd.value = toLocalInput(remoteAppConfig.announcementEndAt);
   if (postToggle) postToggle.checked = remoteAppConfig.communityPostingEnabled !== false;
   const disabled = new Set(Array.isArray(remoteAppConfig.disabledLibraries) ? remoteAppConfig.disabledLibraries : []);
   document.querySelectorAll("[data-admin-lib]").forEach((cb) => {
@@ -8075,9 +8175,13 @@ function setupCommunityAndAdminEvents() {
     document.querySelectorAll("[data-admin-lib]").forEach((cb) => {
       if (!cb.checked) disabledLibraries.push(cb.dataset.adminLib);
     });
+    const startVal = document.getElementById("admin-cfg-announcement-start")?.value || "";
+    const endVal = document.getElementById("admin-cfg-announcement-end")?.value || "";
     const patch = {
       announcementEnabled: Boolean(document.getElementById("admin-cfg-announcement-enabled")?.checked),
       announcement: document.getElementById("admin-cfg-announcement-text")?.value.trim() || "",
+      announcementStartAt: startVal ? new Date(startVal).getTime() : null,
+      announcementEndAt: endVal ? new Date(endVal).getTime() : null,
       communityPostingEnabled: Boolean(document.getElementById("admin-cfg-posting-enabled")?.checked),
       disabledLibraries
     };
@@ -8772,7 +8876,7 @@ syncWakeLock();
       strArea: "American",
       strCategory: "Steak",
       strTags: "Steak,Beef,Grill,Cast Iron,Quick",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/svprys1511176755.jpg",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/vussxq1511882648.jpg",
       prepMinutes: 10,
       cookMinutes: 10,
       servings: 2,
@@ -8798,7 +8902,7 @@ syncWakeLock();
       strArea: "American",
       strCategory: "Steak",
       strTags: "Steak,Beef,Garlic Butter,High Protein",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/1529446137.jpg",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/st9shl1763755808.jpg",
       prepMinutes: 8,
       cookMinutes: 10,
       servings: 2,
@@ -8822,7 +8926,7 @@ syncWakeLock();
       strArea: "American",
       strCategory: "Beef",
       strTags: "Burger,Beef,Steakhouse,Quick",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/urzj1d1587670726.jpg",
+      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Cheeseburger.jpg/600px-Cheeseburger.jpg",
       prepMinutes: 10,
       cookMinutes: 8,
       servings: 2,
@@ -8846,7 +8950,7 @@ syncWakeLock();
       strArea: "French",
       strCategory: "Breakfast",
       strTags: "Eggs,Breakfast,Quick,French",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/1550441882.jpg",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/yvpuuy1511797244.jpg",
       prepMinutes: 3,
       cookMinutes: 4,
       servings: 1,
@@ -8868,7 +8972,7 @@ syncWakeLock();
       strArea: "French",
       strCategory: "Chicken",
       strTags: "Roast,Chicken,Sunday Dinner,Comfort",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/nlxald1764112200.jpg",
       prepMinutes: 15,
       cookMinutes: 60,
       servings: 4,
@@ -8914,7 +9018,7 @@ syncWakeLock();
       strArea: "Italian",
       strCategory: "Vegetarian",
       strTags: "Salad,Fresh,Quick,Lunch",
-      strMealThumb: "https://www.themealdb.com/images/media/meals/k29ram1763218995.jpg",
+      strMealThumb: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Caesar_salad_%282%29.jpg/600px-Caesar_salad_%282%29.jpg",
       prepMinutes: 12,
       cookMinutes: 6,
       servings: 2,
@@ -8935,7 +9039,9 @@ syncWakeLock();
   ];
   const existingTitles = new Set(FIRE_CLASSICS.map((x) => x.strMeal.toLowerCase()));
   extras.forEach((item) => {
-    if (!existingTitles.has(item.strMeal.toLowerCase())) {
+    const low = item.strMeal.toLowerCase();
+    if (low === "classic spaghetti carbonara" && existingTitles.has("italian spaghetti carbonara")) return;
+    if (!existingTitles.has(low)) {
       FIRE_CLASSICS.push(item);
     }
   });
@@ -9226,23 +9332,20 @@ function renderWikiGrid() {
 
   grid.innerHTML = shown
     .map((it, idx) => {
-      const thumb = it.strMealThumb || DEFAULT_COVER;
-      const kcal = it.rawRecipeDb?.calories
-        ? Math.round(Number(it.rawRecipeDb.calories) / Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4))
-        : it.rawDummy?.caloriesPerServing || 0;
-      const pro = it.rawRecipeDb?.protein
-        ? Math.round(Number(it.rawRecipeDb.protein) / Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4))
-        : 0;
+      const cachedPhoto = typeof getCachedWikiPhoto === "function" ? getCachedWikiPhoto(it.strMeal) : "";
+      const thumb = it.strMealThumb && it.strMealThumb !== DEFAULT_COVER ? it.strMealThumb : cachedPhoto || DEFAULT_COVER;
+      const macros = typeof getWikiCardMacros === "function" ? getWikiCardMacros(it) : { kcal: 420, pro: 22, estimated: true };
+      const needsPhoto = thumb === DEFAULT_COVER;
       return `
-        <article class="wiki-card liquid-glass">
+        <article class="wiki-card liquid-glass" data-wiki-title="${escapeHtml(it.strMeal)}">
           <div class="wiki-card-cover">
             <span class="wiki-lib-tag">${escapeHtml(libNames[it.source] || "Global")}</span>
-            <img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.strMeal)}" loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+            <img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.strMeal)}" ${needsPhoto ? `data-wiki-photo-needed="${escapeHtml(it.strMeal)}"` : ""} loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
           </div>
           <div class="wiki-card-body">
             <h3 class="wiki-card-title">${escapeHtml(it.strMeal)}</h3>
             <div class="wiki-card-meta">${escapeHtml(it.strArea || "Global")} • ${escapeHtml(it.strCategory || "Dish")}</div>
-            ${kcal ? `<div class="wiki-card-macros"><span>${kcal} kcal</span>${pro ? `<span>${pro}g protein</span>` : ""}</div>` : ""}
+            <div class="wiki-card-macros"><span>${macros.estimated ? "~" : ""}${macros.kcal} kcal</span><span>${macros.estimated ? "~" : ""}${macros.pro}g protein</span>${macros.estimated ? `<span class="wiki-est-tag">est.</span>` : ""}</div>
             <div class="wiki-card-actions">
               <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-wiki-add-idx="${idx}">+ Add to Cookbook</button>
             </div>
@@ -9252,6 +9355,7 @@ function renderWikiGrid() {
     })
     .join("");
   wikiState._lastShown = shown;
+  if (typeof scheduleWikiPhotoResolution === "function") scheduleWikiPhotoResolution();
 }
 
 function openWikiOverlay() {
@@ -9504,3 +9608,705 @@ function renderAdminReviewQueue() {
   // Ensure sliders initialize cleanly on first load
   requestAnimationFrame(updateSlidingNavIndicators);
 })();
+
+/* =========================================================
+   V26 ENGINE: WORLDCHAT + SCHEDULED ANNOUNCEMENTS,
+   SELFIE AVATARS, NAME-CHANGE ALERTS, ADMIN USERS MGMT,
+   5 CHIME TONES, A-Z SCRUB BAR, DUPLICATE CLEANUP,
+   WIKI AUTO-PHOTO RESOLVER & GUARANTEED MACROS
+   ========================================================= */
+
+// 1. Wiki Photo Auto-Resolver (Free CORS Wikipedia/Wikimedia Commons, cached in localStorage)
+const WIKI_PHOTO_CACHE_KEY = "fireRecipe_wikiPhotos_v2";
+let __wikiPhotoCache = {};
+try {
+  __wikiPhotoCache = JSON.parse(localStorage.getItem(WIKI_PHOTO_CACHE_KEY) || "{}") || {};
+} catch (_) {
+  __wikiPhotoCache = {};
+}
+const __wikiPhotoInFlight = new Set();
+
+function getCachedWikiPhoto(title) {
+  const key = String(title || "").toLowerCase().trim();
+  const val = __wikiPhotoCache[key];
+  return val && val !== "NONE" ? val : "";
+}
+
+function saveWikiPhotoCache() {
+  try {
+    const keys = Object.keys(__wikiPhotoCache);
+    if (keys.length > 600) {
+      keys.slice(0, keys.length - 600).forEach((k) => delete __wikiPhotoCache[k]);
+    }
+    localStorage.setItem(WIKI_PHOTO_CACHE_KEY, JSON.stringify(__wikiPhotoCache));
+  } catch (_) {}
+}
+
+async function fetchBestWikiPhotoForDish(title) {
+  const cleanTitle = String(title || "").replace(/\([^)]*\)/g, "").trim();
+  if (!cleanTitle) return "";
+  // Try Wikipedia REST summary first
+  try {
+    const url = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle.replace(/\s+/g, "_"))}`;
+    const r = await fetch(url);
+    if (r.ok) {
+      const d = await r.json();
+      const src = d?.thumbnail?.source || "";
+      if (src && !/\.svg|cut|diagram|map|logo|icon/i.test(src)) {
+        return src.replace(/\/\d+px-/, "/500px-");
+      }
+    }
+  } catch (_) {}
+
+  // Progressive noun-first queries on Wikimedia Commons (strict food-noun match prevents wrong dishes!)
+  const stopWords = new Set(["the", "and", "with", "for", "from", "original", "classic", "style", "homemade", "best", "easy", "quick", "dish", "food", "recipe", "bowl", "plate", "dinner", "lunch", "grilled", "baked", "fried", "roasted", "spicy", "creamy", "crispy", "warm", "cold", "sweet", "fresh", "spicy", "handmade"]);
+  const rawWords = cleanTitle.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2);
+  const nouns = rawWords.filter((w) => !stopWords.has(w));
+  const queries = [cleanTitle];
+  if (nouns.length >= 2) queries.push(`${nouns[0]} ${nouns[1]}`);
+  if (nouns.length >= 1) queries.push(nouns[0]);
+  const matchTerms = nouns.length ? nouns : rawWords;
+
+  for (const qBase of queries) {
+    try {
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(qBase)}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&format=json&origin=*`;
+      const r = await fetch(url);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const pages = Object.values(d?.query?.pages || {});
+      for (const p of pages) {
+        const info = p?.imageinfo?.[0];
+        const mime = info?.mime || "";
+        const imgUrl = info?.thumburl || info?.url || "";
+        const fname = String(p?.title || "").toLowerCase();
+        const matchesNoun = matchTerms.some((w) => fname.includes(w));
+        if (
+          matchesNoun &&
+          (mime === "image/jpeg" || mime === "image/png" || mime === "image/webp") &&
+          imgUrl &&
+          !/diagram|cut|chart|map|logo|icon|flag|menu|sign|poster|book|person|portrait|field|plant|farm/i.test(fname)
+        ) {
+          return imgUrl;
+        }
+      }
+    } catch (_) {}
+  }
+
+  return "";
+}
+
+let __wikiPhotoQueue = [];
+let __wikiPhotoWorkerRunning = false;
+
+async function runWikiPhotoQueue() {
+  if (__wikiPhotoWorkerRunning) return;
+  __wikiPhotoWorkerRunning = true;
+  while (__wikiPhotoQueue.length > 0) {
+    const title = __wikiPhotoQueue.shift();
+    const key = String(title || "").toLowerCase().trim();
+    if (!key || __wikiPhotoCache[key]) continue;
+    __wikiPhotoInFlight.add(key);
+    try {
+      const found = await fetchBestWikiPhotoForDish(title);
+      __wikiPhotoCache[key] = found || "NONE";
+      saveWikiPhotoCache();
+      if (found) {
+        document.querySelectorAll("img[data-wiki-photo-needed]").forEach((el) => {
+          if (el.dataset.wikiPhotoNeeded.toLowerCase().trim() === key) {
+            el.src = found;
+            el.removeAttribute("data-wiki-photo-needed");
+          }
+        });
+      }
+    } finally {
+      __wikiPhotoInFlight.delete(key);
+    }
+    // Gentle spacing prevents Wikimedia 429 Too Many Requests!
+    await new Promise((r) => setTimeout(r, 260));
+  }
+  __wikiPhotoWorkerRunning = false;
+}
+
+function scheduleWikiPhotoResolution() {
+  const imgs = Array.from(document.querySelectorAll("img[data-wiki-photo-needed]")).slice(0, 6);
+  imgs.forEach((img) => {
+    const title = img.dataset.wikiPhotoNeeded;
+    const key = String(title || "").toLowerCase().trim();
+    if (!key || __wikiPhotoInFlight.has(key) || __wikiPhotoQueue.includes(title)) return;
+    if (__wikiPhotoCache[key] === "NONE") return;
+    if (__wikiPhotoCache[key]) {
+      img.src = __wikiPhotoCache[key];
+      img.removeAttribute("data-wiki-photo-needed");
+      return;
+    }
+    __wikiPhotoQueue.push(title);
+  });
+  runWikiPhotoQueue();
+}
+
+// 2. Guaranteed Macros on EVERY Wiki Card (real values when available + smart category estimate)
+function getWikiCardMacros(it) {
+  if (it.rawRecipeDb?.calories && Number(it.rawRecipeDb.calories) > 0) {
+    const s = Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4);
+    return {
+      kcal: Math.round(Number(it.rawRecipeDb.calories) / s),
+      pro: Math.round((Number(it.rawRecipeDb.protein) || 18) / s),
+      estimated: false
+    };
+  }
+  if (it.rawDummy?.caloriesPerServing && Number(it.rawDummy.caloriesPerServing) > 0) {
+    const kcal = Math.round(Number(it.rawDummy.caloriesPerServing));
+    return {
+      kcal,
+      pro: Math.max(6, Math.round((kcal * 0.22) / 4)),
+      estimated: false
+    };
+  }
+  if (it.source === "fireclassics" && Array.isArray(it.ingredients)) {
+    // Quick ingredient sum estimate using kcal estimator heuristics
+    const cat = `${it.strCategory || ""} ${it.strMeal || ""}`.toLowerCase();
+    if (/steak|ribeye|sirloin|beef/.test(cat)) return { kcal: 560, pro: 44, estimated: true };
+    if (/salmon|fish|seafood/.test(cat)) return { kcal: 480, pro: 36, estimated: true };
+    if (/chicken/.test(cat)) return { kcal: 440, pro: 38, estimated: true };
+    if (/pasta|carbonara/.test(cat)) return { kcal: 590, pro: 22, estimated: true };
+    if (/burger/.test(cat)) return { kcal: 620, pro: 31, estimated: true };
+    if (/omelette|breakfast/.test(cat)) return { kcal: 340, pro: 19, estimated: true };
+    if (/salad/.test(cat)) return { kcal: 290, pro: 11, estimated: true };
+    if (/mousse|dessert/.test(cat)) return { kcal: 380, pro: 6, estimated: true };
+  }
+  const hay = `${it.strCategory || ""} ${it.strMeal || ""} ${it.strTags || ""}`.toLowerCase();
+  if (/drink|cocktail|martini|margarita|mojito|tea|smoothie/.test(hay)) return { kcal: 175, pro: 1, estimated: true };
+  if (/dessert|cake|cookie|pie|tart|mousse|brownie|pudding|sweet/.test(hay)) return { kcal: 380, pro: 5, estimated: true };
+  if (/steak|ribeye|sirloin|beef|burger|lamb|brisket/.test(hay)) return { kcal: 540, pro: 38, estimated: true };
+  if (/pork|bacon|ribs|ham/.test(hay)) return { kcal: 510, pro: 30, estimated: true };
+  if (/chicken|turkey|duck|poultry/.test(hay)) return { kcal: 430, pro: 34, estimated: true };
+  if (/seafood|fish|salmon|shrimp|prawn|tuna|crab|lobster/.test(hay)) return { kcal: 370, pro: 31, estimated: true };
+  if (/pasta|noodle|spaghetti|ramen|pho|risotto|lasagna/.test(hay)) return { kcal: 490, pro: 18, estimated: true };
+  if (/salad|soup|broth|starter|vegan|vegetarian/.test(hay)) return { kcal: 280, pro: 11, estimated: true };
+  if (/breakfast|egg|omelette|pancake|waffle/.test(hay)) return { kcal: 360, pro: 15, estimated: true };
+  return { kcal: 420, pro: 22, estimated: true };
+}
+
+// 3. Scheduled Announcement Active Checker (used by both top banner & Worldchat pinned King banner!)
+function isScheduledAnnouncementActive(cfg) {
+  if (!cfg || !cfg.announcementEnabled || !String(cfg.announcement || "").trim()) return false;
+  const now = Date.now();
+  const start = cfg.announcementStartAt ? Number(cfg.announcementStartAt) : 0;
+  const end = cfg.announcementEndAt ? Number(cfg.announcementEndAt) : 0;
+  if (start && now < start) return false;
+  if (end && now > end) return false;
+  return true;
+}
+
+function syncScheduledAnnouncementUI() {
+  const active = isScheduledAnnouncementActive(remoteAppConfig);
+  const msg = String(remoteAppConfig.announcement || "").trim();
+  const topBar = document.getElementById("global-announcement-bar");
+  const topTxt = document.getElementById("global-announcement-text");
+  if (topBar && topTxt) {
+    topTxt.textContent = msg;
+    topBar.classList.toggle("hidden", !active);
+  }
+  const wcPin = document.getElementById("worldchat-pinned-banner");
+  const wcTxt = document.getElementById("worldchat-pinned-text");
+  if (wcPin && wcTxt) {
+    wcTxt.textContent = msg;
+    wcPin.classList.toggle("hidden", !active);
+  }
+}
+
+// 4. Real-Time Worldchat (Dishes | Worldchat sub-tab inside Community)
+let __worldChatTab = "dishes"; // "dishes" | "chat"
+let __worldChatUnsub = null;
+const WORLDCHAT_EMOJIS = ["🔥", "❤️", "👍", "😋", "👏"];
+
+function formatRelativeTimeShort(ms) {
+  const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  return `${Math.floor(diff / 3600)}h ago`;
+}
+
+function renderWorldChatMessages(msgs) {
+  const box = document.getElementById("worldchat-messages");
+  if (!box) return;
+  if (!msgs.length) {
+    box.innerHTML = `<div class="admin-empty-note">No messages in the last 24 hours. Start the conversation!</div>`;
+    return;
+  }
+  const myUid = authState.user?.uid || "";
+  box.innerHTML = msgs
+    .map((m) => {
+      const isMine = myUid && m.uid === myUid;
+      const canDel = isMine || authState.isAdmin;
+      const initials = (m.authorName || "C").slice(0, 2).toUpperCase();
+      const avatarHtml = m.authorPhotoURL
+        ? `<img class="wc-avatar" src="${escapeHtml(m.authorPhotoURL)}" alt="" />`
+        : `<span class="wc-avatar">${escapeHtml(initials)}</span>`;
+      const reactButtons = WORLDCHAT_EMOJIS.map((em) => {
+        const users = Array.isArray(m.reactions?.[em]) ? m.reactions[em] : [];
+        const active = myUid && users.includes(myUid);
+        return `<button type="button" class="wc-react-btn ${active ? "is-active" : ""}" data-wc-react="${escapeHtml(em)}" data-wc-id="${escapeHtml(m.id)}">${em}${users.length ? ` <span>${users.length}</span>` : ""}</button>`;
+      }).join("");
+      return `
+        <div class="wc-msg ${isMine ? "is-mine" : ""}">
+          ${avatarHtml}
+          <div class="wc-body">
+            <div class="wc-meta">
+              <strong>${escapeHtml(m.authorName)}</strong>
+              <small>${escapeHtml(formatRelativeTimeShort(m.createdAtMs))}</small>
+            </div>
+            <p class="wc-text">${escapeHtml(m.text)}</p>
+            <div class="wc-actions">
+              ${reactButtons}
+              ${canDel ? `<button type="button" class="wc-del-btn" data-wc-del="${escapeHtml(m.id)}">Delete</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function syncCommunitySubtabVisibility() {
+  const inCommunity = state.activeCategory === "Community";
+  const subtabs = document.getElementById("community-subtabs");
+  const toolbar = document.getElementById("community-toolbar");
+  const grid = document.getElementById("recipe-grid");
+  const wcPanel = document.getElementById("worldchat-panel");
+  const loadMore = document.getElementById("community-load-more-wrap");
+
+  if (subtabs) subtabs.classList.toggle("hidden", !inCommunity);
+  if (!inCommunity) {
+    wcPanel?.classList.add("hidden");
+    grid?.classList.remove("hidden");
+    if (__worldChatUnsub) {
+      __worldChatUnsub();
+      __worldChatUnsub = null;
+    }
+    return;
+  }
+
+  const showChat = __worldChatTab === "chat";
+  toolbar?.classList.toggle("hidden", showChat);
+  grid?.classList.toggle("hidden", showChat);
+  loadMore?.classList.toggle("hidden", showChat || !communityState.hasMore);
+  wcPanel?.classList.toggle("hidden", !showChat);
+  syncScheduledAnnouncementUI();
+
+  if (showChat && !__worldChatUnsub && window.FireRecipeCloud?.subscribeWorldChat) {
+    const box = document.getElementById("worldchat-messages");
+    if (box) box.innerHTML = `<div class="admin-empty-note">Connecting to Worldchat...</div>`;
+    __worldChatUnsub = window.FireRecipeCloud.subscribeWorldChat(
+      renderWorldChatMessages,
+      (err) => {
+        const msg = String(err || "");
+        const friendly = /permission/i.test(msg)
+          ? "Worldchat unlocks right after you publish the updated firestore.rules in Firebase Console."
+          : msg || "Worldchat unavailable right now.";
+        if (box) box.innerHTML = `<div class="admin-empty-note">${escapeHtml(friendly)}</div>`;
+      }
+    );
+  } else if (!showChat && __worldChatUnsub) {
+    __worldChatUnsub();
+    __worldChatUnsub = null;
+  }
+}
+
+// 5. Contact-Style A-Z Scrub Bar for Ultra-Lean List Layout
+function syncAzScrubBar() {
+  const bar = document.getElementById("az-scrub-bar");
+  const grid = document.getElementById("recipe-grid");
+  if (!bar || !grid) return;
+  const shouldShow = state.viewMode === "list" && state.activeCategory !== "Community" && !grid.classList.contains("hidden");
+  bar.classList.toggle("hidden", !shouldShow);
+  if (!shouldShow) return;
+
+  const present = new Set();
+  grid.querySelectorAll("[data-alpha]").forEach((el) => present.add(el.dataset.alpha));
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".split("");
+  bar.innerHTML = letters
+    .map(
+      (L) =>
+        `<button type="button" class="az-scrub-letter ${present.has(L) ? "" : "is-empty"}" data-az="${L}">${L}</button>`
+    )
+    .join("");
+}
+
+function jumpToAzLetter(letter) {
+  const grid = document.getElementById("recipe-grid");
+  if (!grid) return;
+  const target = grid.querySelector(`[data-alpha="${letter}"]`);
+  const bubble = document.getElementById("az-scrub-bubble");
+  if (bubble) {
+    bubble.textContent = letter;
+    bubble.classList.remove("hidden");
+  }
+  if (target) {
+    target.scrollIntoView({ behavior: "instant", block: "center" });
+  }
+}
+
+// 6. Duplicate Dishes Cleanup Modal
+function findDuplicateGroups() {
+  const map = new Map();
+  state.recipes.forEach((r) => {
+    const key = String(r.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key) return;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(r);
+  });
+  return Array.from(map.values()).filter((group) => group.length > 1);
+}
+
+function openDuplicatesModal() {
+  closeViewDropdown();
+  const modal = document.getElementById("duplicates-modal");
+  const listEl = document.getElementById("duplicates-list");
+  const delBtn = document.getElementById("delete-duplicates-btn");
+  if (!modal || !listEl) return;
+
+  const groups = findDuplicateGroups();
+  if (!groups.length) {
+    listEl.innerHTML = `<div class="admin-empty-note">No duplicate dishes found — your cookbook is spotless!</div>`;
+    if (delBtn) delBtn.disabled = true;
+  } else {
+    const rows = [];
+    groups.forEach((group) => {
+      // Pre-select extra copies (keep first copy unchecked so user never loses all copies!)
+      group.forEach((r, idx) => {
+        rows.push(`
+          <label class="admin-list-row admin-review-row" style="cursor:pointer;">
+            <input type="checkbox" class="admin-review-checkbox dup-check" value="${escapeHtml(r.id)}" ${idx > 0 ? "checked" : ""} />
+            <img class="admin-review-thumb" src="${escapeHtml(r.photo || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+            <div class="admin-review-body">
+              <strong>${escapeHtml(r.title)} ${idx === 0 ? '<span class="subtle-badge">Keep</span>' : ""}</strong>
+              <small>${escapeHtml(r.category || "Dish")} • ${(r.ingredients || []).length} ingredients</small>
+            </div>
+          </label>
+        `);
+      });
+    });
+    listEl.innerHTML = rows.join("");
+    if (delBtn) delBtn.disabled = false;
+  }
+
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+function closeDuplicatesModal() {
+  const modal = document.getElementById("duplicates-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+}
+
+// 7. On-Device Selfie Avatar Compressor (160x160 JPEG ~12 KB — overwrites previous in place!)
+function compressAvatarToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("Could not read file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+// 8. Admin Studio Notifications (Name changes)
+async function loadAdminNotificationsUI() {
+  const box = document.getElementById("admin-notifications-box");
+  if (!box || !authState.isAdmin || !window.FireRecipeCloud?.fetchAdminNotifications) return;
+  try {
+    const notifs = await window.FireRecipeCloud.fetchAdminNotifications();
+    if (!notifs.length) {
+      box.classList.add("hidden");
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML =
+      `<strong style="font-size:0.74rem;color:var(--accent-terracotta);text-transform:uppercase;letter-spacing:0.06em;">Recent Name Changes (${notifs.length})</strong>` +
+      notifs
+        .slice(0, 5)
+        .map(
+          (n) => `
+        <div class="admin-notif-row">
+          <span><strong>${escapeHtml(n.oldName || "User")}</strong> → <strong>${escapeHtml(n.newName)}</strong> <small>(${escapeHtml(n.email || n.uid)})</small></span>
+          <button type="button" class="mini-link-btn" data-dismiss-notif="${escapeHtml(n.id)}">Dismiss</button>
+        </div>`
+        )
+        .join("");
+  } catch (_) {}
+}
+
+// 9. Hook into renderRecipeGrid & applyGlobalAppConfig cleanly
+const __origRenderRecipeGridV26 = renderRecipeGrid;
+renderRecipeGrid = function () {
+  __origRenderRecipeGridV26();
+  syncCommunitySubtabVisibility();
+  syncAzScrubBar();
+};
+
+const __origApplyGlobalAppConfigV26 = applyGlobalAppConfig;
+applyGlobalAppConfig = function (cfg) {
+  __origApplyGlobalAppConfigV26(cfg);
+  syncScheduledAnnouncementUI();
+};
+
+// 10. Wire all v26 events
+(function setupV26Events() {
+  // Community Sub-tabs (Dishes | Worldchat)
+  document.getElementById("community-subtabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-comm-tab]");
+    if (!btn) return;
+    __worldChatTab = btn.dataset.commTab;
+    document.querySelectorAll("[data-comm-tab]").forEach((b) => {
+      const act = b.dataset.commTab === __worldChatTab;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", String(act));
+    });
+    syncCommunitySubtabVisibility();
+  });
+
+  // Worldchat Send / Reactions / Delete
+  document.getElementById("worldchat-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!authState.user) {
+      openAuthModal();
+      showToast("Sign in to chat in Worldchat.");
+      return;
+    }
+    const inp = document.getElementById("worldchat-input");
+    const text = inp?.value.trim();
+    if (!text) return;
+    try {
+      await window.FireRecipeCloud.sendWorldChatMessage(authState.user, text, authState.user.photoURL || "");
+      inp.value = "";
+    } catch (err) {
+      showToast(err.message || "Could not send message.");
+    }
+  });
+  document.getElementById("worldchat-messages")?.addEventListener("click", async (e) => {
+    const reactBtn = e.target.closest("[data-wc-react]");
+    if (reactBtn) {
+      if (!authState.user) {
+        openAuthModal();
+        showToast("Sign in to react to messages.");
+        return;
+      }
+      try {
+        await window.FireRecipeCloud.toggleWorldChatReaction(reactBtn.dataset.wcId, reactBtn.dataset.wcReact, authState.user.uid);
+      } catch (_) {}
+      return;
+    }
+    const delBtn = e.target.closest("[data-wc-del]");
+    if (delBtn) {
+      try {
+        await window.FireRecipeCloud.deleteWorldChatMessage(delBtn.dataset.wcDel);
+        showToast("Message deleted.");
+      } catch (_) {}
+    }
+  });
+
+  // Sort By chips in View Dropdown (+ auto A-Z when switching to List!)
+  document.querySelectorAll("[data-sort-by]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.sortBy = btn.dataset.sortBy;
+      document.querySelectorAll("[data-sort-by]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderRecipeGrid();
+    });
+  });
+  document.querySelectorAll("#view-dropdown-menu [data-view='list']").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.sortBy = "az";
+      document.querySelectorAll("[data-sort-by]").forEach((b) => b.classList.toggle("active", b.dataset.sortBy === "az"));
+      setTimeout(syncAzScrubBar, 50);
+    });
+  });
+
+  // A-Z Scrub Bar pointer drag & tap
+  const azBar = document.getElementById("az-scrub-bar");
+  const handleAzPoint = (clientY) => {
+    if (!azBar) return;
+    const el = document.elementFromPoint(azBar.getBoundingClientRect().left + 8, clientY);
+    const L = el?.dataset?.az;
+    if (L) jumpToAzLetter(L);
+  };
+  let azDragging = false;
+  azBar?.addEventListener("pointerdown", (e) => {
+    azDragging = true;
+    azBar.setPointerCapture?.(e.pointerId);
+    handleAzPoint(e.clientY);
+  });
+  azBar?.addEventListener("pointermove", (e) => {
+    if (azDragging) handleAzPoint(e.clientY);
+  });
+  const endAz = () => {
+    azDragging = false;
+    setTimeout(() => document.getElementById("az-scrub-bubble")?.classList.add("hidden"), 320);
+  };
+  azBar?.addEventListener("pointerup", endAz);
+  azBar?.addEventListener("pointercancel", endAz);
+
+  // Duplicates Cleanup modal & triggers
+  document.getElementById("open-duplicates-btn")?.addEventListener("click", openDuplicatesModal);
+  document.getElementById("settings-cleanup-dupes-btn")?.addEventListener("click", () => {
+    closeSettingsModal({ restoreFocus: false });
+    setTimeout(openDuplicatesModal, 180);
+  });
+  document.getElementById("close-duplicates-btn")?.addEventListener("click", closeDuplicatesModal);
+  document.getElementById("delete-duplicates-btn")?.addEventListener("click", () => {
+    const ids = new Set(Array.from(document.querySelectorAll(".dup-check:checked")).map((c) => c.value));
+    if (!ids.size) return;
+    state.recipes = state.recipes.filter((r) => !ids.has(r.id));
+    saveRecipes();
+    ids.forEach((id) => {
+      if (authState.user && window.FireRecipeCloud?.deleteRecipeDoc) {
+        window.FireRecipeCloud.deleteRecipeDoc(authState.user.uid, id).catch(() => {});
+      }
+    });
+    renderRecipeGrid();
+    closeDuplicatesModal();
+    showToast(`Removed ${ids.size} duplicate dish${ids.size === 1 ? "" : "es"}.`);
+  });
+
+  // Clear Local Dishes button (with safe confirmation)
+  document.getElementById("clear-local-dishes-btn")?.addEventListener("click", () => {
+    if (!confirm("Clear ALL dishes saved locally in this browser? (Cloud copies in your account stay untouched.)")) return;
+    state.recipes = [];
+    saveRecipes();
+    renderRecipeGrid();
+    showToast("Cleared local dishes.");
+  });
+
+  // Timer Chime Sound Selector
+  const chimeSel = document.getElementById("chime-sound-select");
+  if (chimeSel) {
+    chimeSel.value = state.settings.chimeTone || "bell";
+    chimeSel.addEventListener("change", () => {
+      state.settings.chimeTone = chimeSel.value;
+      saveSettings();
+      playKitchenChime({ test: true, toneOverride: chimeSel.value });
+    });
+  }
+
+  // Selfie Avatar Upload + Remove (overwrites photoURL in place to save space!)
+  document.getElementById("settings-avatar-file-input")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !authState.user) return;
+    try {
+      const dataUrl = await compressAvatarToDataUrl(file);
+      await window.FireRecipeCloud.updateUserPhotoURL(authState.user, dataUrl);
+      authState.user.photoURL = dataUrl;
+      updateAccountUI();
+      document.getElementById("remove-avatar-btn")?.classList.remove("hidden");
+      showToast("Selfie avatar updated!");
+    } catch (err) {
+      showToast(err.message || "Could not upload selfie.");
+    } finally {
+      e.target.value = "";
+    }
+  });
+  document.getElementById("remove-avatar-btn")?.addEventListener("click", async () => {
+    if (!authState.user) return;
+    try {
+      await window.FireRecipeCloud.updateUserPhotoURL(authState.user, "");
+      authState.user.photoURL = "";
+      updateAccountUI();
+      document.getElementById("remove-avatar-btn")?.classList.add("hidden");
+      showToast("Avatar removed.");
+    } catch (_) {}
+  });
+
+  // Inline Display Name Editor + Admin Notification
+  document.getElementById("edit-display-name-btn")?.addEventListener("click", () => {
+    const form = document.getElementById("inline-name-edit-form");
+    const inp = document.getElementById("inline-name-edit-input");
+    if (!form || !inp) return;
+    inp.value = authState.user?.displayName || "";
+    form.classList.remove("hidden");
+    inp.focus();
+  });
+  document.getElementById("inline-name-cancel-btn")?.addEventListener("click", () => {
+    document.getElementById("inline-name-edit-form")?.classList.add("hidden");
+  });
+  document.getElementById("inline-name-edit-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!authState.user) return;
+    const newName = document.getElementById("inline-name-edit-input")?.value.trim();
+    if (!newName) return;
+    const oldName = authState.user.displayName || "";
+    try {
+      const saved = await window.FireRecipeCloud.updateUserDisplayName(authState.user, newName, oldName);
+      authState.user.displayName = saved;
+      updateAccountUI();
+      document.getElementById("inline-name-edit-form")?.classList.add("hidden");
+      showToast("Name updated (Admin notified).");
+    } catch (err) {
+      showToast(err.message || "Could not update name.");
+    }
+  });
+
+  // Admin Notifications dismiss
+  document.getElementById("admin-notifications-box")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-dismiss-notif]");
+    if (!btn) return;
+    await window.FireRecipeCloud.deleteAdminNotification(btn.dataset.dismissNotif).catch(() => {});
+    loadAdminNotificationsUI();
+  });
+  document.getElementById("open-admin-studio-btn")?.addEventListener("click", () => {
+    setTimeout(loadAdminNotificationsUI, 350);
+  });
+
+  // Sync scheduled announcement every 30s in case a start/end time rolls over while app is open
+  setInterval(syncScheduledAnnouncementUI, 30000);
+  syncScheduledAnnouncementUI();
+})();
+
+// Admin Users inline Edit Name + Delete Profile handler
+document.getElementById("admin-users-list")?.addEventListener("click", async (e) => {
+  const editBtn = e.target.closest("[data-admin-edit-user]");
+  if (editBtn) {
+    const uid = editBtn.dataset.adminEditUser;
+    const cur = editBtn.dataset.currentName || "";
+    const next = prompt("Edit user display name:", cur);
+    if (!next || !next.trim() || next.trim() === cur) return;
+    try {
+      await window.FireRecipeCloud.adminUpdateUserDisplayName(uid, next.trim());
+      showToast(`Updated name to "${next.trim()}".`);
+      loadAdminUsers();
+    } catch (err) {
+      showToast(err.message || "Could not update user.");
+    }
+    return;
+  }
+  const delBtn = e.target.closest("[data-admin-delete-user]");
+  if (delBtn) {
+    const uid = delBtn.dataset.adminDeleteUser;
+    const name = delBtn.dataset.userName || uid;
+    if (!confirm(`Remove "${name}"'s Firestore profile? (Use Firebase Auth ↗ link to delete their login email.)`)) return;
+    try {
+      await window.FireRecipeCloud.adminDeleteUserProfile(uid);
+      showToast(`Deleted profile for "${name}".`);
+      loadAdminUsers();
+    } catch (err) {
+      showToast(err.message || "Could not delete profile.");
+    }
+  }
+});
