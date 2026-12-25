@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=30";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=31";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -712,19 +712,66 @@ async function updateAppConfig(patch) {
   );
 }
 
-async function upsertPublicProfile(uid, { displayName, photoURL } = {}) {
+async function upsertPublicProfile(uid, { displayName, photoURL, touchPresence = false } = {}) {
   const inst = await ensureInitialized();
   if (!inst || !uid) return;
   const { doc, setDoc, serverTimestamp } = inst.fsMod;
-  const name = String(displayName || "Chef").trim().slice(0, 80) || "Chef";
-  const pic = typeof photoURL === "string" ? photoURL.slice(0, 149000) : "";
   const payload = {
     uid: String(uid),
-    displayName: name,
-    photoURL: pic,
     updatedAt: serverTimestamp()
   };
+  if (typeof displayName === "string" && displayName.trim()) {
+    payload.displayName = displayName.trim().slice(0, 80);
+  }
+  if (typeof photoURL === "string") {
+    payload.photoURL = photoURL.slice(0, 149000);
+  }
+  if (touchPresence) {
+    payload.lastActiveAt = serverTimestamp();
+  }
+  if (!payload.displayName) payload.displayName = "Chef";
   await setDoc(doc(inst.db, "publicProfiles", String(uid)), payload, { merge: true }).catch(() => {});
+}
+
+async function touchPublicPresence(user) {
+  if (!user?.uid) return;
+  await upsertPublicProfile(user.uid, {
+    displayName: user.displayName || "Chef",
+    photoURL: typeof user.photoURL === "string" ? user.photoURL : "",
+    touchPresence: true
+  });
+}
+
+async function backfillPublicProfilesFromUsers() {
+  const inst = await ensureInitialized();
+  if (!inst) return 0;
+  const { collection, getDocs, doc, setDoc, serverTimestamp } = inst.fsMod;
+  let added = 0;
+  try {
+    const [usersSnap, pubSnap] = await Promise.all([
+      getDocs(collection(inst.db, "users")),
+      getDocs(collection(inst.db, "publicProfiles"))
+    ]);
+    const existing = new Set(pubSnap.docs.map((d) => d.id));
+    for (const uDoc of usersSnap.docs) {
+      if (existing.has(uDoc.id)) continue;
+      const d = uDoc.data() || {};
+      const name = String(d.displayName || (d.email ? d.email.split("@")[0] : "Chef")).trim().slice(0, 80) || "Chef";
+      const pic = typeof d.photoURL === "string" ? d.photoURL.slice(0, 149000) : "";
+      await setDoc(
+        doc(inst.db, "publicProfiles", uDoc.id),
+        {
+          uid: uDoc.id,
+          displayName: name,
+          photoURL: pic,
+          updatedAt: serverTimestamp()
+        },
+        { merge: true }
+      ).catch(() => {});
+      added += 1;
+    }
+  } catch (_) {}
+  return added;
 }
 
 async function fetchPublicProfiles() {
@@ -739,10 +786,74 @@ async function fetchPublicProfiles() {
         uid: d.id,
         displayName: String(data.displayName || "Chef"),
         photoURL: typeof data.photoURL === "string" ? data.photoURL : "",
+        lastActiveAtMs: toMillis(data.lastActiveAt),
         updatedAtMs: toMillis(data.updatedAt)
       };
     })
     .sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+function getFriendRequestId(uidA, uidB) {
+  return [String(uidA || ""), String(uidB || "")].sort().join("_");
+}
+
+async function fetchFriendRelationships(uid) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid) return [];
+  const { collection, query, where, getDocs } = inst.fsMod;
+  const q = query(collection(inst.db, "friendRequests"), where("participants", "array-contains", String(uid)));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => {
+    const data = d.data() || {};
+    const otherUid = Array.isArray(data.participants)
+      ? data.participants.find((p) => p !== uid) || ""
+      : "";
+    return {
+      id: d.id,
+      fromUid: data.fromUid || "",
+      toUid: data.toUid || "",
+      otherUid,
+      status: data.status || "pending",
+      updatedAtMs: toMillis(data.updatedAt) || toMillis(data.createdAt)
+    };
+  });
+}
+
+async function sendFriendRequest(fromUid, toUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !fromUid || !toUid || fromUid === toUid) return;
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  const reqId = getFriendRequestId(fromUid, toUid);
+  const participants = [String(fromUid), String(toUid)].sort();
+  await setDoc(doc(inst.db, "friendRequests", reqId), {
+    participants,
+    fromUid: String(fromUid),
+    toUid: String(toUid),
+    status: "pending",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+}
+
+async function respondFriendRequest(fromUid, toUid, decision) {
+  const inst = await ensureInitialized();
+  if (!inst || !fromUid || !toUid) return;
+  const { doc, updateDoc, serverTimestamp } = inst.fsMod;
+  const reqId = getFriendRequestId(fromUid, toUid);
+  await updateDoc(doc(inst.db, "friendRequests", reqId), {
+    status: decision === "accepted" ? "accepted" : "rejected",
+    updatedAt: serverTimestamp()
+  });
+}
+
+async function removeFriendRelationship(uidA, uidB) {
+  const inst = await ensureInitialized();
+  if (!inst || !uidA || !uidB) return;
+  const { doc, deleteDoc } = inst.fsMod;
+  const reqId = getFriendRequestId(uidA, uidB);
+  await deleteDoc(doc(inst.db, "friendRequests", reqId)).catch(() => {});
+  // Clean up legacy v30 friend entry if present
+  await deleteDoc(doc(inst.db, "users", String(uidA), "friends", String(uidB))).catch(() => {});
 }
 
 async function fetchFriends(uid) {
@@ -1165,7 +1276,13 @@ window.FireRecipeCloud = {
   checkIsAdmin,
   ensurePendingUserProfile,
   upsertPublicProfile,
+  touchPublicPresence,
+  backfillPublicProfilesFromUsers,
   fetchPublicProfiles,
+  fetchFriendRelationships,
+  sendFriendRequest,
+  respondFriendRequest,
+  removeFriendRelationship,
   fetchFriends,
   addFriend,
   removeFriend,
