@@ -2610,6 +2610,319 @@ function initCozyRadio() {
 }
 
 /* ---------------------------------------------------------
+   11B. MILESTONE 3: FULL-SCREEN GUIDING COOK MODE ASSISTANT
+   - Phase 1: Ingredient Prep Checklist (Mise en Place)
+   - Phase 2: Big Step-by-Step Cards + Chef Tip + Read-Aloud Voice
+   - Floating Multi-Timers Bar + Web Audio Kitchen Bell Chime
+   - High-Contrast Kitchen Dark Mode Toggle + Screen Wake Lock
+   --------------------------------------------------------- */
+const cookState = {
+  recipe: null,
+  stepIndex: -1, // -1 = Prep checklist, 0..n-1 = Steps, n = Completed!
+  prepChecked: new Set(),
+  timers: [], // { id, label, totalSec, remainingSec, running, done }
+  tickInterval: null,
+  darkMode: false,
+  speaking: false
+};
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  cookState.speaking = false;
+  const lbl = document.getElementById("cook-voice-label");
+  const btn = document.getElementById("cook-voice-btn");
+  if (lbl) lbl.textContent = "Read";
+  if (btn) btn.classList.remove("is-active");
+}
+
+function speakCurrentCookStep() {
+  if (!("speechSynthesis" in window) || !cookState.recipe) {
+    showToast("Read-aloud voice isn't available in this browser.");
+    return;
+  }
+
+  if (cookState.speaking) {
+    stopSpeech();
+    return;
+  }
+
+  const r = cookState.recipe;
+  let textToRead = "";
+  if (cookState.stepIndex === -1) {
+    textToRead = `Prep checklist for ${r.title}. Gather ${r.ingredients.length} metric ingredients before starting step one.`;
+  } else if (cookState.stepIndex < r.steps.length) {
+    const st = r.steps[cookState.stepIndex];
+    textToRead = `Step ${cookState.stepIndex + 1}. ${st.text}`;
+    if (st.tip) textToRead += ` Chef tip: ${st.tip}`;
+  } else {
+    textToRead = `Congratulations! ${r.title} is ready to serve. Enjoy your meal!`;
+  }
+
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(textToRead);
+  utter.rate = 0.96;
+  utter.onstart = () => {
+    cookState.speaking = true;
+    const lbl = document.getElementById("cook-voice-label");
+    const btn = document.getElementById("cook-voice-btn");
+    if (lbl) lbl.textContent = "Stop";
+    if (btn) btn.classList.add("is-active");
+  };
+  utter.onend = () => stopSpeech();
+  utter.onerror = () => stopSpeech();
+  window.speechSynthesis.speak(utter);
+}
+
+function ensureCookTimerLoop() {
+  if (cookState.tickInterval) return;
+  cookState.tickInterval = setInterval(() => {
+    let anyChanged = false;
+    let anyRunning = false;
+
+    cookState.timers.forEach((t) => {
+      if (t.running && !t.done) {
+        anyRunning = true;
+        t.remainingSec = Math.max(0, t.remainingSec - 1);
+        anyChanged = true;
+        if (t.remainingSec === 0) {
+          t.running = false;
+          t.done = true;
+          if (state.settings.timerSound) playKitchenChime();
+          showToast(`Timer finished: ${t.label}`);
+        }
+      }
+    });
+
+    if (anyChanged) renderCookTimersBar();
+    if (!anyRunning) {
+      clearInterval(cookState.tickInterval);
+      cookState.tickInterval = null;
+    }
+  }, 1000);
+}
+
+function addCookTimer(label, minutes) {
+  const secs = Math.max(10, Math.round(minutes * 60));
+  cookState.timers.push({
+    id: `tm-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    label,
+    totalSec: secs,
+    remainingSec: secs,
+    running: true,
+    done: false
+  });
+  ensureCookTimerLoop();
+  renderCookTimersBar();
+  showToast(`Started ${minutes}m timer for ${label}`);
+}
+
+function renderCookTimersBar() {
+  const bar = document.getElementById("cook-timers-bar");
+  if (!bar) return;
+
+  if (cookState.timers.length === 0) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+    return;
+  }
+
+  bar.classList.remove("hidden");
+  bar.innerHTML = cookState.timers
+    .map(
+      (t) => `
+      <div class="cook-timer-pill ${t.done ? "is-done" : ""}" data-timer-id="${escapeHtml(t.id)}">
+        <span class="timer-pill-label">${escapeHtml(t.label)}</span>
+        <span class="timer-pill-clock">${t.done ? "DONE" : formatClock(t.remainingSec)}</span>
+        ${
+          !t.done
+            ? `<button type="button" class="timer-mini-btn" data-timer-action="toggle">${t.running ? "Pause" : "Resume"}</button>
+               <button type="button" class="timer-mini-btn" data-timer-action="plus">+1m</button>`
+            : ""
+        }
+        <button type="button" class="timer-mini-btn" data-timer-action="remove" aria-label="Remove timer">✕</button>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function openCookMode(recipe) {
+  if (!recipe) return;
+  cookState.recipe = recipe;
+  cookState.stepIndex = -1; // Always begin with Prep Checklist (Mise en Place)
+  cookState.prepChecked = new Set();
+  cookState.darkMode = document.documentElement.getAttribute("data-theme") === "dark";
+
+  closeRecipeModal();
+  const overlay = document.getElementById("cook-mode-overlay");
+  overlay.classList.remove("hidden");
+  overlay.classList.toggle("cook-dark", cookState.darkMode);
+  document.getElementById("cook-dark-toggle-btn").classList.toggle("is-active", cookState.darkMode);
+  document.getElementById("cook-dish-title").textContent = recipe.title;
+  document.body.style.overflow = "hidden";
+
+  syncWakeLock();
+  renderCookMode();
+  renderCookTimersBar();
+}
+
+function closeCookMode() {
+  stopSpeech();
+  clearInterval(cookState.tickInterval);
+  cookState.tickInterval = null;
+  document.getElementById("cook-mode-overlay").classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+function renderCookMode() {
+  const r = cookState.recipe;
+  if (!r) return;
+
+  const totalSteps = (r.steps || []).length;
+  const idx = cookState.stepIndex;
+  const phaseBadge = document.getElementById("cook-phase-badge");
+  const progressFill = document.getElementById("cook-progress-fill");
+  const body = document.getElementById("cook-mode-body");
+  const footer = document.getElementById("cook-mode-footer");
+
+  const currentServings = getEffectiveServings(r);
+  const scaleFactor = currentServings / (r.servings || 1);
+
+  if (idx === -1) {
+    // PHASE 1: INGREDIENT PREP CHECKLIST (Mise en Place)
+    phaseBadge.textContent = "Prep";
+    progressFill.style.width = "8%";
+
+    const readyCount = cookState.prepChecked.size;
+    const totalIng = (r.ingredients || []).length;
+    const itemsHtml = (r.ingredients || [])
+      .map((ing, i) => {
+        const checked = cookState.prepChecked.has(i);
+        const qty = formatMetricQuantity(ing.amount, ing.unit, scaleFactor);
+        return `
+          <li class="cook-prep-item ${checked ? "checked" : ""}" data-prep-idx="${i}">
+            <input type="checkbox" ${checked ? "checked" : ""} aria-label="Mark ${escapeHtml(ing.name)} ready" />
+            <span><strong class="ing-amount">${escapeHtml(qty)}</strong> ${escapeHtml(ing.name)}</span>
+          </li>
+        `;
+      })
+      .join("");
+
+    body.innerHTML = `
+      <div class="cook-stage-card liquid-glass">
+        <div class="cook-prep-head">
+          <div>
+            <h3>Ingredient Prep Checklist</h3>
+            <p class="cook-prep-sub">${readyCount} of ${totalIng} ready • Scaled for ${currentServings} ${currentServings === 1 ? "serving" : "servings"}</p>
+          </div>
+          <div class="card-servings-stepper" title="Adjust servings">
+            <button type="button" class="card-step-btn" data-cook-scale="-1" aria-label="Decrease servings">−</button>
+            <span class="card-servings-text">${currentServings} servings</span>
+            <button type="button" class="card-step-btn" data-cook-scale="1" aria-label="Increase servings">＋</button>
+          </div>
+        </div>
+        <ul class="cook-prep-list">${itemsHtml}</ul>
+      </div>
+    `;
+
+    footer.innerHTML = `
+      <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="exit">Back to Recipe</button>
+      <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="next">
+        ${ICONS.flame} <span>Begin Step 1</span>
+      </button>
+    `;
+  } else if (idx < totalSteps) {
+    // PHASE 2: BIG STEP-BY-STEP CARD
+    const step = r.steps[idx];
+    const pct = Math.round(((idx + 1) / totalSteps) * 100);
+    phaseBadge.textContent = `Step ${idx + 1}/${totalSteps}`;
+    progressFill.style.width = `${pct}%`;
+
+    const dotsHtml = r.steps
+      .map((_, sIdx) => {
+        const cls = sIdx === idx ? "active" : sIdx < idx ? "done" : "";
+        return `<button type="button" class="cook-dot ${cls}" data-cook-jump="${sIdx}" aria-label="Go to step ${sIdx + 1}">${sIdx + 1}</button>`;
+      })
+      .join("");
+
+    body.innerHTML = `
+      <div class="cook-stage-card liquid-glass">
+        <div class="cook-step-meta">
+          <span class="cook-step-kicker">Step ${idx + 1} of ${totalSteps}</span>
+          <div class="cook-step-dots" aria-label="Jump to step">${dotsHtml}</div>
+        </div>
+
+        <p class="cook-big-text">${escapeHtml(step.text)}</p>
+
+        ${
+          step.tip
+            ? `<div class="cook-tip-card"><strong>Chef Tip:</strong> ${escapeHtml(step.tip)}</div>`
+            : ""
+        }
+
+        <div class="cook-timer-launch-row">
+          ${
+            step.timerMinutes > 0
+              ? `<button type="button" class="glass-btn glass-btn-accent" data-start-timer="${step.timerMinutes}" data-timer-label="Step ${idx + 1}">
+                   ${ICONS.timer} <span>Start ${step.timerMinutes} min Timer</span>
+                 </button>`
+              : ""
+          }
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="1" data-timer-label="Step ${idx + 1}">+1m Timer</button>
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="3" data-timer-label="Step ${idx + 1}">+3m Timer</button>
+          <button type="button" class="glass-btn cook-quick-timer" data-start-timer="5" data-timer-label="Step ${idx + 1}">+5m Timer</button>
+        </div>
+      </div>
+    `;
+
+    footer.innerHTML = `
+      <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="prev">
+        ${idx === 0 ? "Prep Checklist" : "Previous Step"}
+      </button>
+      <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="next">
+        ${idx === totalSteps - 1 ? "Finish Dish" : "Next Step"}
+      </button>
+    `;
+
+    if (state.settings.autoReadVoice) {
+      speakCurrentCookStep();
+    }
+  } else {
+    // PHASE 3: COMPLETION CELEBRATION
+    phaseBadge.textContent = "Done";
+    progressFill.style.width = "100%";
+
+    body.innerHTML = `
+      <div class="cook-stage-card cook-done-card liquid-glass">
+        <img src="assets/logo-3d.svg?v=10" alt="FireRecipe" class="cook-done-logo" />
+        <h3>Dish Complete!</h3>
+        <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy. Great cooking!</p>
+        <div class="cook-timer-launch-row" style="justify-content:center;">
+          <button type="button" class="glass-btn" data-cook-action="share">${ICONS.share} <span>Share PNG</span></button>
+          <button type="button" class="glass-btn" data-cook-action="restart">Cook Again</button>
+        </div>
+      </div>
+    `;
+
+    footer.innerHTML = `
+      <button type="button" class="glass-btn cook-nav-btn" data-cook-nav="prev">Last Step</button>
+      <button type="button" class="glass-btn glass-btn-accent cook-nav-btn" data-cook-nav="exit">Done — Back to Cookbook</button>
+    `;
+
+    if (state.settings.timerSound) playKitchenChime();
+  }
+}
+
+/* ---------------------------------------------------------
    12. EVENT LISTENERS
    --------------------------------------------------------- */
 function syncSearchInputs(value) {
@@ -2767,8 +3080,9 @@ function setupEventListeners() {
       return;
     }
 
-    if (e.target.closest("#start-cook-mode-btn")) {
-      showToast("Guiding Cook Mode Assistant arrives next in Milestone 3!");
+    if (e.target.closest("#start-cook-mode-btn") && state.openRecipeId) {
+      const rec = state.recipes.find((r) => r.id === state.openRecipeId);
+      if (rec) openCookMode(rec);
     }
   });
 
@@ -3019,9 +3333,118 @@ function setupEventListeners() {
   });
   document.getElementById("restore-starters-btn").addEventListener("click", restoreStarterRecipes);
 
+  // Milestone 3: Guiding Cook Mode Assistant Listeners
+  document.getElementById("cook-close-btn").addEventListener("click", closeCookMode);
+  document.getElementById("cook-voice-btn").addEventListener("click", speakCurrentCookStep);
+  document.getElementById("cook-dark-toggle-btn").addEventListener("click", (e) => {
+    cookState.darkMode = !cookState.darkMode;
+    document.getElementById("cook-mode-overlay").classList.toggle("cook-dark", cookState.darkMode);
+    e.currentTarget.classList.toggle("is-active", cookState.darkMode);
+  });
+
+  document.getElementById("cook-mode-body").addEventListener("click", (e) => {
+    const scaleBtn = e.target.closest("[data-cook-scale]");
+    if (scaleBtn && cookState.recipe) {
+      adjustRecipeServings(cookState.recipe.id, Number(scaleBtn.dataset.cookScale));
+      renderCookMode();
+      return;
+    }
+
+    const prepItem = e.target.closest("[data-prep-idx]");
+    if (prepItem) {
+      const i = Number(prepItem.dataset.prepIdx);
+      const isChecked = !cookState.prepChecked.has(i);
+      if (isChecked) cookState.prepChecked.add(i);
+      else cookState.prepChecked.delete(i);
+      renderCookMode();
+      return;
+    }
+
+    const jumpBtn = e.target.closest("[data-cook-jump]");
+    if (jumpBtn) {
+      stopSpeech();
+      cookState.stepIndex = Number(jumpBtn.dataset.cookJump);
+      renderCookMode();
+      return;
+    }
+
+    const timerBtn = e.target.closest("[data-start-timer]");
+    if (timerBtn) {
+      addCookTimer(timerBtn.dataset.timerLabel || "Timer", Number(timerBtn.dataset.startTimer));
+      return;
+    }
+
+    const actionBtn = e.target.closest("[data-cook-action]");
+    if (actionBtn && cookState.recipe) {
+      if (actionBtn.dataset.cookAction === "share") shareRecipeAsPng(cookState.recipe);
+      else if (actionBtn.dataset.cookAction === "restart") {
+        cookState.stepIndex = -1;
+        cookState.prepChecked.clear();
+        renderCookMode();
+      }
+    }
+  });
+
+  document.getElementById("cook-mode-footer").addEventListener("click", (e) => {
+    const nav = e.target.closest("[data-cook-nav]");
+    if (!nav || !cookState.recipe) return;
+    stopSpeech();
+    const action = nav.dataset.cookNav;
+    if (action === "exit") {
+      closeCookMode();
+    } else if (action === "next") {
+      cookState.stepIndex = Math.min(cookState.recipe.steps.length, cookState.stepIndex + 1);
+      renderCookMode();
+    } else if (action === "prev") {
+      cookState.stepIndex = Math.max(-1, cookState.stepIndex - 1);
+      renderCookMode();
+    }
+  });
+
+  document.getElementById("cook-timers-bar").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-timer-action]");
+    if (!btn) return;
+    const pill = btn.closest("[data-timer-id]");
+    const id = pill?.dataset.timerId;
+    const t = cookState.timers.find((x) => x.id === id);
+    if (!t) return;
+    const act = btn.dataset.timerAction;
+    if (act === "toggle") {
+      t.running = !t.running;
+      if (t.running) ensureCookTimerLoop();
+    } else if (act === "plus") {
+      t.remainingSec += 60;
+      t.done = false;
+      t.running = true;
+      ensureCookTimerLoop();
+    } else if (act === "remove") {
+      cookState.timers = cookState.timers.filter((x) => x.id !== id);
+    }
+    renderCookTimersBar();
+  });
+
   document.addEventListener("visibilitychange", syncWakeLock);
 
   document.addEventListener("keydown", (e) => {
+    const cookOpen = !document.getElementById("cook-mode-overlay").classList.contains("hidden");
+    if (cookOpen && cookState.recipe) {
+      if (e.key === "ArrowRight") {
+        stopSpeech();
+        cookState.stepIndex = Math.min(cookState.recipe.steps.length, cookState.stepIndex + 1);
+        renderCookMode();
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        stopSpeech();
+        cookState.stepIndex = Math.max(-1, cookState.stepIndex - 1);
+        renderCookMode();
+        return;
+      }
+      if (e.key === "Escape") {
+        closeCookMode();
+        return;
+      }
+    }
     if (introActive && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
       dismissIntroSplash();
       return;
