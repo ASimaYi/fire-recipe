@@ -12,7 +12,27 @@
 const STORAGE_KEY = "fireRecipe_cookbook_v4";
 const VIEW_MODE_KEY = "fireRecipe_viewMode_v1";
 const SETTINGS_KEY = "fireRecipe_settings_v1";
+const LIBRARIES_KEY = "fireRecipe_libraries_v1";
+const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
+const DEFAULT_LIBRARIES = ["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
 const DEFAULT_COVER = "assets/default-dish.svg";
+
+function loadActiveLibraries() {
+  try {
+    const raw = localStorage.getItem(LIBRARIES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed);
+    }
+  } catch (_) {}
+  return new Set(DEFAULT_LIBRARIES);
+}
+
+function saveActiveLibraries() {
+  try {
+    localStorage.setItem(LIBRARIES_KEY, JSON.stringify(Array.from(state.activeLibraries)));
+  } catch (_) {}
+}
 
 /* ---------------------------------------------------------
    0. CLEAN APPLE-STYLE SVG ICONS (Zero Emojis on Buttons!)
@@ -740,7 +760,7 @@ const state = {
   deleteConfirmTimer: null,
   dishSearchTimer: null,
   lastWorldMeals: [],
-  activeLibraries: new Set(["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"]),
+  activeLibraries: loadActiveLibraries(),
   exportSearch: "",
   exportSelectedIds: new Set(),
   exportSelectionInitialized: false
@@ -815,8 +835,14 @@ function popOverlayHistory(overlayId, fromPopstate = false) {
 }
 
 function getTopOpenModalEl() {
+  const walkEl = document.getElementById("walkthrough-overlay");
+  if (walkEl && !walkEl.classList.contains("hidden")) return walkEl;
   const cookEl = document.getElementById("cook-mode-overlay");
   if (cookEl && !cookEl.classList.contains("hidden")) return cookEl;
+  const mergeEl = document.getElementById("sync-merge-modal");
+  if (mergeEl && !mergeEl.classList.contains("hidden")) return mergeEl;
+  const authEl = document.getElementById("auth-modal");
+  if (authEl && !authEl.classList.contains("hidden")) return authEl;
   const editorEl = document.getElementById("editor-modal");
   if (editorEl && !editorEl.classList.contains("hidden")) return editorEl;
   const settingsEl = document.getElementById("settings-modal");
@@ -839,6 +865,7 @@ function loadSettings() {
 
 function saveSettings() {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  if (typeof scheduleCloudProfileSync === "function") scheduleCloudProfileSync();
 }
 
 function applyTheme() {
@@ -1168,6 +1195,7 @@ function dismissIntroSplash() {
   splash.classList.add("intro-exit");
   setTimeout(() => {
     cancelAnimationFrame(introRafId);
+    maybeStartFirstRunWalkthrough();
   }, 360);
 }
 
@@ -3300,6 +3328,7 @@ function handleRecipeFormSubmit(e) {
   }
 
   if (!saveRecipes()) return;
+  if (typeof syncRecipeUpsertToCloud === "function") syncRecipeUpsertToCloud(recipePayload);
   closeEditorModal();
   renderRecipeGrid();
   showToast(existing ? `Updated "${recipePayload.title}"` : `Saved "${recipePayload.title}" to FireRecipe!`);
@@ -3311,6 +3340,7 @@ function deleteRecipeById(recipeId) {
   state.recipes = state.recipes.filter((r) => r.id !== recipeId);
   delete state.customServings[recipeId];
   saveRecipes();
+  if (typeof syncRecipeDeleteToCloud === "function") syncRecipeDeleteToCloud(recipeId);
   closeRecipeModal();
   renderRecipeGrid();
   showToast(`Deleted "${rec.title}"`);
@@ -3667,6 +3697,7 @@ function handleImportJsonFile(file) {
         }
       });
       saveRecipes();
+      if (typeof syncBatchRecipesToCloud === "function") syncBatchRecipesToCloud(state.recipes);
       renderRecipeGrid();
       updateBackupStats();
       showToast(`Imported ${added} ${added === 1 ? "dish" : "dishes"} into your cookbook!`);
@@ -3691,6 +3722,7 @@ function restoreStarterRecipes() {
     return;
   }
   saveRecipes();
+  if (typeof syncBatchRecipesToCloud === "function") syncBatchRecipesToCloud(state.recipes);
   renderRecipeGrid();
   updateBackupStats();
   showToast(`Restored ${restored} starter ${restored === 1 ? "dish" : "dishes"}!`);
@@ -4762,6 +4794,7 @@ function setupEventListeners() {
     if (!item) return;
     state.viewMode = item.dataset.view;
     localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
+    if (typeof scheduleCloudProfileSync === "function") scheduleCloudProfileSync();
     updateViewModeUI();
     closeViewDropdown({ restoreFocus: true });
   });
@@ -4809,6 +4842,7 @@ function setupEventListeners() {
       if (rec) {
         rec.favorite = !rec.favorite;
         saveRecipes();
+        syncRecipeUpsertToCloud(rec);
         renderRecipeGrid();
         showToast(rec.favorite ? `Saved "${rec.title}" to Favorites` : "Removed from Favorites");
       }
@@ -4938,6 +4972,8 @@ function setupEventListeners() {
     if (!id) return;
     if (e.target.checked) state.activeLibraries.add(id);
     else state.activeLibraries.delete(id);
+    saveActiveLibraries();
+    if (typeof scheduleCloudProfileSync === "function") scheduleCloudProfileSync();
     updateLibraryBadge();
   });
 
@@ -5428,8 +5464,14 @@ function setupEventListeners() {
   window.addEventListener("popstate", (e) => {
     if (isTransitioningOverlay) return;
     const nextOverlay = e.state?.fireOverlay || null;
-    if (!document.getElementById("cook-mode-overlay").classList.contains("hidden") && nextOverlay !== "cook") {
+    if (!document.getElementById("walkthrough-overlay")?.classList.contains("hidden") && nextOverlay !== "walkthrough") {
+      closeWalkthrough({ markDone: true, fromPopstate: true });
+    } else if (!document.getElementById("cook-mode-overlay").classList.contains("hidden") && nextOverlay !== "cook") {
       closeCookMode({ fromPopstate: true });
+    } else if (!document.getElementById("sync-merge-modal")?.classList.contains("hidden") && nextOverlay !== "merge") {
+      closeSyncMergeModal({ fromPopstate: true });
+    } else if (!document.getElementById("auth-modal")?.classList.contains("hidden") && nextOverlay !== "auth") {
+      closeAuthModal({ fromPopstate: true });
     } else if (!document.getElementById("editor-modal").classList.contains("hidden") && nextOverlay !== "editor") {
       closeEditorModal({ fromPopstate: true });
     } else if (!document.getElementById("settings-modal").classList.contains("hidden") && nextOverlay !== "settings") {
@@ -5481,6 +5523,25 @@ function setupEventListeners() {
       }
     }
 
+    if (walkthroughState.active) {
+      if (e.key === "ArrowRight") {
+        if (walkthroughState.index < walkthroughState.steps.length - 1) {
+          walkthroughState.index += 1;
+          renderWalkthroughStep();
+        } else {
+          closeWalkthrough({ markDone: true });
+        }
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        if (walkthroughState.index > 0) {
+          walkthroughState.index -= 1;
+          renderWalkthroughStep();
+        }
+        return;
+      }
+    }
+
     if (introActive && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) {
       dismissIntroSplash();
       return;
@@ -5488,6 +5549,11 @@ function setupEventListeners() {
 
     if (e.key === "Escape") {
       // Single-layer Escape precedence
+      const walkOverlay = document.getElementById("walkthrough-overlay");
+      if (walkOverlay && !walkOverlay.classList.contains("hidden")) {
+        closeWalkthrough({ markDone: true });
+        return;
+      }
       const ingPortalEl = document.getElementById("editor-autocomplete-portal");
       if (ingPortalEl && !ingPortalEl.classList.contains("hidden")) {
         const targetBack = activeIngredientInput;
@@ -5523,6 +5589,16 @@ function setupEventListeners() {
         closeMobileSearchPopover({ restoreFocus: true });
         return;
       }
+      const mergeModalEl = document.getElementById("sync-merge-modal");
+      if (mergeModalEl && !mergeModalEl.classList.contains("hidden")) {
+        closeSyncMergeModal();
+        return;
+      }
+      const authModalEl = document.getElementById("auth-modal");
+      if (authModalEl && !authModalEl.classList.contains("hidden")) {
+        closeAuthModal();
+        return;
+      }
       if (!document.getElementById("editor-modal").classList.contains("hidden")) {
         closeEditorModal();
         return;
@@ -5544,12 +5620,869 @@ function setupEventListeners() {
 }
 
 /* ---------------------------------------------------------
+   12.5 MOBILE ZOOM GUARD (Prevent double-tap & pinch zoom on phones)
+   --------------------------------------------------------- */
+function initMobileZoomGuard() {
+  // Block iOS Safari multi-touch pinch gesture events
+  ["gesturestart", "gesturechange", "gestureend"].forEach((evt) => {
+    document.addEventListener(
+      evt,
+      (e) => {
+        e.preventDefault();
+      },
+      { passive: false }
+    );
+  });
+
+  // Prevent rapid double-tap zoom on buttons/cards without blocking text inputs
+  let lastTouchEnd = 0;
+  document.addEventListener(
+    "touchend",
+    (e) => {
+      const target = e.target;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    },
+    { passive: false }
+  );
+}
+
+/* ---------------------------------------------------------
+   12.6 INTERACTIVE SPOTLIGHT WALKTHROUGH (New Users + Settings Replay)
+   --------------------------------------------------------- */
+const WALKTHROUGH_STEPS = [
+  {
+    title: "Search & World Libraries",
+    body: "Search your saved cookbook or tap New to discover recipes from 5 global, zero-key food and drink libraries.",
+    desktopSelector: "#menubar-search-wrap",
+    mobileSelector: '[data-dock="search"]',
+    radius: 18
+  },
+  {
+    title: "Create & Auto-Fill Dishes",
+    body: "Add your own recipe with metric ingredients, smart autocomplete, auto-nutrition, and one-tap dish auto-fill.",
+    desktopSelector: "#add-recipe-btn",
+    mobileSelector: '[data-dock="add"]',
+    radius: 18
+  },
+  {
+    title: "Switch Layout Views",
+    body: "Choose Gallery for big photos and nutrition cards, Compact for side-by-side browsing, or List for quick scanning.",
+    desktopSelector: "#view-dropdown-btn",
+    mobileSelector: "#view-dropdown-btn",
+    radius: 16
+  },
+  {
+    title: "Scale Servings Live",
+    body: "Tap − or + on any dish card to instantly adjust metric ingredient amounts (g, kg, ml, L) for your crowd.",
+    desktopSelector: ".card-servings-stepper",
+    mobileSelector: ".card-servings-stepper",
+    radius: 16
+  },
+  {
+    title: "Multi-Dish Cook Mode",
+    body: "Open any dish to launch guided steps with checklists, voice read-aloud, and independent timers running in the background.",
+    desktopSelector: ".recipe-card",
+    mobileSelector: "#dock-cook-btn",
+    radius: 22
+  },
+  {
+    title: "Account, Sync & Tips",
+    body: "Use your Account chip for Email or Google Cloud Sync (optional Guest mode works too), or open Settings to replay this tour anytime.",
+    desktopSelector: "#settings-btn",
+    mobileSelector: "#settings-btn",
+    radius: 18
+  }
+];
+
+const walkthroughState = {
+  active: false,
+  index: 0,
+  steps: []
+};
+
+function isElementVisibleForTour(el) {
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+}
+
+function getResolvedTourSteps() {
+  const isMobile = window.innerWidth <= 680;
+  return WALKTHROUGH_STEPS.map((step) => {
+    const primarySel = isMobile ? step.mobileSelector : step.desktopSelector;
+    const fallbackSel = isMobile ? step.desktopSelector : step.mobileSelector;
+    const el =
+      (primarySel && document.querySelector(primarySel)) ||
+      (fallbackSel && document.querySelector(fallbackSel));
+    return isElementVisibleForTour(el) ? { ...step, targetEl: el } : null;
+  }).filter(Boolean);
+}
+
+function positionWalkthroughCard(step) {
+  const spotlight = document.getElementById("walkthrough-spotlight");
+  const card = document.getElementById("walkthrough-card");
+  if (!spotlight || !card || !step?.targetEl) return;
+
+  const rect = step.targetEl.getBoundingClientRect();
+  const pad = 7;
+  const top = Math.max(8, rect.top - pad);
+  const left = Math.max(8, rect.left - pad);
+  const width = Math.min(window.innerWidth - 16, rect.width + pad * 2);
+  const height = Math.min(window.innerHeight - 16, rect.height + pad * 2);
+
+  spotlight.style.top = `${top}px`;
+  spotlight.style.left = `${left}px`;
+  spotlight.style.width = `${width}px`;
+  spotlight.style.height = `${height}px`;
+  spotlight.style.borderRadius = `${step.radius || 16}px`;
+
+  // Measure card then position cleanly below or above spotlight within viewport
+  const cardRect = card.getBoundingClientRect();
+  const cardW = cardRect.width || Math.min(320, window.innerWidth - 28);
+  const cardH = cardRect.height || 180;
+  const margin = 14;
+
+  let cardTop = rect.bottom + margin;
+  if (cardTop + cardH > window.innerHeight - margin) {
+    cardTop = rect.top - cardH - margin;
+  }
+  if (cardTop < margin) {
+    cardTop = Math.max(margin, (window.innerHeight - cardH) / 2);
+  }
+
+  let cardLeft = rect.left + rect.width / 2 - cardW / 2;
+  cardLeft = Math.max(margin, Math.min(cardLeft, window.innerWidth - cardW - margin));
+
+  card.style.top = `${Math.round(cardTop)}px`;
+  card.style.left = `${Math.round(cardLeft)}px`;
+}
+
+function renderWalkthroughStep() {
+  const overlay = document.getElementById("walkthrough-overlay");
+  if (!overlay || !walkthroughState.active) return;
+  const step = walkthroughState.steps[walkthroughState.index];
+  if (!step) {
+    closeWalkthrough({ markDone: true });
+    return;
+  }
+
+  // Smoothly scroll target into view if needed (cards below fold on mobile)
+  try {
+    step.targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (_) {}
+
+  document.getElementById("walkthrough-step-counter").textContent =
+    `${walkthroughState.index + 1} of ${walkthroughState.steps.length}`;
+  document.getElementById("walkthrough-title").textContent = step.title;
+  document.getElementById("walkthrough-body").textContent = step.body;
+
+  const backBtn = document.getElementById("walkthrough-back-btn");
+  const nextBtn = document.getElementById("walkthrough-next-btn");
+  if (backBtn) backBtn.disabled = walkthroughState.index === 0;
+  if (nextBtn) {
+    nextBtn.textContent =
+      walkthroughState.index === walkthroughState.steps.length - 1 ? "Get Started" : "Next";
+  }
+
+  const dotsEl = document.getElementById("walkthrough-dots");
+  if (dotsEl) {
+    dotsEl.innerHTML = walkthroughState.steps
+      .map((_, i) => `<span class="walkthrough-dot${i === walkthroughState.index ? " active" : ""}"></span>`)
+      .join("");
+  }
+
+  positionWalkthroughCard(step);
+  // Reposition once more after scrollIntoView settles
+  setTimeout(() => {
+    if (walkthroughState.active) positionWalkthroughCard(step);
+  }, 240);
+}
+
+function startWalkthrough() {
+  const overlay = document.getElementById("walkthrough-overlay");
+  if (!overlay) return;
+  // Detect whether any modal with a history entry is open so popstate settles before spotlight opens
+  const hadOpenModal = Boolean(
+    !document.getElementById("settings-modal")?.classList.contains("hidden") ||
+    !document.getElementById("recipe-modal")?.classList.contains("hidden") ||
+    !document.getElementById("editor-modal")?.classList.contains("hidden") ||
+    !document.getElementById("auth-modal")?.classList.contains("hidden") ||
+    !document.getElementById("sync-merge-modal")?.classList.contains("hidden")
+  );
+  // Close any open modal/dropdown so spotlight targets real UI cleanly
+  closeViewDropdown();
+  closeSettingsModal({ restoreFocus: false });
+  closeRecipeModal({ restoreFocus: false });
+  closeEditorModal({ restoreFocus: false });
+  closeAuthModal({ restoreFocus: false });
+  closeSyncMergeModal();
+
+  const openTourNow = () => {
+    const resolved = getResolvedTourSteps();
+    if (!resolved.length) return;
+    walkthroughState.steps = resolved;
+    walkthroughState.index = 0;
+    walkthroughState.active = true;
+    overlay.classList.remove("hidden");
+    pushOverlayHistory("walkthrough");
+    renderWalkthroughStep();
+  };
+
+  if (hadOpenModal) {
+    setTimeout(openTourNow, 180);
+  } else {
+    openTourNow();
+  }
+}
+
+function closeWalkthrough({ markDone = true, fromPopstate = false } = {}) {
+  const overlay = document.getElementById("walkthrough-overlay");
+  if (!overlay || overlay.classList.contains("hidden")) return;
+  walkthroughState.active = false;
+  overlay.classList.add("hidden");
+  popOverlayHistory("walkthrough", fromPopstate);
+  if (markDone) {
+    try {
+      localStorage.setItem(WALKTHROUGH_KEY, "1");
+    } catch (_) {}
+  }
+}
+
+function maybeStartFirstRunWalkthrough() {
+  try {
+    if (localStorage.getItem(WALKTHROUGH_KEY)) return;
+  } catch (_) {
+    return;
+  }
+  setTimeout(() => {
+    if (!getTopOpenModalEl() && !introActive) {
+      startWalkthrough();
+    }
+  }, 280);
+}
+
+/* ---------------------------------------------------------
+   12.7 MILESTONE 5: FIREBASE AUTH & FIRESTORE CLOUD SYNC
+   --------------------------------------------------------- */
+const authState = {
+  configured: false,
+  ready: false,
+  user: null,
+  syncing: false,
+  lastSyncedAt: null,
+  mode: "signin", // "signin" | "signup"
+  pendingMerge: null // { uid, cloudProfile, cloudRecipes }
+};
+
+let cloudProfileSyncTimer = null;
+
+function getUserInitials(user) {
+  const source = (user?.displayName || user?.email || "C").trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
+}
+
+function formatLastSynced(ts) {
+  if (!ts) return "Synced just now";
+  const d = new Date(ts);
+  return `Synced ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function updateAccountUI() {
+  const user = authState.user;
+  const initials = user ? getUserInitials(user) : "";
+
+  // Top Header Account Chip
+  const chipAvatar = document.getElementById("account-btn-avatar");
+  const chipInitials = document.getElementById("account-btn-initials");
+  const chipIcon = document.getElementById("account-btn-icon");
+  const syncDot = document.getElementById("account-sync-dot");
+
+  if (user) {
+    chipIcon?.classList.add("hidden");
+    if (user.photoURL && chipAvatar) {
+      chipAvatar.src = user.photoURL;
+      chipAvatar.classList.remove("hidden");
+      chipInitials?.classList.add("hidden");
+    } else {
+      chipAvatar?.classList.add("hidden");
+      if (chipInitials) {
+        chipInitials.textContent = initials;
+        chipInitials.classList.remove("hidden");
+      }
+    }
+    if (syncDot) {
+      syncDot.classList.remove("hidden");
+      syncDot.classList.toggle("is-syncing", authState.syncing);
+    }
+  } else {
+    chipAvatar?.classList.add("hidden");
+    chipInitials?.classList.add("hidden");
+    chipIcon?.classList.remove("hidden");
+    syncDot?.classList.add("hidden");
+  }
+
+  // Settings Account Card
+  const statusPill = document.getElementById("account-status-pill");
+  const signedOutView = document.getElementById("account-signed-out-view");
+  const signedInView = document.getElementById("account-signed-in-view");
+  const signedOutHint = document.getElementById("account-signed-out-hint");
+
+  if (user) {
+    signedOutView?.classList.add("hidden");
+    signedInView?.classList.remove("hidden");
+    if (statusPill) {
+      statusPill.textContent = authState.syncing ? "Syncing..." : "Cloud Connected";
+      statusPill.classList.add("is-connected");
+      statusPill.classList.remove("is-setup");
+    }
+    const nameEl = document.getElementById("settings-account-name");
+    const emailEl = document.getElementById("settings-account-email");
+    const syncEl = document.getElementById("settings-sync-status");
+    const lgAvatar = document.getElementById("settings-account-avatar");
+    const lgInitials = document.getElementById("settings-account-initials");
+    if (nameEl) nameEl.textContent = user.displayName || "Chef";
+    if (emailEl) emailEl.textContent = user.email || "";
+    if (syncEl) {
+      syncEl.textContent = authState.syncing
+        ? "Syncing with Firestore..."
+        : formatLastSynced(authState.lastSyncedAt);
+    }
+    if (user.photoURL && lgAvatar) {
+      lgAvatar.src = user.photoURL;
+      lgAvatar.classList.remove("hidden");
+      lgInitials?.classList.add("hidden");
+    } else {
+      lgAvatar?.classList.add("hidden");
+      if (lgInitials) {
+        lgInitials.textContent = initials;
+        lgInitials.classList.remove("hidden");
+      }
+    }
+  } else {
+    signedOutView?.classList.remove("hidden");
+    signedInView?.classList.add("hidden");
+    if (statusPill) {
+      statusPill.textContent = authState.configured ? "Guest Mode" : "Setup Needed";
+      statusPill.classList.remove("is-connected");
+      statusPill.classList.toggle("is-setup", !authState.configured);
+    }
+    if (signedOutHint) {
+      signedOutHint.textContent = authState.configured
+        ? "Sign in with Email or Google to back up and sync your recipes, favorites, settings, and library choices across devices."
+        : "Using Guest Mode locally. Connect your free Firebase Spark project in firebase-config.js (see FIREBASE_SETUP.md) to enable account login and cloud sync.";
+    }
+  }
+
+  // Auth modal notice banner
+  const unconfBanner = document.getElementById("auth-unconfigured-banner");
+  if (unconfBanner) {
+    unconfBanner.classList.toggle("hidden", authState.configured);
+  }
+}
+
+function setAuthFeedback({ error = "", info = "" }) {
+  const errEl = document.getElementById("auth-error");
+  const infoEl = document.getElementById("auth-info");
+  if (errEl) {
+    errEl.textContent = error;
+    errEl.classList.toggle("hidden", !error);
+  }
+  if (infoEl) {
+    infoEl.textContent = info;
+    infoEl.classList.toggle("hidden", !info);
+  }
+}
+
+function setAuthMode(mode) {
+  authState.mode = mode === "signup" ? "signup" : "signin";
+  const isSignup = authState.mode === "signup";
+  document.getElementById("auth-tab-signin")?.classList.toggle("active", !isSignup);
+  document.getElementById("auth-tab-signup")?.classList.toggle("active", isSignup);
+  document.getElementById("auth-tab-signin")?.setAttribute("aria-selected", String(!isSignup));
+  document.getElementById("auth-tab-signup")?.setAttribute("aria-selected", String(isSignup));
+  document.getElementById("auth-name-wrap")?.classList.toggle("hidden", !isSignup);
+  const submitBtn = document.getElementById("auth-submit-btn");
+  if (submitBtn) submitBtn.textContent = isSignup ? "Create Account" : "Sign In";
+  const resetBtn = document.getElementById("auth-reset-btn");
+  if (resetBtn) resetBtn.classList.toggle("hidden", isSignup);
+  setAuthFeedback({});
+}
+
+function openAuthModal() {
+  if (authState.user) {
+    openSettingsModal();
+    return;
+  }
+  closeViewDropdown();
+  captureOverlayFocus("auth");
+  setAuthFeedback({});
+  updateAccountUI();
+  const modal = document.getElementById("auth-modal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("auth");
+  focusInitialOverlayElement(modal, "#close-auth-btn");
+}
+
+function closeAuthModal({ fromPopstate = false, restoreFocus = true } = {}) {
+  const modal = document.getElementById("auth-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("auth", fromPopstate);
+  if (restoreFocus) restoreOverlayFocus("auth");
+}
+
+function openSyncMergeModal(localCount, cloudCount) {
+  const modal = document.getElementById("sync-merge-modal");
+  if (!modal) return;
+  const desc = document.getElementById("sync-merge-desc");
+  if (desc) {
+    desc.textContent =
+      cloudCount > 0
+        ? `We found ${localCount} local ${localCount === 1 ? "dish" : "dishes"} on this device and ${cloudCount} in your cloud account. Merge them together or keep your cloud cookbook only?`
+        : `We found ${localCount} local ${localCount === 1 ? "dish" : "dishes"} on this device and your cloud account is empty. Upload them to your account now?`;
+  }
+  modal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("merge");
+  focusInitialOverlayElement(modal, "#merge-local-btn");
+}
+
+function closeSyncMergeModal({ fromPopstate = false } = {}) {
+  const modal = document.getElementById("sync-merge-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("merge", fromPopstate);
+}
+
+function applyCloudProfile(profile) {
+  if (!profile) return;
+  if (profile.settings && typeof profile.settings === "object") {
+    state.settings = { ...DEFAULT_SETTINGS, ...profile.settings };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+    applyTheme();
+    syncSettingsControlsUI();
+  }
+  if (profile.viewMode && VIEW_META[profile.viewMode]) {
+    state.viewMode = profile.viewMode;
+    localStorage.setItem(VIEW_MODE_KEY, state.viewMode);
+    updateViewModeUI();
+  }
+  if (Array.isArray(profile.activeLibraries)) {
+    state.activeLibraries = new Set(profile.activeLibraries);
+    saveActiveLibraries();
+    syncLibraryCheckboxesUI();
+    updateLibraryBadge();
+  }
+}
+
+function syncLibraryCheckboxesUI() {
+  document.querySelectorAll("#library-dropdown-menu input[data-lib-id]").forEach((cb) => {
+    cb.checked = state.activeLibraries.has(cb.dataset.libId);
+  });
+}
+
+function scheduleCloudProfileSync() {
+  if (!authState.user || !window.FireRecipeCloud?.isConfigured()) return;
+  clearTimeout(cloudProfileSyncTimer);
+  cloudProfileSyncTimer = setTimeout(async () => {
+    if (!authState.user) return;
+    try {
+      authState.syncing = true;
+      updateAccountUI();
+      await window.FireRecipeCloud.pushProfile(authState.user.uid, {
+        email: authState.user.email || "",
+        displayName: authState.user.displayName || "",
+        photoURL: authState.user.photoURL || "",
+        settings: state.settings,
+        viewMode: state.viewMode,
+        activeLibraries: Array.from(state.activeLibraries)
+      });
+      authState.lastSyncedAt = Date.now();
+    } catch (_) {
+      showToast("Cloud sync paused — changes saved locally.");
+    } finally {
+      authState.syncing = false;
+      updateAccountUI();
+    }
+  }, 400);
+}
+
+async function syncRecipeUpsertToCloud(recipe) {
+  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipe) return;
+  try {
+    authState.syncing = true;
+    updateAccountUI();
+    const res = await window.FireRecipeCloud.upsertRecipeDoc(authState.user.uid, recipe);
+    authState.lastSyncedAt = Date.now();
+    if (res?.skippedPhoto) {
+      showToast("Dish synced (photo was too large for cloud doc).");
+    }
+  } catch (_) {
+    showToast("Saved locally — cloud sync will retry later.");
+  } finally {
+    authState.syncing = false;
+    updateAccountUI();
+  }
+}
+
+async function syncRecipeDeleteToCloud(recipeId) {
+  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipeId) return;
+  try {
+    authState.syncing = true;
+    updateAccountUI();
+    await window.FireRecipeCloud.deleteRecipeDoc(authState.user.uid, recipeId);
+    authState.lastSyncedAt = Date.now();
+  } catch (_) {
+  } finally {
+    authState.syncing = false;
+    updateAccountUI();
+  }
+}
+
+async function syncBatchRecipesToCloud(recipes) {
+  if (!authState.user || !window.FireRecipeCloud?.isConfigured() || !recipes?.length) return;
+  try {
+    authState.syncing = true;
+    updateAccountUI();
+    const res = await window.FireRecipeCloud.batchUploadRecipes(authState.user.uid, recipes);
+    authState.lastSyncedAt = Date.now();
+    if (res?.skippedPhotos > 0) {
+      showToast(`Synced (${res.skippedPhotos} oversized photo${res.skippedPhotos === 1 ? "" : "s"} skipped).`);
+    }
+  } catch (_) {
+    showToast("Cloud upload failed — dishes remain saved locally.");
+  } finally {
+    authState.syncing = false;
+    updateAccountUI();
+  }
+}
+
+function getRecipesSignature(list) {
+  return (list || []).map((r) => `${r.id}:${r.title}`).sort().join("|");
+}
+
+function hasCustomLocalDishes(localRecipes) {
+  const starterIds = new Set(STARTER_RECIPES.map((s) => s.id));
+  if (localRecipes.length !== STARTER_RECIPES.length) return true;
+  return localRecipes.some((r) => !starterIds.has(r.id));
+}
+
+async function handleCloudUserChange(user, { isInitial = false } = {}) {
+  authState.user = user;
+  authState.syncing = Boolean(user);
+  updateAccountUI();
+
+  if (!user) {
+    authState.syncing = false;
+    authState.lastSyncedAt = null;
+    updateAccountUI();
+    return;
+  }
+
+  try {
+    const { profile, recipes: cloudRecipes } = await window.FireRecipeCloud.pullUserCloudData(user.uid);
+    const localRecipes = state.recipes || [];
+
+    const cloudIds = new Set(cloudRecipes.map((r) => r.id));
+    const localOnly = localRecipes.filter((r) => !cloudIds.has(r.id));
+    const shouldPromptMerge =
+      !isInitial &&
+      localRecipes.length > 0 &&
+      (cloudRecipes.length === 0 ? hasCustomLocalDishes(localRecipes) : localOnly.length > 0);
+
+    if (shouldPromptMerge) {
+      authState.pendingMerge = { uid: user.uid, profile, cloudRecipes };
+      authState.syncing = false;
+      updateAccountUI();
+      openSyncMergeModal(localOnly.length || localRecipes.length, cloudRecipes.length);
+      return;
+    }
+
+    if (cloudRecipes.length > 0) {
+      applyCloudProfile(profile);
+      state.recipes = cloudRecipes;
+      saveRecipes();
+      renderRecipeGrid();
+      updateBackupStats();
+    } else if (localRecipes.length > 0) {
+      // Brand new cloud account — silently seed initial local dishes
+      await window.FireRecipeCloud.batchUploadRecipes(user.uid, localRecipes);
+      await window.FireRecipeCloud.pushProfile(user.uid, {
+        email: user.email || "",
+        displayName: user.displayName || "",
+        photoURL: user.photoURL || "",
+        settings: state.settings,
+        viewMode: state.viewMode,
+        activeLibraries: Array.from(state.activeLibraries)
+      });
+    }
+    authState.lastSyncedAt = Date.now();
+  } catch (_) {
+    showToast("Couldn't sync with cloud — using local copy.");
+  } finally {
+    authState.syncing = false;
+    updateAccountUI();
+  }
+}
+
+async function resolveMergeChoice(mergeLocal) {
+  const pending = authState.pendingMerge;
+  authState.pendingMerge = null;
+  closeSyncMergeModal();
+  if (!pending || !authState.user) return;
+
+  authState.syncing = true;
+  updateAccountUI();
+  try {
+    if (mergeLocal) {
+      const byId = new Map();
+      pending.cloudRecipes.forEach((r) => byId.set(r.id, r));
+      state.recipes.forEach((r) => {
+        if (!byId.has(r.id)) byId.set(r.id, r);
+      });
+      state.recipes = Array.from(byId.values());
+      saveRecipes();
+      await window.FireRecipeCloud.batchUploadRecipes(pending.uid, state.recipes);
+      await window.FireRecipeCloud.pushProfile(pending.uid, {
+        email: authState.user.email || "",
+        displayName: authState.user.displayName || "",
+        photoURL: authState.user.photoURL || "",
+        settings: state.settings,
+        viewMode: state.viewMode,
+        activeLibraries: Array.from(state.activeLibraries)
+      });
+      showToast(`Merged ${state.recipes.length} dishes to your account!`);
+    } else {
+      applyCloudProfile(pending.profile);
+      state.recipes = pending.cloudRecipes.length ? pending.cloudRecipes : JSON.parse(JSON.stringify(STARTER_RECIPES));
+      saveRecipes();
+      showToast("Loaded your cloud cookbook.");
+    }
+    authState.lastSyncedAt = Date.now();
+    renderRecipeGrid();
+    updateBackupStats();
+  } catch (_) {
+    showToast("Sync interrupted — try Sync Now in Settings.");
+  } finally {
+    authState.syncing = false;
+    updateAccountUI();
+  }
+}
+
+function setupAccountAndTourEvents() {
+  // Walkthrough controls
+  document.getElementById("replay-walkthrough-btn")?.addEventListener("click", startWalkthrough);
+  document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () => closeWalkthrough({ markDone: true }));
+  document.getElementById("walkthrough-back-btn")?.addEventListener("click", () => {
+    if (walkthroughState.index > 0) {
+      walkthroughState.index -= 1;
+      renderWalkthroughStep();
+    }
+  });
+  document.getElementById("walkthrough-next-btn")?.addEventListener("click", () => {
+    if (walkthroughState.index < walkthroughState.steps.length - 1) {
+      walkthroughState.index += 1;
+      renderWalkthroughStep();
+    } else {
+      closeWalkthrough({ markDone: true });
+      showToast("You're all set — happy cooking!");
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (walkthroughState.active) {
+      walkthroughState.steps = getResolvedTourSteps();
+      walkthroughState.index = Math.min(walkthroughState.index, Math.max(0, walkthroughState.steps.length - 1));
+      renderWalkthroughStep();
+    }
+  });
+
+  // Account & Auth Modal controls
+  document.getElementById("account-btn")?.addEventListener("click", openAuthModal);
+  document.getElementById("open-auth-btn")?.addEventListener("click", () => {
+    closeSettingsModal({ restoreFocus: false });
+    openAuthModal();
+  });
+  document.getElementById("close-auth-btn")?.addEventListener("click", () => closeAuthModal());
+  document.getElementById("auth-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "auth-modal") closeAuthModal();
+  });
+  document.getElementById("auth-tab-signin")?.addEventListener("click", () => setAuthMode("signin"));
+  document.getElementById("auth-tab-signup")?.addEventListener("click", () => setAuthMode("signup"));
+
+  document.getElementById("google-signin-btn")?.addEventListener("click", async () => {
+    if (!window.FireRecipeCloud?.isConfigured()) {
+      setAuthFeedback({ error: "Firebase isn't configured yet. Add your Spark config in firebase-config.js (see FIREBASE_SETUP.md)." });
+      return;
+    }
+    setAuthFeedback({});
+    try {
+      await window.FireRecipeCloud.signInWithGoogle();
+      closeAuthModal({ restoreFocus: false });
+      showToast("Signed in with Google!");
+    } catch (err) {
+      setAuthFeedback({ error: err.message });
+    }
+  });
+
+  document.getElementById("auth-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!window.FireRecipeCloud?.isConfigured()) {
+      setAuthFeedback({ error: "Firebase isn't configured yet. Add your Spark config in firebase-config.js (see FIREBASE_SETUP.md)." });
+      return;
+    }
+    const email = document.getElementById("auth-email-input")?.value.trim() || "";
+    const password = document.getElementById("auth-password-input")?.value || "";
+    const name = document.getElementById("auth-name-input")?.value.trim() || "";
+    const submitBtn = document.getElementById("auth-submit-btn");
+
+    if (!email || !password) {
+      setAuthFeedback({ error: "Please enter both email and password." });
+      return;
+    }
+    setAuthFeedback({});
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      if (authState.mode === "signup") {
+        await window.FireRecipeCloud.signUpWithEmail(email, password, name);
+        showToast("Account created! Syncing your cookbook...");
+      } else {
+        await window.FireRecipeCloud.signInWithEmail(email, password);
+        showToast("Welcome back!");
+      }
+      closeAuthModal({ restoreFocus: false });
+    } catch (err) {
+      setAuthFeedback({ error: err.message });
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("auth-reset-btn")?.addEventListener("click", async () => {
+    if (!window.FireRecipeCloud?.isConfigured()) {
+      setAuthFeedback({ error: "Firebase isn't configured yet." });
+      return;
+    }
+    const email = document.getElementById("auth-email-input")?.value.trim() || "";
+    if (!email) {
+      setAuthFeedback({ error: "Enter your email above first, then tap Forgot password." });
+      return;
+    }
+    try {
+      await window.FireRecipeCloud.sendPasswordReset(email);
+      setAuthFeedback({ info: `Password reset email sent to ${email}.` });
+    } catch (err) {
+      setAuthFeedback({ error: err.message });
+    }
+  });
+
+  // Sync Merge Modal
+  document.getElementById("close-merge-btn")?.addEventListener("click", () => resolveMergeChoice(false));
+  document.getElementById("merge-local-btn")?.addEventListener("click", () => resolveMergeChoice(true));
+  document.getElementById("use-cloud-only-btn")?.addEventListener("click", () => resolveMergeChoice(false));
+
+  // Settings Signed-In Actions
+  document.getElementById("sync-now-btn")?.addEventListener("click", async () => {
+    if (!authState.user || !window.FireRecipeCloud?.isConfigured()) return;
+    authState.syncing = true;
+    updateAccountUI();
+    try {
+      await window.FireRecipeCloud.batchUploadRecipes(authState.user.uid, state.recipes);
+      await window.FireRecipeCloud.pushProfile(authState.user.uid, {
+        email: authState.user.email || "",
+        displayName: authState.user.displayName || "",
+        photoURL: authState.user.photoURL || "",
+        settings: state.settings,
+        viewMode: state.viewMode,
+        activeLibraries: Array.from(state.activeLibraries)
+      });
+      authState.lastSyncedAt = Date.now();
+      showToast("All dishes & settings synced!");
+    } catch (_) {
+      showToast("Sync failed — check your connection.");
+    } finally {
+      authState.syncing = false;
+      updateAccountUI();
+    }
+  });
+
+  document.getElementById("sign-out-btn")?.addEventListener("click", async () => {
+    try {
+      await window.FireRecipeCloud?.signOutUser();
+      showToast("Signed out. Switched to Guest Mode.");
+    } catch (_) {
+      showToast("Couldn't sign out right now.");
+    }
+  });
+}
+
+async function initFirebaseCloudSync() {
+  const start = async () => {
+    const cloud = window.FireRecipeCloud;
+    if (!cloud) {
+      authState.configured = false;
+      authState.ready = true;
+      updateAccountUI();
+      return;
+    }
+    try {
+      const res = await cloud.init(handleCloudUserChange);
+      authState.configured = Boolean(res?.configured);
+      authState.ready = true;
+      updateAccountUI();
+    } catch (_) {
+      authState.configured = cloud.isConfigured();
+      authState.ready = true;
+      updateAccountUI();
+    }
+  };
+
+  if (window.FireRecipeCloud) {
+    start();
+  } else {
+    window.addEventListener("firerecipe:cloud-ready", start, { once: true });
+    // Safety fallback if module fails to load offline
+    setTimeout(() => {
+      if (!authState.ready) {
+        authState.configured = false;
+        authState.ready = true;
+        updateAccountUI();
+      }
+    }, 1500);
+  }
+}
+
+/* ---------------------------------------------------------
    13. INITIALIZE APP
    --------------------------------------------------------- */
+initMobileZoomGuard();
+syncLibraryCheckboxesUI();
+updateLibraryBadge();
 syncSettingsControlsUI();
 renderCategories();
 renderRecipeGrid();
 setupEventListeners();
+setupAccountAndTourEvents();
+updateAccountUI();
+initFirebaseCloudSync();
 initCozyRadio();
 playOneSecondIntro();
 syncWakeLock();
