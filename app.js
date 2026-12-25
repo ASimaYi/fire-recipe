@@ -5700,7 +5700,7 @@ const WALKTHROUGH_STEPS = [
   },
   {
     title: "Account, Sync & Tips",
-    body: "Use your Account chip for Email or Google Cloud Sync (optional Guest mode works too), or open Settings to replay this tour anytime.",
+    body: "Use your Account chip for Email Cloud Sync (optional Guest mode works too), or open Settings to replay this tour anytime.",
     desktopSelector: "#settings-btn",
     mobileSelector: "#settings-btn",
     radius: 18
@@ -5983,7 +5983,7 @@ function updateAccountUI() {
     }
     if (signedOutHint) {
       signedOutHint.textContent = authState.configured
-        ? "Sign in with Email or Google to back up and sync your recipes, favorites, settings, and library choices across devices."
+        ? "Sign in with Email to back up and sync your recipes, favorites, settings, and library choices across devices."
         : "Using Guest Mode locally. Connect your free Firebase Spark project in firebase-config.js (see FIREBASE_SETUP.md) to enable account login and cloud sync.";
     }
   }
@@ -6319,7 +6319,7 @@ function setupAccountAndTourEvents() {
   document.getElementById("account-btn")?.addEventListener("click", openAuthModal);
   document.getElementById("open-auth-btn")?.addEventListener("click", () => {
     closeSettingsModal({ restoreFocus: false });
-    openAuthModal();
+    setTimeout(openAuthModal, 180);
   });
   document.getElementById("close-auth-btn")?.addEventListener("click", () => closeAuthModal());
   document.getElementById("auth-modal")?.addEventListener("click", (e) => {
