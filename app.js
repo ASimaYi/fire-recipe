@@ -2737,28 +2737,22 @@ async function applyWorldMealToEditor(meal) {
 function renderCategories() {
   const container = document.getElementById("category-pills");
   if (container) {
-    const wikiChip = `
-      <button type="button" class="pill-btn pill-wiki-shortcut" data-open-wiki="1">
-        <span>${escapeHtml(t("wikiBtn", "Wiki"))}</span>
-      </button>
-    `;
-    container.innerHTML =
-      CATEGORIES.map((cat) => {
-        const isActive = state.activeCategory === cat.id;
-        const displayLabel = typeof trCat === "function" ? trCat(cat.label) : cat.label;
-        return `
-          <button
-            type="button"
-            class="pill-btn ${isActive ? "active" : ""}"
-            data-category="${escapeHtml(cat.id)}"
-            role="tab"
-            aria-selected="${isActive ? "true" : "false"}"
-          >
-            ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
-            <span>${escapeHtml(displayLabel)}</span>
-          </button>
-        `;
-      }).join("") + wikiChip;
+    container.innerHTML = CATEGORIES.map((cat) => {
+      const isActive = state.activeCategory === cat.id;
+      const displayLabel = typeof trCat === "function" ? trCat(cat.label) : cat.label;
+      return `
+        <button
+          type="button"
+          class="pill-btn ${isActive ? "active" : ""}"
+          data-category="${escapeHtml(cat.id)}"
+          role="tab"
+          aria-selected="${isActive ? "true" : "false"}"
+        >
+          ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
+          <span>${escapeHtml(displayLabel)}</span>
+        </button>
+      `;
+    }).join("");
   }
 
   if (typeof updateSlidingNavIndicators === "function") {
@@ -4758,14 +4752,20 @@ function speakCurrentCookStep() {
   } else if (session.stepIndex < r.steps.length) {
     const st = r.steps[session.stepIndex];
     textToRead = `Step ${session.stepIndex + 1}. ${st.text}`;
-    if (st.tip) textToRead += ` Chef tip: ${st.tip}`;
+    if (st.tip) textToRead += ` ... Chef tip: ${st.tip}`;
   } else {
     textToRead = `${r.title} is complete. Enjoy your meal!`;
   }
 
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(textToRead);
-  utter.rate = 0.96;
+  const pickedVoice = typeof getPreferredNaturalVoice === "function" ? getPreferredNaturalVoice() : null;
+  if (pickedVoice) {
+    utter.voice = pickedVoice;
+    utter.lang = pickedVoice.lang || (state.settings.lang === "vi" ? "vi-VN" : "en-US");
+  }
+  utter.rate = Number(state.settings.ttsRate) || 0.94;
+  utter.pitch = 1.0;
   utter.onstart = () => {
     cookState.speaking = true;
     document.getElementById("cook-voice-label").textContent = "Stop";
@@ -5571,11 +5571,23 @@ function setupEventListeners() {
     updateLibraryBadge();
   });
 
-  document.getElementById("library-select-all-btn").addEventListener("click", () => {
-    state.activeLibraries = new Set(["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"]);
-    document.querySelectorAll("#library-dropdown-menu [data-lib-id]").forEach((cb) => {
-      cb.checked = true;
-    });
+  document.getElementById("library-select-all-btn").addEventListener("click", (e) => {
+    const allIds = [...DEFAULT_LIBRARIES];
+    const allChecked = allIds.every((id) => state.activeLibraries.has(id));
+    if (allChecked) {
+      state.activeLibraries = new Set();
+      document.querySelectorAll("#library-dropdown-menu [data-lib-id]").forEach((cb) => {
+        cb.checked = false;
+      });
+      e.currentTarget.textContent = "All";
+    } else {
+      state.activeLibraries = new Set(allIds);
+      document.querySelectorAll("#library-dropdown-menu [data-lib-id]").forEach((cb) => {
+        cb.checked = true;
+      });
+      e.currentTarget.textContent = "None";
+    }
+    saveActiveLibraries();
     updateLibraryBadge();
   });
 
@@ -6320,7 +6332,7 @@ function initMobileZoomGuard() {
 const WALKTHROUGH_STEPS = [
   {
     title: "Welcome & Language",
-    body: "Choose English or Tiếng Việt below! Switching language translates the app and English cookbook dishes automatically.",
+    body: "Choose English or Tiếng Việt below! Switching language also updates the FireRecipe name and translates recipes automatically.",
     desktopSelector: "#settings-btn",
     mobileSelector: "#settings-btn",
     radius: 18,
@@ -6328,23 +6340,23 @@ const WALKTHROUGH_STEPS = [
   },
   {
     title: "Sliding Navigation",
-    body: "Glide effortlessly between Dishes, Favorites, and Community — right in the header on desktop or the bottom dock on mobile.",
+    body: "Glide effortlessly between Dishes, Favorites, and Explore — right in the header on desktop or the bottom dock on mobile.",
     desktopSelector: "#desktop-sliding-nav",
     mobileSelector: "#mobile-glass-dock",
     radius: 26
   },
   {
-    title: "Smart Global Search",
-    body: "Search prioritizes your Saved dishes first, then Community and Global Libraries with one-tap + Add.",
-    desktopSelector: "#menubar-search-wrap",
-    mobileSelector: '[data-dock="search"]',
+    title: "Explore: Community & 2,700+ Wiki",
+    body: "Tap Explore to switch between Community dishes shared by chefs and the 2,700+ dish Cookbook Libraries Wiki!",
+    desktopSelector: '[data-nav-tab="Community"]',
+    mobileSelector: '[data-dock="community"]',
     radius: 18
   },
   {
-    title: "Cookbook Libraries Wiki",
-    body: "Browse 1,000+ dishes across 6 connected libraries — including 195 cuisines, Steak & Grill, Pho, Pasta, and real macros.",
-    desktopSelector: "#open-wiki-btn",
-    mobileSelector: ".pill-wiki-shortcut",
+    title: "Smart Global Search",
+    body: "Search prioritizes Saved dishes first, then Explore and all 7 connected recipe libraries with one-tap + Add.",
+    desktopSelector: "#menubar-search-wrap",
+    mobileSelector: '[data-dock="search"]',
     radius: 18
   },
   {
@@ -6355,23 +6367,23 @@ const WALKTHROUGH_STEPS = [
     radius: 16
   },
   {
-    title: "Floating Cook Assistant",
-    body: "Tap the flame button at bottom-left anytime to return to active dishes, voice guidance, and persistent alarms. Allow alerts below!",
-    desktopSelector: "#floating-cook-btn",
-    mobileSelector: "#floating-cook-btn",
-    radius: 24,
+    title: "Cook, Chat & Radio Pills",
+    body: "Use the frosted pills at bottom-right for Cook timers, live Worldchat, or ad-free radio & YouTube. Enable timer alerts below!",
+    desktopSelector: "#floating-trio",
+    mobileSelector: "#floating-trio",
+    radius: 22,
     showAlertsPrompt: true
   },
   {
-    title: "Cozy Kitchen Radio",
-    body: "Expand the retro radio at bottom-right for ad-free live lofi & jazz streams, or search & paste any YouTube video.",
-    desktopSelector: "#cozy-radio",
-    mobileSelector: "#cozy-radio",
-    radius: 20
+    title: "Lean List & A–Z Bar",
+    body: "Open the View menu to switch layouts, sort A–Z / Latest / Oldest, scrub alphabetically, or clean up duplicate dishes.",
+    desktopSelector: "#view-dropdown-btn",
+    mobileSelector: "#view-dropdown-btn",
+    radius: 16
   },
   {
-    title: "Account, Sync & Backup",
-    body: "Tap your combined Account & Settings button anytime for Cloud Sync, Theme, PDF/JSON Export, Admin Studio, or Tour replay.",
+    title: "Account, Colors & Natural Voice",
+    body: "Open your combined Account & Settings chip for theme colors, selfie avatar, natural Read-Aloud voice, backups, or tour replay.",
     desktopSelector: "#settings-btn",
     mobileSelector: "#settings-btn",
     radius: 18
@@ -9405,22 +9417,23 @@ function renderWikiGrid() {
 }
 
 function openWikiOverlay() {
-  const el = document.getElementById("wiki-overlay");
-  if (!el) return;
+  // v28: Wiki now lives cleanly inside Explore -> Wiki!
   closeMobileSearchPopover();
-  el.classList.remove("hidden");
-  document.body.style.overflow = "hidden";
-  pushOverlayHistory("wiki");
+  const editorOpen = !document.getElementById("editor-modal")?.classList.contains("hidden");
+  if (editorOpen) closeEditorModal();
+  state.activeCategory = "Community";
+  window.__exploreSubTab = "wiki";
+  renderCategories();
+  renderRecipeGrid();
+  if (typeof syncExploreSubtabUI === "function") syncExploreSubtabUI();
   ensureWikiCatalogLoaded();
   renderWikiGrid();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function closeWikiOverlay({ fromPopstate = false } = {}) {
-  const el = document.getElementById("wiki-overlay");
-  if (!el || el.classList.contains("hidden")) return;
-  el.classList.add("hidden");
-  if (!getTopOpenModalEl()) document.body.style.overflow = "";
-  popOverlayHistory("wiki", fromPopstate);
+function closeWikiOverlay() {
+  window.__exploreSubTab = "community";
+  if (typeof syncExploreSubtabUI === "function") syncExploreSubtabUI();
 }
 
 // 6. Admin Studio Auto-Filled Community Verification Queue (Bulk Approve / Reject!)
@@ -9916,6 +9929,10 @@ function renderWorldChatMessages(msgs) {
 }
 
 function syncCommunitySubtabVisibility() {
+  if (typeof syncExploreSubtabUI === "function") {
+    syncExploreSubtabUI();
+    return;
+  }
   const inCommunity = state.activeCategory === "Community";
   const toolbar = document.getElementById("community-toolbar");
   const grid = document.getElementById("recipe-grid");
@@ -10522,8 +10539,26 @@ function hexToRgba(hex, alpha) {
 
 function applyAccentColor(hex) {
   const clean = /^#[0-9a-fA-F]{6}$/.test(String(hex || "")) ? hex : "#d45b30";
-  document.documentElement.style.setProperty("--accent-terracotta", clean);
-  document.documentElement.style.setProperty("--accent-terracotta-soft", hexToRgba(clean, 0.16));
+  const r = parseInt(clean.slice(1, 3), 16);
+  const g = parseInt(clean.slice(3, 5), 16);
+  const b = parseInt(clean.slice(5, 7), 16);
+  const root = document.documentElement;
+  root.style.setProperty("--accent-terracotta", clean);
+  root.style.setProperty("--accent-terracotta-soft", `rgba(${r}, ${g}, ${b}, 0.16)`);
+  root.style.setProperty("--aura-1", `rgba(${r}, ${g}, ${b}, 0.34)`);
+  root.style.setProperty("--aura-2", `rgba(${Math.min(255, r + 28)}, ${Math.min(255, g + 22)}, ${Math.min(255, b + 18)}, 0.24)`);
+  const resolvedTheme = root.getAttribute("data-theme") || "dark";
+  if (resolvedTheme === "light") {
+    const bgR = Math.round(248 * 0.92 + r * 0.08);
+    const bgG = Math.round(245 * 0.92 + g * 0.08);
+    const bgB = Math.round(241 * 0.92 + b * 0.08);
+    root.style.setProperty("--bg-base", `rgb(${bgR}, ${bgG}, ${bgB})`);
+  } else {
+    const bgR = Math.round(16 * 0.88 + r * 0.12);
+    const bgG = Math.round(13 * 0.88 + g * 0.12);
+    const bgB = Math.round(12 * 0.88 + b * 0.12);
+    root.style.setProperty("--bg-base", `rgb(${bgR}, ${bgG}, ${bgB})`);
+  }
   document.querySelectorAll("[data-accent-hex]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.accentHex.toLowerCase() === clean.toLowerCase());
   });
@@ -10737,4 +10772,167 @@ applyRemoteStarterDishesToLibrary = function (starters) {
   if (window.FireRecipeCloud) {
     setTimeout(startGlobalWorldChatWatcher, 900);
   }
+})();
+
+/* =========================================================
+   V28 ENGINE: UNIFIED EXPLORE (COMMUNITY | WIKI),
+   NATURAL NEURAL TTS VOICE PICKER, THEME RE-SYNC & A-Z LOCK
+   ========================================================= */
+
+window.__exploreSubTab = window.__exploreSubTab || "community";
+
+function syncExploreSubtabUI() {
+  const inExplore = state.activeCategory === "Community";
+  const subtabs = document.getElementById("explore-subtabs");
+  const toolbar = document.getElementById("community-toolbar");
+  const wikiPanel = document.getElementById("explore-wiki-panel");
+  const grid = document.getElementById("recipe-grid");
+  const loadMore = document.getElementById("community-load-more-wrap");
+  const empty = document.getElementById("empty-state");
+
+  if (subtabs) subtabs.classList.toggle("hidden", !inExplore);
+  if (!inExplore) {
+    wikiPanel?.classList.add("hidden");
+    grid?.classList.remove("hidden");
+    return;
+  }
+
+  const showWiki = window.__exploreSubTab === "wiki";
+  document.querySelectorAll("[data-explore-tab]").forEach((b) => {
+    const act = b.dataset.exploreTab === window.__exploreSubTab;
+    b.classList.toggle("active", act);
+    b.setAttribute("aria-selected", String(act));
+  });
+  toolbar?.classList.toggle("hidden", showWiki);
+  grid?.classList.toggle("hidden", showWiki);
+  loadMore?.classList.toggle("hidden", showWiki || !communityState.hasMore);
+  if (showWiki) empty?.classList.add("hidden");
+  wikiPanel?.classList.toggle("hidden", !showWiki);
+
+  if (showWiki) {
+    ensureWikiCatalogLoaded();
+    renderWikiGrid();
+  }
+}
+
+// Smart Natural Neural/Enhanced Voice Scoring (100% Free & Offline!)
+function scoreVoiceQuality(v, targetLangPrefix) {
+  const name = `${v.name || ""}`.toLowerCase();
+  const lang = `${v.lang || ""}`.toLowerCase();
+  if (!lang.startsWith(targetLangPrefix)) return -100;
+  let score = 10;
+  if (/natural|neural|enhanced|premium|siri/.test(name)) score += 60;
+  if (/ava|zoe|allison|samantha|aria|jenny|guy|emma|linh|mai|google/.test(name)) score += 35;
+  if (/compact|espeak|festival|rob/.test(name)) score -= 25;
+  if (v.localService === false) score += 12; // cloud neural voices sound smoother
+  return score;
+}
+
+function getPreferredNaturalVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const savedName = state.settings.ttsVoiceName || "auto";
+  if (savedName !== "auto") {
+    const exact = voices.find((v) => v.name === savedName);
+    if (exact) return exact;
+  }
+  const targetPrefix = state.settings.lang === "vi" ? "vi" : "en";
+  const ranked = [...voices]
+    .map((v) => ({ v, s: scoreVoiceQuality(v, targetPrefix) }))
+    .sort((a, b) => b.s - a.s);
+  return ranked[0]?.s > 0 ? ranked[0].v : voices[0];
+}
+
+function populateTtsVoiceSelect() {
+  const sel = document.getElementById("tts-voice-select");
+  if (!sel || !("speechSynthesis" in window)) return;
+  const voices = window.speechSynthesis.getVoices() || [];
+  const cur = state.settings.ttsVoiceName || "auto";
+  const targetPrefix = state.settings.lang === "vi" ? "vi" : "en";
+  const matching = voices.filter((v) => (v.lang || "").toLowerCase().startsWith(targetPrefix));
+  const list = matching.length ? matching : voices.slice(0, 20);
+  sel.innerHTML =
+    `<option value="auto">Auto (Best Natural)</option>` +
+    list
+      .sort((a, b) => scoreVoiceQuality(b, targetPrefix) - scoreVoiceQuality(a, targetPrefix))
+      .map((v) => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+      .join("");
+  sel.value = list.some((v) => v.name === cur) ? cur : "auto";
+}
+
+function syncLibrarySelectAllLabel() {
+  const btn = document.getElementById("library-select-all-btn");
+  if (!btn) return;
+  const allChecked = DEFAULT_LIBRARIES.every((id) => state.activeLibraries.has(id));
+  btn.textContent = allChecked ? "None" : "All";
+}
+
+// Wire all v28 events
+(function setupV28Events() {
+  // Explore -> Community | Wiki sub-tabs
+  document.getElementById("explore-subtabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-explore-tab]");
+    if (!btn) return;
+    window.__exploreSubTab = btn.dataset.exploreTab;
+    syncExploreSubtabUI();
+  });
+
+  // Sync Library All / None label on individual changes
+  document.getElementById("library-dropdown-menu")?.addEventListener("change", syncLibrarySelectAllLabel);
+  setTimeout(syncLibrarySelectAllLabel, 120);
+
+  // Voice picker & speed slider & Preview button
+  if ("speechSynthesis" in window) {
+    populateTtsVoiceSelect();
+    window.speechSynthesis.addEventListener?.("voiceschanged", populateTtsVoiceSelect);
+  }
+  document.getElementById("tts-voice-select")?.addEventListener("change", (e) => {
+    state.settings.ttsVoiceName = e.target.value;
+    saveSettings();
+  });
+  const rateSlider = document.getElementById("tts-rate-slider");
+  if (rateSlider) {
+    rateSlider.value = Number(state.settings.ttsRate) || 0.94;
+    rateSlider.addEventListener("input", (e) => {
+      state.settings.ttsRate = Number(e.target.value) || 0.94;
+      saveSettings();
+    });
+  }
+  document.getElementById("test-voice-btn")?.addEventListener("click", () => {
+    if (!("speechSynthesis" in window)) {
+      showToast("Read-aloud voice isn't available in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const msg =
+      state.settings.lang === "vi"
+        ? "Xin chào! Hãy làm nóng chảo gang và áp chảo thịt bò trong ba phút mỗi mặt."
+        : "Hello chef! Preheat your cast-iron skillet, and sear the steak for three minutes per side.";
+    const u = new SpeechSynthesisUtterance(msg);
+    const v = getPreferredNaturalVoice();
+    if (v) {
+      u.voice = v;
+      u.lang = v.lang || (state.settings.lang === "vi" ? "vi-VN" : "en-US");
+    }
+    u.rate = Number(state.settings.ttsRate) || 0.94;
+    u.pitch = 1.0;
+    window.speechSynthesis.speak(u);
+  });
+
+  // Re-apply dynamic accent tint whenever Light / Dark / Auto theme flips!
+  document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTimeout(() => applyAccentColor(state.settings.accentColor || "#d45b30"), 30);
+    });
+  });
+
+  // Keep A-Z scrub bar consistently visible whenever List layout is active
+  const ensureConsistentAz = () => {
+    if (state.viewMode === "list" && state.activeCategory !== "Community") {
+      syncAzScrubBar();
+    }
+  };
+  window.addEventListener("resize", ensureConsistentAz);
+  window.addEventListener("scroll", ensureConsistentAz, { passive: true });
 })();
