@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=25" />
+  <link rel="manifest" href="manifest.json?v=26" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=25" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=26" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=25" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=26" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -201,7 +201,24 @@
                 </svg>
                 <span class="popover-item-text">
                   <strong>List</strong>
-                  <small>Quick horizontal rows</small>
+                  <small>Lean A–Z rows + scrub bar</small>
+                </span>
+              </button>
+
+              <div class="popover-divider" aria-hidden="true"></div>
+              <div class="popover-section-label">Sort By</div>
+              <div class="popover-sort-row" role="group" aria-label="Sort dishes">
+                <button type="button" class="popover-sort-chip" data-sort-by="az">A–Z</button>
+                <button type="button" class="popover-sort-chip active" data-sort-by="latest">Latest</button>
+                <button type="button" class="popover-sort-chip" data-sort-by="oldest">Oldest</button>
+              </div>
+
+              <div class="popover-divider" aria-hidden="true"></div>
+              <button type="button" id="open-duplicates-btn" class="popover-item popover-action-item" role="menuitem">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                <span class="popover-item-text">
+                  <strong>Clean Up Duplicates</strong>
+                  <small>Find &amp; remove repeated dishes</small>
                 </span>
               </button>
             </div>
@@ -260,7 +277,13 @@
         <p id="recipe-count" class="recipe-count">3 dishes</p>
       </div>
 
-      <!-- Community Search, Sort & Refresh Bar (visible only when Community tab is active) -->
+      <!-- Community Sub-Tab Switcher (Dishes | Worldchat) -->
+      <div id="community-subtabs" class="theme-segmented community-subtabs hidden" role="tablist" aria-label="Community sections">
+        <button type="button" class="seg-btn active" data-comm-tab="dishes" role="tab" aria-selected="true">Community Dishes</button>
+        <button type="button" class="seg-btn" data-comm-tab="chat" role="tab" aria-selected="false">Worldchat</button>
+      </div>
+
+      <!-- Community Search, Sort & Refresh Bar (visible only when Community > Dishes is active) -->
       <div id="community-toolbar" class="community-toolbar liquid-glass hidden" aria-label="Community cookbook controls">
         <div class="community-search-row">
           <div class="search-bar liquid-glass-inset community-search-field">
@@ -290,6 +313,33 @@
           <span id="community-status-note" class="community-status-note">Public feed</span>
         </div>
       </div>
+
+      <!-- Real-Time Worldchat Panel (24h auto-expiring messages + pinned King of FireRecipe announcement) -->
+      <section id="worldchat-panel" class="worldchat-panel liquid-glass hidden" aria-label="Worldchat">
+        <div id="worldchat-pinned-banner" class="worldchat-pinned hidden" role="status">
+          <span class="worldchat-crown" aria-hidden="true">👑</span>
+          <div class="worldchat-pinned-body">
+            <strong>King of FireRecipe</strong>
+            <p id="worldchat-pinned-text"></p>
+          </div>
+        </div>
+        <div class="worldchat-head">
+          <span>Live Worldchat • Messages auto-expire after 24h</span>
+          <button type="button" id="worldchat-refresh-btn" class="mini-link-btn">Refresh</button>
+        </div>
+        <div id="worldchat-messages" class="worldchat-messages" role="log" aria-live="polite"></div>
+        <form id="worldchat-form" class="worldchat-form">
+          <input
+            type="text"
+            id="worldchat-input"
+            class="glass-input"
+            maxlength="400"
+            placeholder="Say hi to chefs around the world..."
+            autocomplete="off"
+          />
+          <button type="submit" id="worldchat-send-btn" class="glass-btn glass-btn-accent glass-btn-sm">Send</button>
+        </form>
+      </section>
     </section>
 
     <section aria-label="Saved recipes">
@@ -304,7 +354,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=25" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=26" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -780,15 +830,31 @@
           <!-- Signed-In View -->
           <div id="account-signed-in-view" class="account-signed-in hidden">
             <div class="account-user-row">
-              <div class="account-avatar-lg" id="settings-account-avatar-wrap">
+              <label class="account-avatar-lg account-avatar-upload-trigger" id="settings-account-avatar-wrap" for="settings-avatar-file-input" title="Upload selfie avatar">
                 <img id="settings-account-avatar" class="hidden" alt="" />
                 <span id="settings-account-initials">C</span>
-              </div>
+                <span class="avatar-edit-badge" aria-hidden="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                </span>
+              </label>
+              <input type="file" id="settings-avatar-file-input" accept="image/*" class="sr-only" />
               <div class="account-user-meta">
-                <strong id="settings-account-name">Chef</strong>
+                <div class="account-name-edit-row">
+                  <strong id="settings-account-name">Chef</strong>
+                  <button type="button" id="edit-display-name-btn" class="mini-link-btn">Edit</button>
+                </div>
+                <form id="inline-name-edit-form" class="inline-name-edit-form hidden">
+                  <input type="text" id="inline-name-edit-input" class="glass-input" maxlength="60" placeholder="Your chef name" />
+                  <button type="submit" class="glass-btn glass-btn-accent glass-btn-sm">Save</button>
+                  <button type="button" id="inline-name-cancel-btn" class="glass-btn glass-btn-sm">Cancel</button>
+                </form>
                 <small id="settings-account-email">chef@example.com</small>
                 <small id="settings-sync-status" class="account-sync-meta">Synced</small>
               </div>
+            </div>
+            <div class="account-avatar-actions">
+              <label for="settings-avatar-file-input" class="mini-link-btn">Upload Selfie Avatar</label>
+              <button type="button" id="remove-avatar-btn" class="mini-link-btn hidden">Remove Photo</button>
             </div>
             <div class="account-actions-row">
               <button type="button" id="sync-now-btn" class="glass-btn glass-btn-sm">
@@ -886,12 +952,19 @@
             <input type="checkbox" id="toggle-voice-auto" class="glass-switch" />
           </label>
 
-          <div class="setting-row">
+          <div class="setting-row setting-row-wrap">
             <span class="setting-info">
               <strong>Timer Chime Sound</strong>
-              <small>Play gentle kitchen bell when a timer finishes</small>
+              <small>Choose a loud &amp; clear alarm tone for finished timers</small>
             </span>
             <div class="setting-inline-actions">
+              <select id="chime-sound-select" class="glass-input chime-sound-select" aria-label="Timer chime sound">
+                <option value="bell">Classic Bell</option>
+                <option value="ding">Double Ding</option>
+                <option value="chime">Morning Chime</option>
+                <option value="gong">Warm Gong</option>
+                <option value="pulse">Urgent Pulse</option>
+              </select>
               <button type="button" id="test-chime-btn" class="glass-btn glass-btn-sm">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                 <span>Test</span>
@@ -958,6 +1031,12 @@
             <input type="file" id="import-json-input" accept="application/json,.json" class="sr-only" />
             <button type="button" id="restore-starters-btn" class="glass-btn glass-btn-sm">
               Restore Starters
+            </button>
+            <button type="button" id="settings-cleanup-dupes-btn" class="glass-btn glass-btn-sm">
+              Clean Duplicates
+            </button>
+            <button type="button" id="clear-local-dishes-btn" class="glass-btn glass-btn-danger glass-btn-sm">
+              Clear Local Dishes
             </button>
           </div>
         </div>
@@ -1332,15 +1411,19 @@
           <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">Config</button>
         </div>
 
-        <!-- Tab 0: User Sign-Up Approvals -->
+        <!-- Tab 0: User Sign-Up Approvals & Full Management -->
         <div id="admin-panel-users" class="admin-panel">
+          <div id="admin-notifications-box" class="admin-notif-box hidden"></div>
           <div class="admin-panel-head">
             <div class="admin-user-filters" role="tablist" aria-label="Filter users">
               <button type="button" class="glass-btn glass-btn-sm admin-filter-chip active" data-user-filter="pending">Pending</button>
               <button type="button" class="glass-btn glass-btn-sm admin-filter-chip" data-user-filter="approved">Approved</button>
               <button type="button" class="glass-btn glass-btn-sm admin-filter-chip" data-user-filter="all">All</button>
             </div>
-            <button type="button" id="admin-refresh-users-btn" class="glass-btn glass-btn-sm">Refresh</button>
+            <div class="setting-inline-actions">
+              <a href="https://console.firebase.google.com/project/firerecipe-8994d/authentication/users" target="_blank" rel="noopener noreferrer" class="glass-btn glass-btn-sm">Firebase Auth ↗</a>
+              <button type="button" id="admin-refresh-users-btn" class="glass-btn glass-btn-sm">Refresh</button>
+            </div>
           </div>
           <div id="admin-users-list" class="admin-list"></div>
         </div>
@@ -1393,9 +1476,20 @@
           </label>
 
           <label class="auth-field">
-            <span>Announcement Message</span>
-            <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="160" placeholder="e.g., Welcome to the FireRecipe Community Cookbook!" />
+            <span>Announcement Message (Pinned in Banner &amp; Worldchat!)</span>
+            <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="200" placeholder="e.g., Welcome to the FireRecipe Community Cookbook!" />
           </label>
+
+          <div class="form-grid-2">
+            <label class="auth-field">
+              <span>Start Time (optional)</span>
+              <input type="datetime-local" id="admin-cfg-announcement-start" class="glass-input" />
+            </label>
+            <label class="auth-field">
+              <span>End Time (optional)</span>
+              <input type="datetime-local" id="admin-cfg-announcement-end" class="glass-input" />
+            </label>
+          </div>
 
           <label class="setting-row">
             <span class="setting-info">
@@ -1596,14 +1690,42 @@
     </div>
   </div>
 
+  <!-- Contact-Style A-Z Scrub Bar (visible only in List view) -->
+  <nav id="az-scrub-bar" class="az-scrub-bar hidden" aria-label="Jump to letter"></nav>
+  <div id="az-scrub-bubble" class="az-scrub-bubble hidden" aria-hidden="true">A</div>
+
+  <!-- Duplicate Dishes Cleanup Modal -->
+  <div id="duplicates-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="duplicates-modal-title">
+    <div class="modal-card merge-card liquid-glass-modal">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-duplicates-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back</span>
+          </button>
+          <span class="subtle-badge">Cleanup</span>
+        </div>
+      </div>
+      <div class="auth-content-pad">
+        <h2 id="duplicates-modal-title" class="settings-title">Clean Up Duplicates</h2>
+        <p class="settings-subtitle">Select duplicate copies you want to delete. We always keep the unchecked copy safe.</p>
+        <div id="duplicates-list" class="admin-list"></div>
+        <div class="merge-actions">
+          <button type="button" id="delete-duplicates-btn" class="glass-btn glass-btn-danger merge-action-btn" disabled>Delete Selected</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Compact Dynamic-Island Style Notification Banner -->
   <div id="toast" class="toast liquid-glass-strong hidden" role="status" aria-live="polite">
     <span class="toast-dot" aria-hidden="true"></span>
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script src="i18n.js?v=25" defer></script>
-  <script type="module" src="firebase-sync.js?v=25"></script>
-  <script src="app.js?v=25" defer></script>
+  <script src="i18n.js?v=26" defer></script>
+  <script type="module" src="firebase-sync.js?v=26"></script>
+  <script src="app.js?v=26" defer></script>
 </body>
 </html>
