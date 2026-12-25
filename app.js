@@ -14,7 +14,7 @@ const VIEW_MODE_KEY = "fireRecipe_viewMode_v1";
 const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
-const DEFAULT_LIBRARIES = ["themealdb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
+const DEFAULT_LIBRARIES = ["themealdb", "recipedb", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
 const DEFAULT_COVER = "assets/default-dish.svg";
 
 function loadActiveLibraries() {
@@ -343,8 +343,6 @@ const STARTER_RECIPES = [
 
 const CATEGORIES = [
   { id: "All", label: "All Dishes", icon: "" },
-  { id: "Favorites", label: "Favorites", icon: ICONS.heartOutline },
-  { id: "Community", label: "Community", icon: ICONS.globe },
   { id: "Breakfast", label: "Breakfast", icon: "" },
   { id: "Lunch", label: "Lunch", icon: "" },
   { id: "Dinner", label: "Dinner", icon: "" },
@@ -371,7 +369,6 @@ const VIEW_META = {
 const DEFAULT_SETTINGS = {
   theme: "system",
   lang: "en",
-  ambientFire: true,
   showCardNutrition: true,
   showCardIngredients: true,
   keepScreenAwake: true,
@@ -1088,7 +1085,7 @@ function syncSettingsControlsUI() {
   updateBackupStats();
   applyAmbientFireSetting();
   const fireToggle = document.getElementById("toggle-ambient-fire");
-  if (fireToggle) fireToggle.checked = Boolean(state.settings.ambientFire);
+  if (fireToggle) fireToggle.checked = false;
   document.getElementById("toggle-card-nutrition").checked = Boolean(state.settings.showCardNutrition);
   document.getElementById("toggle-card-ingredients").checked = Boolean(state.settings.showCardIngredients);
   document.getElementById("toggle-wake-lock").checked = Boolean(state.settings.keepScreenAwake);
@@ -1775,26 +1772,17 @@ function playOneSecondIntro() {
 let ambientFireRafId = null;
 let ambientResizeBound = false;
 function shouldRunAmbientFire() {
-  const cookEl = document.getElementById("cook-mode-overlay");
-  const cookOpen = Boolean(cookEl && !cookEl.classList.contains("hidden"));
-  const anyModal = Boolean(getTopOpenModalEl());
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return Boolean(state.settings.ambientFire) && !document.hidden && !cookOpen && !anyModal && !reduced;
+  return false;
 }
 
 function applyAmbientFireSetting() {
+  // Removed in v25 to eliminate unnecessary GPU/battery drain
+  return;
+}
+
+function __unusedAmbientFireDisabled() {
   const canvas = document.getElementById("ambient-fire-canvas");
   if (!canvas) return;
-  const enabled = Boolean(state.settings.ambientFire);
-  canvas.classList.toggle("is-off", !enabled);
-
-  if (!shouldRunAmbientFire()) {
-    cancelAnimationFrame(ambientFireRafId);
-    ambientFireRafId = null;
-    return;
-  }
-
-  if (ambientFireRafId) return;
   const ctx = canvas.getContext("2d");
 
   // Render at 0.5x resolution (4x fewer pixels, virtually zero GPU heat!)
@@ -2183,6 +2171,21 @@ async function searchWorldDishes(query) {
 
   const fetches = [];
 
+  // 1b. RecipeDB Open Collection (561 recipes with built-in macros!)
+  if (state.activeLibraries.has("recipedb") && typeof getRecipeDbRecipes === "function") {
+    fetches.push(
+      getRecipeDbRecipes().then((list) => {
+        list
+          .filter((r) => {
+            const hay = `${r.strMeal} ${r.strArea} ${r.strCategory} ${r.strTags || ""}`.toLowerCase();
+            return hay.includes(qLower);
+          })
+          .slice(0, 5)
+          .forEach((r) => results.push(r));
+      })
+    );
+  }
+
   // 2. TheMealDB Global
   if (state.activeLibraries.has("themealdb")) {
     fetches.push(
@@ -2556,7 +2559,31 @@ async function applyWorldMealToEditor(meal) {
     if (el) el.value = "";
   });
 
-  if (meal.source === "fireclassics") {
+  if (meal.source === "recipedb" && meal.rawRecipeDb) {
+    const r = meal.rawRecipeDb;
+    document.getElementById("recipe-prep-input").value = Math.max(0, Math.round((Number(r.preptime) || 600) / 60));
+    document.getElementById("recipe-cook-input").value = Math.max(0, Math.round((Number(r.cooktime) || 1200) / 60));
+    document.getElementById("recipe-servings-input").value = Math.max(1, parseInt(r.servings, 10) || 4);
+    const ingLines = Array.isArray(r.ingredients) ? r.ingredients : [];
+    ingLines.forEach((line) => {
+      const m = parseMeasureToMetric(line, line);
+      const cleanName = String(line).replace(/^[\d\s\/.,]+(?:cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|pinch)?\s*/i, "").trim() || line;
+      ingContainer.appendChild(createIngredientRowEl({ amount: m.amount, unit: m.unit, name: cleanName }));
+    });
+    const broken = smartBreakDownSteps(r.instructions || "");
+    (broken.length ? broken : ["Prepare and cook according to taste."]).forEach((text, idx) =>
+      stepContainer.appendChild(
+        createStepRowEl({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }, idx)
+      )
+    );
+    const perServ = Math.max(1, parseInt(r.servings, 10) || 4);
+    const numOrEmpty = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) / perServ) : "");
+    document.getElementById("nutri-kcal-input").value = numOrEmpty(r.calories);
+    document.getElementById("nutri-protein-input").value = numOrEmpty(r.protein);
+    document.getElementById("nutri-fat-input").value = numOrEmpty(r.fat);
+    document.getElementById("nutri-carbs-input").value = numOrEmpty(r.carbs);
+    document.getElementById("nutri-sugar-input").value = numOrEmpty(r.sugar);
+  } else if (meal.source === "fireclassics") {
     document.getElementById("recipe-prep-input").value = meal.prepMinutes || 15;
     document.getElementById("recipe-cook-input").value = meal.cookMinutes || 20;
     document.getElementById("recipe-servings-input").value = meal.servings || 4;
@@ -2647,6 +2674,9 @@ async function applyWorldMealToEditor(meal) {
   }
 
   if (ingContainer.children.length === 0) ingContainer.appendChild(createIngredientRowEl({ unit: "g" }));
+  state.editorSourceOrigin = "library";
+  state.editorIsAutoFilled = true;
+  state.editorSourceLibrary = meal.source || "Global Library";
   autoCalculateNutrition(false);
   showToast(`Loaded "${meal.strMeal}"`);
 }
@@ -2656,30 +2686,34 @@ async function applyWorldMealToEditor(meal) {
    --------------------------------------------------------- */
 function renderCategories() {
   const container = document.getElementById("category-pills");
-  container.innerHTML = CATEGORIES.map((cat) => {
-    const isActive = state.activeCategory === cat.id;
-    const displayLabel = typeof trCat === "function" ? trCat(cat.label) : cat.label;
-    return `
-      <button
-        type="button"
-        class="pill-btn ${isActive ? "active" : ""}"
-        data-category="${escapeHtml(cat.id)}"
-        role="tab"
-        aria-selected="${isActive ? "true" : "false"}"
-      >
-        ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
-        <span>${escapeHtml(displayLabel)}</span>
+  if (container) {
+    const wikiChip = `
+      <button type="button" class="pill-btn pill-wiki-shortcut" data-open-wiki="1">
+        <span>${escapeHtml(t("wikiBtn", "Wiki"))}</span>
       </button>
     `;
-  }).join("");
+    container.innerHTML =
+      CATEGORIES.map((cat) => {
+        const isActive = state.activeCategory === cat.id;
+        const displayLabel = typeof trCat === "function" ? trCat(cat.label) : cat.label;
+        return `
+          <button
+            type="button"
+            class="pill-btn ${isActive ? "active" : ""}"
+            data-category="${escapeHtml(cat.id)}"
+            role="tab"
+            aria-selected="${isActive ? "true" : "false"}"
+          >
+            ${cat.icon ? `<span class="icon-svg" aria-hidden="true">${cat.icon}</span>` : ""}
+            <span>${escapeHtml(displayLabel)}</span>
+          </button>
+        `;
+      }).join("") + wikiChip;
+  }
 
-  document.querySelectorAll("[data-dock]").forEach((btn) => {
-    if (btn.dataset.dock === "all") {
-      btn.classList.toggle("active", state.activeCategory !== "Favorites");
-    } else if (btn.dataset.dock === "favorites") {
-      btn.classList.toggle("active", state.activeCategory === "Favorites");
-    }
-  });
+  if (typeof updateSlidingNavIndicators === "function") {
+    updateSlidingNavIndicators();
+  }
 }
 
 function updateViewModeUI() {
@@ -2690,7 +2724,8 @@ function updateViewModeUI() {
 
   const meta = VIEW_META[mode];
   document.getElementById("view-trigger-icon").innerHTML = meta.svg;
-  document.getElementById("view-trigger-label").textContent = meta.label;
+  const viewKey = mode === "big" ? "gallery" : mode === "small" ? "compact" : "list";
+  document.getElementById("view-trigger-label").textContent = t(viewKey, meta.label);
 
   document.querySelectorAll("#view-dropdown-menu .popover-item").forEach((item) => {
     const active = item.dataset.view === mode;
@@ -2783,7 +2818,7 @@ function renderRecipeGrid() {
   loadMoreWrap?.classList.add("hidden");
 
   const filtered = getFilteredRecipes();
-  countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "dish" : "dishes"}`;
+  countEl.textContent = `${filtered.length} ${filtered.length === 1 ? t("dish", "dish") : t("dishes", "dishes")}`;
 
   if (filtered.length === 0) {
     gridEl.innerHTML = "";
@@ -2947,6 +2982,15 @@ function openSettingsModal() {
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
   pushOverlayHistory("settings");
+  // Always start Settings from the very top
+  const resetScroll = () => {
+    modal.scrollTop = 0;
+    modal.querySelectorAll(".modal-card, .settings-card, .settings-scroll, .auth-content-pad").forEach((el) => {
+      el.scrollTop = 0;
+    });
+  };
+  resetScroll();
+  requestAnimationFrame(resetScroll);
   focusInitialOverlayElement(modal, "#close-settings-btn");
 }
 
@@ -3501,8 +3545,21 @@ function handleRecipeFormSubmit(e) {
     photo,
     nutrition,
     ingredients,
-    steps
+    steps,
+    sourceOrigin: existing
+      ? existing.sourceOrigin || (existing.isAutoFilled ? "library" : "personal")
+      : state.editorSourceOrigin || "personal",
+    isAutoFilled: existing
+      ? Boolean(existing.isAutoFilled || existing.sourceOrigin === "library")
+      : Boolean(state.editorIsAutoFilled),
+    sourceLibrary: existing
+      ? existing.sourceLibrary || ""
+      : state.editorSourceLibrary || ""
   };
+  // Reset editor provenance flags after building payload
+  state.editorSourceOrigin = "personal";
+  state.editorIsAutoFilled = false;
+  state.editorSourceLibrary = "";
 
   if (editorContext.mode === "community" && editorContext.targetId) {
     handleCommunityEditorSave(editorContext.targetId, recipePayload);
@@ -4488,8 +4545,9 @@ function updateDockCookBadge() {
   );
   const displayCount = totalRunning > 0 ? totalRunning : totalSessions;
 
-  // Sync BOTH mobile bottom dock Cook button AND desktop header Cook button!
+  // Sync floating left Cook button (mirrors Radio on right!) + legacy fallback
   [
+    { btn: document.getElementById("floating-cook-btn"), badge: document.getElementById("dock-cook-badge") },
     { btn: document.getElementById("dock-cook-btn"), badge: document.getElementById("dock-cook-badge") },
     { btn: document.getElementById("desktop-cook-btn"), badge: document.getElementById("desktop-cook-badge") }
   ].forEach(({ btn, badge }) => {
@@ -5349,23 +5407,31 @@ function setupEventListeners() {
     openEditorModal(null);
   });
 
-  // Mobile Floating Liquid Glass Dock: Dishes | Favorites | [Cook] | Search | New
+  // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Community | Search | New
   document.querySelector(".mobile-glass-dock").addEventListener("click", (e) => {
     const item = e.target.closest("[data-dock]");
     if (!item) return;
     const action = item.dataset.dock;
 
     if (action === "all") {
+      closeMobileSearchPopover();
       state.activeCategory = "All";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "favorites") {
-      state.activeCategory = state.activeCategory === "Favorites" ? "All" : "Favorites";
+      closeMobileSearchPopover();
+      state.activeCategory = "Favorites";
       renderCategories();
       renderRecipeGrid();
-    } else if (action === "cook") {
-      openCookMode(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else if (action === "community") {
+      closeMobileSearchPopover();
+      state.activeCategory = "Community";
+      renderCategories();
+      renderRecipeGrid();
+      if (!communityState.loadedOnce) loadCommunityFeed({ reset: true });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "search") {
       const pop = document.getElementById("mobile-search-popover");
       const radio = document.getElementById("cozy-radio");
@@ -5375,11 +5441,14 @@ function setupEventListeners() {
         pop.classList.remove("hidden");
         radio.classList.add("hidden-by-search");
         syncMobileSearchClearBtn();
+        if (typeof syncMobileSearchAboveKeyboard === "function") syncMobileSearchAboveKeyboard();
         document.getElementById("mobile-search-input").focus();
       } else {
         closeMobileSearchPopover({ restoreFocus: true });
       }
+      if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
     } else if (action === "add") {
+      closeMobileSearchPopover();
       openEditorModal(null);
     }
   });
@@ -5419,7 +5488,7 @@ function setupEventListeners() {
   });
 
   // Cuisine / Nation & Food-Type Discovery Chips + Surprise Me
-  document.getElementById("discover-cuisine-chips").addEventListener("click", (e) => {
+  document.getElementById("discover-cuisine-chips")?.addEventListener("click", (e) => {
     const chip = e.target.closest(".discover-chip");
     if (!chip) return;
     document.querySelectorAll(".discover-chip").forEach((c) => c.classList.remove("active"));
@@ -5427,12 +5496,12 @@ function setupEventListeners() {
     discoverDishesByFilter(chip.dataset.discoverType, chip.dataset.discoverVal);
   });
 
-  document.getElementById("discover-surprise-btn").addEventListener("click", () => {
+  document.getElementById("discover-surprise-btn")?.addEventListener("click", () => {
     document.querySelectorAll(".discover-chip").forEach((c) => c.classList.remove("active"));
     discoverDishesByFilter("surprise", "Random");
   });
 
-  document.getElementById("discover-results").addEventListener("click", (e) => {
+  document.getElementById("discover-results")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-world-meal-idx]");
     if (!btn) return;
     const meal = state.lastWorldMeals[Number(btn.dataset.worldMealIdx)];
@@ -5627,11 +5696,10 @@ function setupEventListeners() {
     applyTheme();
   });
 
-  document.getElementById("toggle-ambient-fire").addEventListener("change", (e) => {
-    state.settings.ambientFire = e.target.checked;
-    saveSettings();
-    applyAmbientFireSetting();
-  });
+  const ambFireToggle = document.getElementById("toggle-ambient-fire");
+  if (ambFireToggle) {
+    ambFireToggle.addEventListener("change", () => {});
+  }
 
   document.getElementById("toggle-card-nutrition").addEventListener("change", (e) => {
     state.settings.showCardNutrition = e.target.checked;
@@ -6151,26 +6219,33 @@ function initMobileZoomGuard() {
    --------------------------------------------------------- */
 const WALKTHROUGH_STEPS = [
   {
-    title: "Search, Community & Libraries",
-    body: "Choose your language below, then search Saved, Community, or 5 global zero-key libraries right from one smart bar.",
-    desktopSelector: "#menubar-search-wrap",
-    mobileSelector: '[data-dock="search"]',
+    title: "Welcome & Language",
+    body: "Choose English or Tiếng Việt below! Switching language translates the app and English cookbook dishes automatically.",
+    desktopSelector: "#settings-btn",
+    mobileSelector: "#settings-btn",
     radius: 18,
     showLangPicker: true
   },
   {
-    title: "Create & Auto-Fill Dishes",
-    body: "Add your own recipe with metric ingredients, smart autocomplete, auto-nutrition, and one-tap dish auto-fill.",
-    desktopSelector: "#add-recipe-btn",
-    mobileSelector: '[data-dock="add"]',
+    title: "Sliding Navigation",
+    body: "Glide effortlessly between Dishes, Favorites, and Community — right in the header on desktop or the bottom dock on mobile.",
+    desktopSelector: "#desktop-sliding-nav",
+    mobileSelector: "#mobile-glass-dock",
+    radius: 26
+  },
+  {
+    title: "Smart Global Search",
+    body: "Search prioritizes your Saved dishes first, then Community and Global Libraries with one-tap + Add.",
+    desktopSelector: "#menubar-search-wrap",
+    mobileSelector: '[data-dock="search"]',
     radius: 18
   },
   {
-    title: "Switch Layout Views",
-    body: "Choose Gallery for big photos and nutrition cards, Compact for side-by-side browsing, or List for quick scanning.",
-    desktopSelector: "#view-dropdown-btn",
-    mobileSelector: "#view-dropdown-btn",
-    radius: 16
+    title: "Cookbook Libraries Wiki",
+    body: "Browse 1,000+ dishes across 6 connected libraries — including 195 cuisines, Steak & Grill, Pho, Pasta, and real macros.",
+    desktopSelector: "#open-wiki-btn",
+    mobileSelector: ".pill-wiki-shortcut",
+    radius: 18
   },
   {
     title: "Scale Servings Live",
@@ -6180,16 +6255,23 @@ const WALKTHROUGH_STEPS = [
     radius: 16
   },
   {
-    title: "Multi-Dish Cook Mode",
-    body: "Open any dish to launch guided steps with checklists, voice read-aloud, and persistent background timers. Allow alerts below so timers ring loudly even when multitasking!",
-    desktopSelector: "#desktop-cook-btn",
-    mobileSelector: '[data-dock="cook"]',
-    radius: 22,
+    title: "Floating Cook Assistant",
+    body: "Tap the flame button at bottom-left anytime to return to active dishes, voice guidance, and persistent alarms. Allow alerts below!",
+    desktopSelector: "#floating-cook-btn",
+    mobileSelector: "#floating-cook-btn",
+    radius: 24,
     showAlertsPrompt: true
   },
   {
-    title: "Account, Sync & Tips",
-    body: "Use your Account chip for Email Cloud Sync (optional Guest mode works too), or open Settings to replay this tour anytime.",
+    title: "Cozy Kitchen Radio",
+    body: "Expand the retro radio at bottom-right for ad-free live lofi & jazz streams, or search & paste any YouTube video.",
+    desktopSelector: "#cozy-radio",
+    mobileSelector: "#cozy-radio",
+    radius: 20
+  },
+  {
+    title: "Account, Sync & Backup",
+    body: "Tap your combined Account & Settings button anytime for Cloud Sync, Theme, PDF/JSON Export, Admin Studio, or Tour replay.",
     desktopSelector: "#settings-btn",
     mobileSelector: "#settings-btn",
     radius: 18
@@ -6268,10 +6350,19 @@ function renderWalkthroughStep() {
     return;
   }
 
-  // Smoothly scroll target into view if needed (cards below fold on mobile)
+  // Instant scroll + two-frame layout lock prevents Safari smooth-scroll spotlight drift!
   try {
-    step.targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-  } catch (_) {}
+    step.targetEl.scrollIntoView({ behavior: "instant", block: "center", inline: "nearest" });
+  } catch (_) {
+    try {
+      step.targetEl.scrollIntoView(true);
+    } catch (__) {}
+  }
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => positionWalkthroughCard(step));
+  });
+  setTimeout(() => positionWalkthroughCard(step), 120);
 
   document.getElementById("walkthrough-step-counter").textContent =
     `${walkthroughState.index + 1} of ${walkthroughState.steps.length}`;
@@ -7194,6 +7285,12 @@ async function refreshAdminStatus() {
     authState.isAdmin = false;
   }
   updateAdminVisibilityUI();
+  if (typeof updateAdminAlertDots === "function") {
+    updateAdminAlertDots();
+  }
+  if (authState.isAdmin && typeof loadAdminReviewQueue === "function") {
+    loadAdminReviewQueue({ notify: true });
+  }
 }
 
 function formatCommunityError(err) {
@@ -7209,7 +7306,7 @@ function formatCommunityError(err) {
 }
 
 function getFilteredCommunityPosts() {
-  const query = state.searchQuery.trim().toLowerCase();
+  const query = (communityState.searchQuery || "").trim().toLowerCase();
   const list = [...communityState.posts];
   // Featured posts float cleanly to the top within the loaded page
   list.sort((a, b) => {
@@ -7218,6 +7315,9 @@ function getFilteredCommunityPosts() {
     }
     if (communityState.sortBy === "popular") {
       return (b.likesCount || 0) - (a.likesCount || 0);
+    }
+    if (communityState.sortBy === "oldest") {
+      return (a.createdAtMs || 0) - (b.createdAtMs || 0);
     }
     return (b.createdAtMs || 0) - (a.createdAtMs || 0);
   });
@@ -7324,7 +7424,10 @@ function renderCommunityGrid(gridEl, emptyEl, countEl, loadMoreWrap) {
           </div>
 
           <div class="card-body">
-            <span class="community-author-badge">by ${escapeHtml(post.authorName || "FireRecipe Chef")}</span>
+            <div class="community-meta-line">
+              <span class="community-author-badge">by ${escapeHtml(post.authorName || "FireRecipe Chef")}</span>
+              ${post.createdAtMs ? `<span class="community-date-badge">• ${escapeHtml(new Date(post.createdAtMs).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }))}</span>` : ""}
+            </div>
             <h2 class="card-title">${escapeHtml(post.title)}</h2>
             <p class="card-desc">${escapeHtml(post.description || "")}</p>
 
@@ -7426,6 +7529,12 @@ async function handlePublishToCommunity(recipe) {
     return;
   }
   try {
+    const isAutoFilled = Boolean(recipe.isAutoFilled || recipe.sourceOrigin === "library");
+    if (isAutoFilled && !authState.isAdmin) {
+      await window.FireRecipeCloud.submitAutoFilledForReview(authState.user, recipe);
+      showToast("Auto-filled dish sent to Admin Studio for verification!");
+      return;
+    }
     const res = await window.FireRecipeCloud.publishCommunityPost(authState.user, recipe);
     showToast(
       res.updated
@@ -7611,11 +7720,13 @@ function switchAdminTab(tab) {
     btn.setAttribute("aria-selected", String(active));
   });
   document.getElementById("admin-panel-users")?.classList.toggle("hidden", tab !== "users");
+  document.getElementById("admin-panel-review")?.classList.toggle("hidden", tab !== "review");
   document.getElementById("admin-panel-reports")?.classList.toggle("hidden", tab !== "reports");
   document.getElementById("admin-panel-starters")?.classList.toggle("hidden", tab !== "starters");
   document.getElementById("admin-panel-config")?.classList.toggle("hidden", tab !== "config");
 
   if (tab === "users") loadAdminUsers();
+  if (tab === "review" && typeof loadAdminReviewQueue === "function") loadAdminReviewQueue();
   if (tab === "reports") loadAdminReports();
   if (tab === "starters") loadAdminStarters();
   if (tab === "config") syncAdminConfigFormUI();
@@ -8453,31 +8564,86 @@ async function searchYouTubePublic(query) {
     return;
   }
   if (!resEl) return;
-  resEl.innerHTML = `<div class="radio-yt-note">Searching YouTube...</div>`;
+  resEl.innerHTML = `<div class="radio-yt-note">Searching YouTube across live public nodes...</div>`;
 
-  const pipedInstances = [
-    "https://pipedapi.kavin.rocks",
-    "https://pipedapi.adminforge.de",
-    "https://api.piped.yt"
-  ];
+  // Build dynamic healthy proxy pool (cached node first -> Invidious live API -> Piped fallback)
+  let pool = [];
+  try {
+    const cached = sessionStorage.getItem("fireRecipe_ytNode_v1");
+    if (cached) pool.push(JSON.parse(cached));
+  } catch (_) {}
+
+  // Dynamic Invidious live instance lookup (non-blocking 2.8s cap)
+  try {
+    const c = new AbortController();
+    const tm = setTimeout(() => c.abort(), 2800);
+    const inv = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: c.signal }).then((r) => r.json());
+    clearTimeout(tm);
+    if (Array.isArray(inv)) {
+      inv.forEach((entry) => {
+        const info = entry?.[1];
+        if (info && info.api && info.type === "https" && info.uri) {
+          pool.push({ type: "invidious", base: info.uri.replace(/\/$/, "") });
+        }
+      });
+    }
+  } catch (_) {}
+
+  // Curated Piped & Invidious fallback nodes
+  [
+    { type: "invidious", base: "https://inv.nadeko.net" },
+    { type: "invidious", base: "https://invidious.nerdvpn.de" },
+    { type: "piped", base: "https://pipedapi.kavin.rocks" },
+    { type: "piped", base: "https://pipedapi.adminforge.de" },
+    { type: "piped", base: "https://pipedapi.ducks.party" },
+    { type: "piped", base: "https://api.piped.yt" }
+  ].forEach((n) => pool.push(n));
+
+  // Dedupe
+  const seen = new Set();
+  pool = pool.filter((n) => {
+    if (!n?.base || seen.has(n.base)) return false;
+    seen.add(n.base);
+    return true;
+  });
+
   let videos = [];
-  for (const base of pipedInstances) {
+  for (const node of pool.slice(0, 8)) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3800);
-      const r = await fetch(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`, { signal: controller.signal });
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const url =
+        node.type === "invidious"
+          ? `${node.base}/api/v1/search?q=${encodeURIComponent(query)}&type=video`
+          : `${node.base}/search?q=${encodeURIComponent(query)}&filter=videos`;
+      const r = await fetch(url, { signal: controller.signal });
       clearTimeout(timer);
-      if (r.ok) {
-        const data = await r.json();
-        const items = Array.isArray(data?.items) ? data.items : [];
-        videos = items
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (node.type === "invidious" && Array.isArray(data)) {
+        videos = data
+          .filter((it) => it && it.videoId)
+          .map((it) => ({
+            id: it.videoId,
+            title: it.title || "Video",
+            author: it.author || "YouTube",
+            thumb: (it.videoThumbnails?.[0]?.url) || `https://i.ytimg.com/vi/${it.videoId}/mqdefault.jpg`
+          }))
+          .slice(0, 6);
+      } else if (Array.isArray(data?.items)) {
+        videos = data.items
           .map((it) => {
             const vid = extractYouTubeVideoId(`https://youtube.com${it.url || ""}`);
-            return vid ? { id: vid, title: it.title || "Video", author: it.uploaderName || "YouTube", thumb: it.thumbnail || "" } : null;
+            return vid ? { id: vid, title: it.title || "Video", author: it.uploaderName || "YouTube", thumb: it.thumbnail || `https://i.ytimg.com/vi/${vid}/mqdefault.jpg` } : null;
           })
           .filter(Boolean)
           .slice(0, 6);
-        if (videos.length > 0) break;
+      }
+      if (videos.length > 0) {
+        try {
+          sessionStorage.setItem("fireRecipe_ytNode_v1", JSON.stringify(node));
+        } catch (_) {}
+        break;
       }
     } catch (_) {}
   }
@@ -8486,8 +8652,18 @@ async function searchYouTubePublic(query) {
     const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
     resEl.innerHTML = `
       <div class="radio-yt-note">
-        Search service busy right now. Paste any YouTube link above to play directly, or
+        Public search proxies are rate-limited right now. Paste any YouTube link above to play directly, or
         <a href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer">open YouTube search ↗</a>.
+      </div>
+      <div class="radio-yt-quick">
+        <button type="button" class="radio-yt-item" data-yt-vid="jfKfPfyJRdk" data-yt-title="Lofi Girl — beats to relax/study to">
+          <img src="https://i.ytimg.com/vi/jfKfPfyJRdk/mqdefault.jpg" alt="" loading="lazy" />
+          <span class="radio-yt-item-meta"><strong>Lofi Girl Radio (Live)</strong><small>Quick Cozy Pick</small></span>
+        </button>
+        <button type="button" class="radio-yt-item" data-yt-vid="4xDzrJKXOOY" data-yt-title="Synthwave Radio — beats to chill/game to">
+          <img src="https://i.ytimg.com/vi/4xDzrJKXOOY/mqdefault.jpg" alt="" loading="lazy" />
+          <span class="radio-yt-item-meta"><strong>Synthwave Chill (Live)</strong><small>Quick Cozy Pick</small></span>
+        </button>
       </div>
     `;
     return;
@@ -8579,3 +8755,752 @@ if (window.FireRecipeCloud) loadPublicGlobalConfigAndStarters();
 initCozyRadio();
 playOneSecondIntro();
 syncWakeLock();
+
+/* =========================================================
+   V25 ENGINE: FOUNDATION CLASSICS, RECIPEDB (561 w/ MACROS),
+   FULL-SCREEN COOKBOOK WIKI, SLIDING NAV, KEYBOARD LIFT,
+   COMMUNITY SEARCH & ADMIN BULK REVIEW QUEUE
+   ========================================================= */
+
+// 1. Expand Foundation Classics (fixes missing everyday dishes like Steak!)
+(function expandFoundationClassics() {
+  if (typeof FIRE_CLASSICS === "undefined" || !Array.isArray(FIRE_CLASSICS)) return;
+  const extras = [
+    {
+      source: "fireclassics",
+      strMeal: "Pan-Seared Ribeye Steak",
+      strArea: "American",
+      strCategory: "Steak",
+      strTags: "Steak,Beef,Grill,Cast Iron,Quick",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/svprys1511176755.jpg",
+      prepMinutes: 10,
+      cookMinutes: 10,
+      servings: 2,
+      ingredients: [
+        { amount: 500, unit: "g", name: "ribeye beef steak (2.5 cm thick)" },
+        { amount: 30, unit: "g", name: "unsalted butter" },
+        { amount: 15, unit: "ml", name: "avocado or vegetable oil" },
+        { amount: 15, unit: "g", name: "fresh garlic cloves, crushed" },
+        { amount: 5, unit: "g", name: "fresh rosemary & thyme sprigs" },
+        { amount: 6, unit: "g", name: "coarse sea salt & cracked black pepper" }
+      ],
+      steps: [
+        { text: "Pat ribeye steaks completely dry with paper towels and rest at room temperature for 15 minutes. Season generously with coarse salt and black pepper.", timerMinutes: 15, tip: "Dry surface is the #1 secret to a deep steakhouse crust." },
+        { text: "Heat a heavy cast-iron skillet over high heat until lightly smoking. Add oil and lay steaks away from you.", timerMinutes: 0, tip: "Never crowd the pan — sear at most 2 steaks at a time." },
+        { text: "Sear undisturbed for 3 minutes until deeply browned, then flip.", timerMinutes: 3, tip: "Listen for a strong sizzle; lower slightly if smoking too heavily." },
+        { text: "Add butter, crushed garlic, and herbs. Tilt pan and spoon foaming butter over the steak for 2–3 minutes until 54°C (medium-rare).", timerMinutes: 3, tip: "Remove steak 2°C below target — carryover heat finishes it." },
+        { text: "Rest steaks on a warm plate for 6 minutes before slicing against the grain.", timerMinutes: 6, tip: "Resting locks juices inside so every slice stays tender." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Garlic Butter Sirloin Steak",
+      strArea: "American",
+      strCategory: "Steak",
+      strTags: "Steak,Beef,Garlic Butter,High Protein",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/1529446137.jpg",
+      prepMinutes: 8,
+      cookMinutes: 10,
+      servings: 2,
+      ingredients: [
+        { amount: 420, unit: "g", name: "sirloin beef steak" },
+        { amount: 35, unit: "g", name: "unsalted butter" },
+        { amount: 12, unit: "g", name: "garlic, finely minced" },
+        { amount: 15, unit: "ml", name: "olive oil" },
+        { amount: 4, unit: "g", name: "flaky sea salt & black pepper" }
+      ],
+      steps: [
+        { text: "Pat sirloin dry and season evenly with salt and cracked pepper.", timerMinutes: 0, tip: "Season right before searing so moisture stays sealed." },
+        { text: "Sear in hot oil for 3 minutes per side until caramelized.", timerMinutes: 6, tip: "Use tongs, never a fork, to avoid piercing juices." },
+        { text: "Reduce heat to low, add butter and garlic, and baste continuously for 1 minute.", timerMinutes: 1, tip: "Don't let minced garlic burn — keep the butter foaming gently." },
+        { text: "Rest 5 minutes, slice thinly, and spoon garlic pan butter over top.", timerMinutes: 5, tip: "Serve with roasted baby potatoes or crisp asparagus." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Classic Smash Burger",
+      strArea: "American",
+      strCategory: "Beef",
+      strTags: "Burger,Beef,Steakhouse,Quick",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/urzj1d1587670726.jpg",
+      prepMinutes: 10,
+      cookMinutes: 8,
+      servings: 2,
+      ingredients: [
+        { amount: 320, unit: "g", name: "ground beef (80/20)" },
+        { amount: 60, unit: "g", name: "cheddar cheese slices" },
+        { amount: 140, unit: "g", name: "brioche burger buns" },
+        { amount: 15, unit: "g", name: "unsalted butter" },
+        { amount: 40, unit: "g", name: "dill pickles & thinly sliced onion" },
+        { amount: 4, unit: "g", name: "fine salt & black pepper" }
+      ],
+      steps: [
+        { text: "Loosely divide beef into 4 equal 80 g balls (do not pack tight). Toast buttered buns until golden.", timerMinutes: 2, tip: "Toasting buns prevents sauce from soaking through." },
+        { text: "Place beef balls on a screaming hot flat pan and smash firmly with a flat spatula for 10 seconds to create thin lacy edges.", timerMinutes: 2, tip: "Season with salt right after smashing." },
+        { text: "Scrape underneath with a sharp spatula to keep the crust, flip, add cheese, and cook 1 more minute.", timerMinutes: 1, tip: "Double-stack patties with pickles and onion on toasted buns." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Classic French Butter Omelette",
+      strArea: "French",
+      strCategory: "Breakfast",
+      strTags: "Eggs,Breakfast,Quick,French",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/1550441882.jpg",
+      prepMinutes: 3,
+      cookMinutes: 4,
+      servings: 1,
+      ingredients: [
+        { amount: 165, unit: "g", name: "fresh eggs (approx. 3 large)" },
+        { amount: 18, unit: "g", name: "unsalted butter" },
+        { amount: 5, unit: "g", name: "fresh chives, finely chopped" },
+        { amount: 2, unit: "g", name: "fine sea salt & white pepper" }
+      ],
+      steps: [
+        { text: "Whisk eggs, salt, and pepper vigorously until completely smooth and pale.", timerMinutes: 1, tip: "No streaks of egg white = silky custard texture." },
+        { text: "Melt butter in a non-stick skillet over medium-low heat until foaming without browning.", timerMinutes: 1, tip: "Keep heat gentle for a tender golden exterior." },
+        { text: "Pour eggs in and stir rapidly with a silicone spatula while shaking the pan until softly set.", timerMinutes: 2, tip: "Stop stirring while top is still glossy, roll gently, and finish with chives." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Herb Roast Chicken",
+      strArea: "French",
+      strCategory: "Chicken",
+      strTags: "Roast,Chicken,Sunday Dinner,Comfort",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg",
+      prepMinutes: 15,
+      cookMinutes: 60,
+      servings: 4,
+      ingredients: [
+        { amount: 1200, unit: "g", name: "whole chicken or bone-in chicken pieces" },
+        { amount: 45, unit: "g", name: "softened unsalted butter" },
+        { amount: 15, unit: "g", name: "garlic, minced" },
+        { amount: 8, unit: "g", name: "fresh thyme & rosemary" },
+        { amount: 10, unit: "g", name: "sea salt & cracked black pepper" }
+      ],
+      steps: [
+        { text: "Preheat oven to 200°C. Pat chicken completely dry and rub with herb garlic butter inside and out.", timerMinutes: 5, tip: "Dry skin crisps beautifully in the oven." },
+        { text: "Roast for 55–60 minutes until deeply golden and thickest thigh reaches 74°C.", timerMinutes: 58, tip: "Baste once halfway with pan drippings." },
+        { text: "Rest for 12 minutes before carving.", timerMinutes: 12, tip: "Save pan juices for an instant savory gravy." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Classic Spaghetti Carbonara",
+      strArea: "Italian",
+      strCategory: "Pasta",
+      strTags: "Pasta,Italian,Quick,Comfort",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/llcbn01574260722.jpg",
+      prepMinutes: 10,
+      cookMinutes: 14,
+      servings: 2,
+      ingredients: [
+        { amount: 200, unit: "g", name: "spaghetti pasta" },
+        { amount: 100, unit: "g", name: "guanciale or pancetta, diced" },
+        { amount: 110, unit: "g", name: "eggs (2 yolks + 1 whole egg)" },
+        { amount: 55, unit: "g", name: "Pecorino Romano, finely grated" },
+        { amount: 3, unit: "g", name: "freshly cracked black pepper" }
+      ],
+      steps: [
+        { text: "Boil spaghetti in lightly salted water until al dente. Reserve 120 ml starchy pasta water.", timerMinutes: 9, tip: "Pasta water emulsifies the silky Roman sauce." },
+        { text: "Crisp guanciale slowly in a cold skillet over medium heat until golden and fat renders.", timerMinutes: 5, tip: "Turn off the heat completely before mixing eggs." },
+        { text: "Whisk eggs, Pecorino, and lots of black pepper in a bowl. Toss drained hot pasta with pork fat, remove from heat, and stir egg cream with splashes of pasta water.", timerMinutes: 2, tip: "Gentle residual heat turns eggs glossy, never scrambled." }
+      ]
+    },
+    {
+      source: "fireclassics",
+      strMeal: "Classic Caesar Salad",
+      strArea: "Italian",
+      strCategory: "Vegetarian",
+      strTags: "Salad,Fresh,Quick,Lunch",
+      strMealThumb: "https://www.themealdb.com/images/media/meals/k29ram1763218995.jpg",
+      prepMinutes: 12,
+      cookMinutes: 6,
+      servings: 2,
+      ingredients: [
+        { amount: 260, unit: "g", name: "romaine lettuce, chopped" },
+        { amount: 60, unit: "g", name: "sourdough bread croutons" },
+        { amount: 40, unit: "g", name: "Parmesan cheese, shaved" },
+        { amount: 45, unit: "ml", name: "extra-virgin olive oil" },
+        { amount: 20, unit: "ml", name: "fresh lemon juice" },
+        { amount: 6, unit: "g", name: "garlic & Dijon mustard" }
+      ],
+      steps: [
+        { text: "Toss cubed sourdough in 15 ml olive oil and toast until crisp golden croutons.", timerMinutes: 6, tip: "Add a tiny pinch of garlic powder right out of the oven." },
+        { text: "Whisk lemon juice, minced garlic, mustard, remaining olive oil, and half the Parmesan into a creamy dressing.", timerMinutes: 2, tip: "Add a drop of Worcestershire for classic umami depth." },
+        { text: "Toss chilled crisp romaine lightly with dressing, top with warm croutons and shaved Parmesan.", timerMinutes: 1, tip: "Serve immediately so lettuce stays crunchy." }
+      ]
+    }
+  ];
+  const existingTitles = new Set(FIRE_CLASSICS.map((x) => x.strMeal.toLowerCase()));
+  extras.forEach((item) => {
+    if (!existingTitles.has(item.strMeal.toLowerCase())) {
+      FIRE_CLASSICS.push(item);
+    }
+  });
+})();
+
+// 2. Live RecipeDB Loader (tabatkins/recipe-db — 561 real recipes with macros!)
+let __recipeDbCache = null;
+let __recipeDbPromise = null;
+async function getRecipeDbRecipes() {
+  if (__recipeDbCache) return __recipeDbCache;
+  if (__recipeDbPromise) return __recipeDbPromise;
+  __recipeDbPromise = fetch("https://raw.githubusercontent.com/tabatkins/recipe-db/master/db-recipes.json")
+    .then((r) => r.json())
+    .then((raw) => {
+      const list = Object.values(raw || {})
+        .filter((d) => d && d.name)
+        .map((d) => {
+          const tags = Array.isArray(d.tags) ? d.tags : [];
+          const catGuess = tags.find((t) => /steak|beef|chicken|seafood|dessert|breakfast|pasta|soup|salad|vegetarian/i.test(t)) || "Dinner";
+          return {
+            source: "recipedb",
+            strMeal: String(d.name).trim(),
+            strArea: tags.find((t) => /italian|french|mexican|indian|chinese|japanese|thai|korean|vietnamese|american|british|spanish|greek/i.test(t)) || "Global",
+            strCategory: catGuess.charAt(0).toUpperCase() + catGuess.slice(1),
+            strTags: tags.join(","),
+            strMealThumb: DEFAULT_COVER,
+            rawRecipeDb: d
+          };
+        });
+      __recipeDbCache = list;
+      return list;
+    })
+    .catch(() => {
+      __recipeDbPromise = null;
+      return [];
+    });
+  return __recipeDbPromise;
+}
+
+// 3. Sliding Orange Nav Indicators (Desktop + Mobile 5-tab dock)
+function updateSlidingNavIndicators() {
+  const cat = state.activeCategory;
+  // Desktop 3-tab slider
+  const deskNav = document.getElementById("desktop-sliding-nav");
+  const deskSlider = document.getElementById("desktop-nav-slider");
+  if (deskNav && deskSlider) {
+    const idx = cat === "Favorites" ? 1 : cat === "Community" ? 2 : 0;
+    deskSlider.style.transform = `translateX(${idx * 100}%)`;
+    deskNav.querySelectorAll(".desktop-nav-tab").forEach((btn) => {
+      const active =
+        (idx === 0 && btn.dataset.navTab === "All") ||
+        (idx === 1 && btn.dataset.navTab === "Favorites") ||
+        (idx === 2 && btn.dataset.navTab === "Community");
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  // Mobile 5-tab slider (Dishes=0, Favorites=1, Community=2, Search=3, New=4)
+  const dock = document.getElementById("mobile-glass-dock");
+  const dockSlider = document.getElementById("mobile-dock-slider");
+  if (dock && dockSlider) {
+    const searchOpen = !document.getElementById("mobile-search-popover")?.classList.contains("hidden");
+    const activeDock = searchOpen
+      ? "search"
+      : cat === "Favorites"
+      ? "favorites"
+      : cat === "Community"
+      ? "community"
+      : "all";
+    const dockOrder = ["all", "favorites", "community", "search", "add"];
+    const idx = Math.max(0, dockOrder.indexOf(activeDock));
+    dockSlider.style.transform = `translateX(${idx * 100}%)`;
+    dock.querySelectorAll(".dock-item").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.dock === activeDock);
+    });
+  }
+}
+
+// 4. Mobile Search Popover Keyboard Auto-Lift (visualViewport API)
+function syncMobileSearchAboveKeyboard() {
+  const pop = document.getElementById("mobile-search-popover");
+  if (!pop || pop.classList.contains("hidden") || window.innerWidth > 680) return;
+  const vv = window.visualViewport;
+  const res = document.getElementById("mobile-search-results");
+  if (!vv) return;
+  const keyboardHeight = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  if (keyboardHeight > 80) {
+    pop.classList.add("keyboard-open");
+    pop.style.bottom = `${keyboardHeight + 10}px`;
+    if (res) {
+      const avail = Math.max(120, vv.height - 96);
+      res.style.maxHeight = `${Math.min(280, avail)}px`;
+    }
+  } else {
+    pop.classList.remove("keyboard-open");
+    pop.style.bottom = "";
+    if (res) res.style.maxHeight = "";
+  }
+}
+
+// 5. Full-Screen Cookbook Libraries Wiki Engine
+const wikiState = {
+  loadedAll: false,
+  loading: false,
+  catalog: [],
+  query: "",
+  library: "all",
+  style: "all",
+  area: "all",
+  limit: 24
+};
+
+function fuzzyMatchWikiItem(item, q) {
+  if (!q) return true;
+  const hay = `${item.strMeal || ""} ${item.strArea || ""} ${item.strCategory || ""} ${item.strTags || ""} ${(item.rawRecipeDb?.ingredients || []).join(" ")}`.toLowerCase();
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  // Synonym expansion for common searches like "steak" / "bo" / "pho"
+  const syns = {
+    steak: ["steak", "ribeye", "sirloin", "filet", "beef"],
+    pho: ["pho", "phở", "noodle soup"],
+    noodles: ["noodle", "pasta", "ramen", "pho", "pad thai", "spaghetti"],
+    grill: ["grill", "steak", "bbq", "roast", "char"]
+  };
+  return terms.every((term) => {
+    const alts = syns[term] || [term];
+    return alts.some((a) => hay.includes(a));
+  });
+}
+
+async function ensureWikiCatalogLoaded() {
+  if (wikiState.loadedAll || wikiState.loading) return;
+  wikiState.loading = true;
+  const badge = document.getElementById("wiki-stats-badge");
+  if (badge) badge.textContent = "Loading 6 connected libraries...";
+  const grid = document.getElementById("wiki-grid");
+  if (grid && !wikiState.catalog.length) {
+    grid.innerHTML = `<div class="community-error-box liquid-glass"><h3>Building your Cookbook Wiki...</h3><p>Fetching dishes from RecipeDB, TheMealDB (195 nations), DummyJSON, SampleAPIs, CocktailDB &amp; Classics.</p></div>`;
+  }
+
+  const combined = [];
+  const seen = new Set();
+  const pushUnique = (item) => {
+    if (!item?.strMeal) return;
+    const key = `${item.source}:${item.strMeal.toLowerCase().trim()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    combined.push(item);
+  };
+
+  // Instant built-in Foundation Classics
+  FIRE_CLASSICS.forEach(pushUnique);
+
+  const tasks = [
+    // RecipeDB (561 real recipes w/ full macros!)
+    getRecipeDbRecipes().then((list) => list.forEach(pushUnique)),
+    // DummyJSON Kitchen (all 50)
+    fetch("https://dummyjson.com/recipes?limit=50")
+      .then((r) => r.json())
+      .then((d) =>
+        (d.recipes || []).forEach((r) =>
+          pushUnique({
+            source: "dummyjson",
+            strMeal: r.name,
+            strArea: r.cuisine || "Global",
+            strCategory: (r.mealType && r.mealType[0]) || "Dinner",
+            strTags: (r.tags || []).join(","),
+            strMealThumb: sanitizeHttpsImageUrl(r.image),
+            rawDummy: r
+          })
+        )
+      )
+      .catch(() => {}),
+    // SampleAPIs Cookbook (59)
+    (typeof getSampleApisRecipes === "function" ? getSampleApisRecipes() : Promise.resolve([]))
+      .then((list) => list.forEach(pushUnique))
+      .catch(() => {}),
+    // TheMealDB popular cuisines + alphabetical slices for wide coverage
+    ...["Beef", "Chicken", "Seafood", "Pasta", "Vegetarian", "Breakfast", "Dessert", "Pork", "Lamb"].map((cat) =>
+      fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?c=${encodeURIComponent(cat)}`)
+        .then((r) => r.json())
+        .then((d) =>
+          (d.meals || []).slice(0, 35).forEach((m) =>
+            pushUnique({
+              source: "themealdb-lite",
+              idMeal: m.idMeal,
+              strMeal: m.strMeal,
+              strArea: "Global",
+              strCategory: cat,
+              strMealThumb: sanitizeHttpsImageUrl(m.strMealThumb)
+            })
+          )
+        )
+        .catch(() => {})
+    ),
+    // Highlighted nations in TheMealDB
+    ...["Vietnamese", "Korean", "Japanese", "Chinese", "Thai", "Italian", "French", "Mexican", "Indian", "American", "British", "Spanish"].map((area) =>
+      fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?a=${encodeURIComponent(area)}`)
+        .then((r) => r.json())
+        .then((d) =>
+          (d.meals || []).slice(0, 24).forEach((m) =>
+            pushUnique({
+              source: "themealdb-lite",
+              idMeal: m.idMeal,
+              strMeal: m.strMeal,
+              strArea: area,
+              strCategory: "Dish",
+              strMealThumb: sanitizeHttpsImageUrl(m.strMealThumb)
+            })
+          )
+        )
+        .catch(() => {})
+    ),
+    // TheCocktailDB popular drinks
+    fetch("https://www.thecocktaildb.com/api/json/v1/1/filter.php?c=Cocktail")
+      .then((r) => r.json())
+      .then((d) =>
+        (d.drinks || []).slice(0, 40).forEach((dr) =>
+          pushUnique({
+            source: "thecocktaildb-lite",
+            idDrink: dr.idDrink,
+            strMeal: dr.strDrink,
+            strArea: "Drink",
+            strCategory: "Drinks",
+            strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+          })
+        )
+      )
+      .catch(() => {})
+  ];
+
+  await Promise.allSettled(tasks);
+  wikiState.catalog = combined;
+  wikiState.loadedAll = true;
+  wikiState.loading = false;
+  renderWikiGrid();
+}
+
+function getFilteredWikiItems() {
+  return wikiState.catalog.filter((it) => {
+    if (wikiState.library !== "all") {
+      const normSrc = String(it.source || "").replace("-lite", "");
+      if (normSrc !== wikiState.library) return false;
+    }
+    if (wikiState.style !== "all") {
+      const s = wikiState.style.toLowerCase();
+      const hay = `${it.strCategory || ""} ${it.strMeal || ""} ${it.strTags || ""}`.toLowerCase();
+      if (!hay.includes(s)) return false;
+    }
+    if (wikiState.area !== "all") {
+      const a = wikiState.area.toLowerCase();
+      const hay = `${it.strArea || ""} ${it.strMeal || ""} ${it.strTags || ""}`.toLowerCase();
+      if (!hay.includes(a)) return false;
+    }
+    return fuzzyMatchWikiItem(it, wikiState.query);
+  });
+}
+
+function renderWikiGrid() {
+  const grid = document.getElementById("wiki-grid");
+  const badge = document.getElementById("wiki-stats-badge");
+  const loadMoreWrap = document.getElementById("wiki-load-more-wrap");
+  if (!grid) return;
+
+  const filtered = getFilteredWikiItems();
+  if (badge) {
+    badge.textContent = `${filtered.length} of ${wikiState.catalog.length} dishes`;
+  }
+  const shown = filtered.slice(0, wikiState.limit);
+  if (loadMoreWrap) {
+    loadMoreWrap.classList.toggle("hidden", filtered.length <= wikiState.limit);
+  }
+  if (!shown.length) {
+    grid.innerHTML = `<div class="community-error-box liquid-glass"><h3>No matches in Wiki</h3><p>Try clearing a nation/style chip or switching libraries to "All Libraries".</p></div>`;
+    return;
+  }
+
+  const libNames = {
+    fireclassics: "Classics",
+    recipedb: "RecipeDB",
+    themealdb: "TheMealDB",
+    "themealdb-lite": "TheMealDB",
+    dummyjson: "DummyJSON",
+    sampleapis: "SampleAPIs",
+    thecocktaildb: "CocktailDB",
+    "thecocktaildb-lite": "CocktailDB"
+  };
+
+  grid.innerHTML = shown
+    .map((it, idx) => {
+      const thumb = it.strMealThumb || DEFAULT_COVER;
+      const kcal = it.rawRecipeDb?.calories
+        ? Math.round(Number(it.rawRecipeDb.calories) / Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4))
+        : it.rawDummy?.caloriesPerServing || 0;
+      const pro = it.rawRecipeDb?.protein
+        ? Math.round(Number(it.rawRecipeDb.protein) / Math.max(1, parseInt(it.rawRecipeDb.servings, 10) || 4))
+        : 0;
+      return `
+        <article class="wiki-card liquid-glass">
+          <div class="wiki-card-cover">
+            <span class="wiki-lib-tag">${escapeHtml(libNames[it.source] || "Global")}</span>
+            <img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.strMeal)}" loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+          </div>
+          <div class="wiki-card-body">
+            <h3 class="wiki-card-title">${escapeHtml(it.strMeal)}</h3>
+            <div class="wiki-card-meta">${escapeHtml(it.strArea || "Global")} • ${escapeHtml(it.strCategory || "Dish")}</div>
+            ${kcal ? `<div class="wiki-card-macros"><span>${kcal} kcal</span>${pro ? `<span>${pro}g protein</span>` : ""}</div>` : ""}
+            <div class="wiki-card-actions">
+              <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-wiki-add-idx="${idx}">+ Add to Cookbook</button>
+            </div>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+  wikiState._lastShown = shown;
+}
+
+function openWikiOverlay() {
+  const el = document.getElementById("wiki-overlay");
+  if (!el) return;
+  closeMobileSearchPopover();
+  el.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("wiki");
+  ensureWikiCatalogLoaded();
+  renderWikiGrid();
+}
+
+function closeWikiOverlay({ fromPopstate = false } = {}) {
+  const el = document.getElementById("wiki-overlay");
+  if (!el || el.classList.contains("hidden")) return;
+  el.classList.add("hidden");
+  if (!getTopOpenModalEl()) document.body.style.overflow = "";
+  popOverlayHistory("wiki", fromPopstate);
+}
+
+// 6. Admin Studio Auto-Filled Community Verification Queue (Bulk Approve / Reject!)
+const adminReviewState = {
+  items: [],
+  selectedIds: new Set(),
+  loadedOnce: false
+};
+
+function updateAdminAlertDots() {
+  const pendingUsers = (adminState.users || []).filter((u) => u.approvalStatus === "pending").length;
+  const pendingReviews = (adminReviewState.items || []).filter((s) => s.status === "pending").length;
+  const reviewBtn = document.getElementById("admin-tab-review-btn");
+  if (reviewBtn) {
+    reviewBtn.innerHTML =
+      pendingReviews > 0 ? `Review <span class="admin-pending-banner">${pendingReviews}</span>` : "Review";
+  }
+  const dot = document.getElementById("admin-alert-dot");
+  if (dot) {
+    dot.classList.toggle("hidden", !authState.isAdmin || (pendingUsers === 0 && pendingReviews === 0));
+  }
+}
+
+async function loadAdminReviewQueue({ notify = false } = {}) {
+  if (!authState.isAdmin || !window.FireRecipeCloud?.fetchCommunitySubmissions) return;
+  const listEl = document.getElementById("admin-review-list");
+  if (listEl) listEl.innerHTML = `<div class="admin-empty-note">Loading review queue...</div>`;
+  try {
+    adminReviewState.items = await window.FireRecipeCloud.fetchCommunitySubmissions();
+    adminReviewState.selectedIds.clear();
+    adminReviewState.loadedOnce = true;
+    renderAdminReviewQueue();
+    updateAdminAlertDots();
+    const pendingCount = adminReviewState.items.filter((x) => x.status === "pending").length;
+    if (notify && pendingCount > 0) {
+      showToast(`Admin Alert: ${pendingCount} auto-filled ${pendingCount === 1 ? "dish awaits" : "dishes await"} review.`);
+    }
+  } catch (err) {
+    if (listEl) listEl.innerHTML = `<div class="admin-empty-note">${escapeHtml(err.message || "Failed to load queue.")}</div>`;
+  }
+}
+
+function syncAdminBulkButtons() {
+  const count = adminReviewState.selectedIds.size;
+  const approveBtn = document.getElementById("admin-bulk-approve-btn");
+  const rejectBtn = document.getElementById("admin-bulk-reject-btn");
+  if (approveBtn) {
+    approveBtn.disabled = count === 0;
+    approveBtn.textContent = count > 0 ? `Approve (${count})` : "Approve";
+  }
+  if (rejectBtn) {
+    rejectBtn.disabled = count === 0;
+    rejectBtn.textContent = count > 0 ? `Reject (${count})` : "Reject";
+  }
+}
+
+function renderAdminReviewQueue() {
+  const listEl = document.getElementById("admin-review-list");
+  const countEl = document.getElementById("admin-review-count");
+  const selectAll = document.getElementById("admin-review-select-all");
+  if (!listEl) return;
+  const pending = adminReviewState.items.filter((s) => s.status === "pending");
+  if (countEl) countEl.textContent = `${pending.length} pending`;
+  if (selectAll) {
+    selectAll.checked = pending.length > 0 && pending.every((p) => adminReviewState.selectedIds.has(p.submissionId));
+  }
+  syncAdminBulkButtons();
+
+  if (!pending.length) {
+    listEl.innerHTML = `<div class="admin-empty-note">No auto-filled submissions waiting — queue is spotless!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = pending
+    .map((s) => {
+      const checked = adminReviewState.selectedIds.has(s.submissionId) ? "checked" : "";
+      const dateStr = s.createdAtMs ? new Date(s.createdAtMs).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+      return `
+        <div class="admin-list-row admin-review-row">
+          <input type="checkbox" class="admin-review-checkbox" data-review-check="${escapeHtml(s.submissionId)}" ${checked} aria-label="Select ${escapeHtml(s.title)}" />
+          <img class="admin-review-thumb" src="${escapeHtml(s.photo || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+          <div class="admin-review-body">
+            <strong>${escapeHtml(s.title)}</strong>
+            <small>by ${escapeHtml(s.authorName || "Chef")} • ${escapeHtml(s.sourceLibrary || "Library")}${dateStr ? ` • ${escapeHtml(dateStr)}` : ""}</small>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+// 7. Wire all v25 UI Events safely
+(function setupV25Events() {
+  // Floating left Cook Assistant button
+  document.getElementById("floating-cook-btn")?.addEventListener("click", () => openCookMode(null));
+
+  // Desktop centered sliding nav (Dishes | Favorites | Community)
+  document.getElementById("desktop-sliding-nav")?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-nav-tab]");
+    if (!tab) return;
+    state.activeCategory = tab.dataset.navTab;
+    renderCategories();
+    renderRecipeGrid();
+    if (state.activeCategory === "Community" && !communityState.loadedOnce) {
+      loadCommunityFeed({ reset: true });
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // Dedicated Community search input
+  document.getElementById("community-search-input")?.addEventListener("input", (e) => {
+    communityState.searchQuery = e.target.value;
+    if (state.activeCategory === "Community") renderRecipeGrid();
+  });
+
+  // Cookbook Libraries Wiki triggers
+  document.getElementById("open-wiki-btn")?.addEventListener("click", openWikiOverlay);
+  document.getElementById("editor-open-wiki-btn")?.addEventListener("click", () => {
+    openWikiOverlay();
+  });
+  document.getElementById("close-wiki-btn")?.addEventListener("click", () => closeWikiOverlay());
+  document.getElementById("category-pills")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-open-wiki]")) {
+      e.stopPropagation();
+      openWikiOverlay();
+    }
+  });
+
+  let wikiTimer = null;
+  document.getElementById("wiki-search-input")?.addEventListener("input", (e) => {
+    clearTimeout(wikiTimer);
+    wikiTimer = setTimeout(() => {
+      wikiState.query = e.target.value.trim();
+      wikiState.limit = 24;
+      renderWikiGrid();
+    }, 180);
+  });
+  document.getElementById("wiki-library-select")?.addEventListener("change", (e) => {
+    wikiState.library = e.target.value;
+    wikiState.limit = 24;
+    renderWikiGrid();
+  });
+  document.getElementById("wiki-style-chips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-wiki-style]");
+    if (!chip) return;
+    wikiState.style = chip.dataset.wikiStyle;
+    wikiState.limit = 24;
+    e.currentTarget.querySelectorAll(".discover-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    renderWikiGrid();
+  });
+  document.getElementById("wiki-cuisine-chips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-wiki-area]");
+    if (!chip) return;
+    wikiState.area = chip.dataset.wikiArea;
+    wikiState.limit = 24;
+    e.currentTarget.querySelectorAll(".discover-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    renderWikiGrid();
+  });
+  document.getElementById("wiki-load-more-btn")?.addEventListener("click", () => {
+    wikiState.limit += 24;
+    renderWikiGrid();
+  });
+  document.getElementById("wiki-surprise-btn")?.addEventListener("click", async () => {
+    await ensureWikiCatalogLoaded();
+    if (!wikiState.catalog.length) return;
+    const pick = wikiState.catalog[Math.floor(Math.random() * wikiState.catalog.length)];
+    closeWikiOverlay();
+    openEditorModal(null);
+    setTimeout(() => applyWorldMealToEditor(pick), 160);
+  });
+  document.getElementById("wiki-grid")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wiki-add-idx]");
+    if (!btn) return;
+    const item = wikiState._lastShown?.[Number(btn.dataset.wikiAddIdx)];
+    if (!item) return;
+    closeWikiOverlay();
+    const editorOpen = !document.getElementById("editor-modal")?.classList.contains("hidden");
+    if (!editorOpen) {
+      openEditorModal(null);
+      setTimeout(() => applyWorldMealToEditor(item), 180);
+    } else {
+      applyWorldMealToEditor(item);
+    }
+  });
+
+  // Admin Studio bulk Community Review listeners
+  document.getElementById("admin-refresh-review-btn")?.addEventListener("click", () => loadAdminReviewQueue());
+  document.getElementById("admin-review-select-all")?.addEventListener("change", (e) => {
+    const pending = adminReviewState.items.filter((s) => s.status === "pending");
+    if (e.target.checked) pending.forEach((p) => adminReviewState.selectedIds.add(p.submissionId));
+    else adminReviewState.selectedIds.clear();
+    renderAdminReviewQueue();
+  });
+  document.getElementById("admin-review-list")?.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-review-check]");
+    if (!cb) return;
+    if (cb.checked) adminReviewState.selectedIds.add(cb.dataset.reviewCheck);
+    else adminReviewState.selectedIds.delete(cb.dataset.reviewCheck);
+    syncAdminBulkButtons();
+  });
+  const handleBulkDecision = async (decision) => {
+    const targets = adminReviewState.items.filter((s) => adminReviewState.selectedIds.has(s.submissionId));
+    if (!targets.length || !window.FireRecipeCloud?.bulkReviewCommunitySubmissions) return;
+    const res = await window.FireRecipeCloud.bulkReviewCommunitySubmissions(targets, decision, authState.user?.uid);
+    showToast(`${decision === "approved" ? "Approved" : "Rejected"} ${res.ok} dish${res.ok === 1 ? "" : "es"}${res.failed ? ` (${res.failed} failed)` : ""}.`);
+    await loadAdminReviewQueue();
+    if (decision === "approved") loadCommunityFeed({ reset: true });
+  };
+  document.getElementById("admin-bulk-approve-btn")?.addEventListener("click", () => handleBulkDecision("approved"));
+  document.getElementById("admin-bulk-reject-btn")?.addEventListener("click", () => handleBulkDecision("rejected"));
+
+  // Mobile keyboard auto-lift & Walkthrough exact spotlight lock
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", () => {
+      syncMobileSearchAboveKeyboard();
+      if (walkthroughState.active) positionWalkthroughCard(walkthroughState.steps[walkthroughState.index]);
+    });
+    window.visualViewport.addEventListener("scroll", () => {
+      syncMobileSearchAboveKeyboard();
+      if (walkthroughState.active) positionWalkthroughCard(walkthroughState.steps[walkthroughState.index]);
+    });
+  }
+  window.addEventListener("scroll", () => {
+    if (walkthroughState.active) positionWalkthroughCard(walkthroughState.steps[walkthroughState.index]);
+  }, { passive: true });
+  window.addEventListener("resize", () => {
+    updateSlidingNavIndicators();
+    if (walkthroughState.active) positionWalkthroughCard(walkthroughState.steps[walkthroughState.index]);
+  });
+
+  // Ensure sliders initialize cleanly on first load
+  requestAnimationFrame(updateSlidingNavIndicators);
+})();
