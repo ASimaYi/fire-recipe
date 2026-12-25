@@ -31,6 +31,9 @@
 
   const UI_STRINGS = {
     en: {
+      brandTitle: "FireRecipe",
+      brandSlogan: "Ignite Every Dish. Master Every Step.",
+      exploreTab: "Explore",
       searchPlaceholder: "Search dishes, ingredients, or tags...",
       mobileSearchPlaceholder: "Search dishes, ingredients...",
       cookBtn: "Cook",
@@ -130,6 +133,9 @@
       ytSearch: "Search"
     },
     vi: {
+      brandTitle: "Công Thức Cháy Bỏng",
+      brandSlogan: "Đốt cháy mọi món ăn. Thành thạo mọi công thức",
+      exploreTab: "Khám phá",
       searchPlaceholder: "Tìm món ăn, nguyên liệu hoặc thẻ...",
       mobileSearchPlaceholder: "Tìm món ăn, nguyên liệu...",
       cookBtn: "Nấu ăn",
