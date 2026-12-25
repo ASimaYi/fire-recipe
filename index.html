@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=27" />
+  <link rel="manifest" href="manifest.json?v=28" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=27" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=28" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=27" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=28" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -277,6 +277,12 @@
         <p id="recipe-count" class="recipe-count">3 dishes</p>
       </div>
 
+      <!-- Explore Sub-Tab Switcher (Community | Wiki) -->
+      <div id="explore-subtabs" class="theme-segmented explore-subtabs hidden" role="tablist" aria-label="Explore sections">
+        <button type="button" class="seg-btn active" data-explore-tab="community" role="tab" aria-selected="true">Community</button>
+        <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false">Wiki (2,700+)</button>
+      </div>
+
       <!-- Explore (Community Dishes) Search, Sort & Refresh Bar -->
       <div id="community-toolbar" class="community-toolbar liquid-glass hidden" aria-label="Explore dishes controls">
         <div class="community-search-row">
@@ -309,6 +315,77 @@
       </div>
 
       <!-- Worldchat moved into global 3D floating popover! -->
+      <!-- Embedded Cookbook Libraries Wiki inside Explore Tab -->
+      <div id="explore-wiki-panel" class="explore-wiki-panel hidden" aria-label="Cookbook Libraries Wiki">
+        <div class="wiki-controls liquid-glass">
+          <div class="wiki-inline-head">
+            <div>
+              <strong data-i18n="wikiTitle">Cookbook Libraries Wiki</strong>
+              <span id="wiki-stats-badge" class="wiki-stats-badge">2,700+ dishes</span>
+            </div>
+            <button type="button" id="wiki-surprise-btn" class="glass-btn glass-btn-accent glass-btn-sm" data-i18n="surpriseMe">Surprise Me</button>
+          </div>
+          <div class="wiki-search-row">
+            <div class="search-bar liquid-glass-inset wiki-search-field">
+              <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+              </svg>
+              <input
+                type="search"
+                id="wiki-search-input"
+                placeholder="Search any dish, ingredient, steak, pho, pasta, country..."
+                data-i18n-placeholder="wikiSearchPlaceholder"
+                autocomplete="off"
+              />
+            </div>
+            <select id="wiki-library-select" class="glass-input wiki-lib-select" aria-label="Filter by connected library">
+              <option value="all">All Libraries (2,700+)</option>
+              <option value="fireclassics">Foundation Classics</option>
+              <option value="bbcgoodfood">BBC Good Food (1,617)</option>
+              <option value="recipedb">RecipeDB (561 w/ macros)</option>
+              <option value="themealdb">TheMealDB (195 nations)</option>
+              <option value="dummyjson">DummyJSON Kitchen</option>
+              <option value="sampleapis">SampleAPIs Cookbook</option>
+              <option value="thecocktaildb">TheCocktailDB Drinks</option>
+            </select>
+          </div>
+
+          <div class="wiki-chip-row" id="wiki-style-chips" aria-label="Filter by style">
+            <button type="button" class="discover-chip active" data-wiki-style="all">All Styles</button>
+            <button type="button" class="discover-chip" data-wiki-style="Steak">Steak &amp; Grill</button>
+            <button type="button" class="discover-chip" data-wiki-style="Seafood">Seafood</button>
+            <button type="button" class="discover-chip" data-wiki-style="Beef">Beef</button>
+            <button type="button" class="discover-chip" data-wiki-style="Chicken">Chicken</button>
+            <button type="button" class="discover-chip" data-wiki-style="Pasta">Pasta &amp; Noodles</button>
+            <button type="button" class="discover-chip" data-wiki-style="Vegetarian">Vegetarian</button>
+            <button type="button" class="discover-chip" data-wiki-style="Breakfast">Breakfast</button>
+            <button type="button" class="discover-chip" data-wiki-style="Dessert">Dessert</button>
+            <button type="button" class="discover-chip" data-wiki-style="Drinks">Drinks</button>
+          </div>
+
+          <div class="wiki-chip-row" id="wiki-cuisine-chips" aria-label="Filter by cuisine or nation">
+            <button type="button" class="discover-chip active" data-wiki-area="all">All Nations</button>
+            <button type="button" class="discover-chip" data-wiki-area="Vietnamese">Vietnamese</button>
+            <button type="button" class="discover-chip" data-wiki-area="Korean">Korean</button>
+            <button type="button" class="discover-chip" data-wiki-area="Japanese">Japanese</button>
+            <button type="button" class="discover-chip" data-wiki-area="Chinese">Chinese</button>
+            <button type="button" class="discover-chip" data-wiki-area="Thai">Thai</button>
+            <button type="button" class="discover-chip" data-wiki-area="Italian">Italian</button>
+            <button type="button" class="discover-chip" data-wiki-area="French">French</button>
+            <button type="button" class="discover-chip" data-wiki-area="Mexican">Mexican</button>
+            <button type="button" class="discover-chip" data-wiki-area="Indian">Indian</button>
+            <button type="button" class="discover-chip" data-wiki-area="American">American</button>
+            <button type="button" class="discover-chip" data-wiki-area="British">British</button>
+            <button type="button" class="discover-chip" data-wiki-area="Spanish">Spanish</button>
+          </div>
+        </div>
+
+        <div id="wiki-grid" class="wiki-grid"></div>
+        <div id="wiki-load-more-wrap" class="community-load-more-wrap hidden">
+          <button type="button" id="wiki-load-more-btn" class="glass-btn">Load More Results</button>
+        </div>
+      </div>
     </section>
 
     <section aria-label="Saved recipes">
@@ -323,7 +400,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=27" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=28" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -377,34 +454,36 @@
        Layout: Dishes | Favorites | [Cook (Center)] | Search | New
        ========================================================= -->
   <!-- =========================================================
-       COMPACT 3D FLOATING UTILITY CLUSTER (Bottom-Right!)
-       Cook Flame Orb | Worldchat Speech Bubble | Mini FireRadio Dial
+       COHESIVE LIQUID-GLASS FLOATING PILLS (Matches Bottom Dock!)
+       Cook | Chat | 88.5 / YT Radio
        ========================================================= -->
   <div id="floating-trio" class="floating-trio" aria-label="Quick kitchen tools">
     <button
       type="button"
       id="floating-cook-btn"
-      class="trio-orb trio-orb-cook"
+      class="glass-fab-pill liquid-glass-strong"
       aria-label="Open Cooking Assistant"
       title="Cooking Assistant"
     >
       <span class="dock-cook-badge hidden" id="dock-cook-badge">0</span>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
       </svg>
+      <span class="fab-pill-label" data-i18n="dockCook">Cook</span>
     </button>
 
     <button
       type="button"
       id="floating-chat-btn"
-      class="trio-orb trio-orb-chat"
+      class="glass-fab-pill liquid-glass-strong"
       aria-label="Open Worldchat"
       title="Worldchat"
     >
       <span class="chat-unread-badge hidden" id="worldchat-unread-badge">0</span>
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
       </svg>
+      <span class="fab-pill-label">Chat</span>
     </button>
   </div>
 
@@ -617,11 +696,11 @@
             </div>
           </div>
 
-          <!-- Quick Launch to Full-Screen Cookbook Libraries Wiki -->
+          <!-- Quick Launch to Cookbook Libraries Wiki inside Explore -->
           <div class="editor-wiki-callout">
             <div>
               <strong>Explore the Full Cookbook Libraries Wiki</strong>
-              <small>Browse 1,000+ dishes by country, style, steak &amp; grill, seafood, desserts, or macros.</small>
+              <small>Browse 2,700+ dishes across 7 connected libraries by country, style, steak &amp; grill, seafood, desserts, or macros.</small>
             </div>
             <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
               Open Wiki →
@@ -1006,10 +1085,24 @@
           <label class="setting-row">
             <span class="setting-info">
               <strong>Auto Read-Aloud Steps</strong>
-              <small>Speak each step automatically in Guiding Cook Mode</small>
+              <small>Speak each step naturally using your best device voice</small>
             </span>
             <input type="checkbox" id="toggle-voice-auto" class="glass-switch" />
           </label>
+
+          <div class="setting-row setting-row-wrap">
+            <span class="setting-info">
+              <strong>Reader Voice &amp; Speed</strong>
+              <small>Auto-picks enhanced/neural voices installed on your device</small>
+            </span>
+            <div class="setting-inline-actions voice-controls-wrap">
+              <select id="tts-voice-select" class="glass-input chime-sound-select" aria-label="Reader voice">
+                <option value="auto">Auto (Best Natural)</option>
+              </select>
+              <input type="range" id="tts-rate-slider" min="0.8" max="1.25" step="0.05" value="0.94" class="tts-rate-slider" title="Speech speed" />
+              <button type="button" id="test-voice-btn" class="glass-btn glass-btn-sm">Preview</button>
+            </div>
+          </div>
 
           <div class="setting-row setting-row-wrap">
             <span class="setting-info">
@@ -1044,8 +1137,8 @@
           </div>
           <ul class="help-tips-list">
             <li><strong>Live Serving Scaling:</strong> Tap <code>−</code> / <code>+</code> on any card to recalculate metric ingredients automatically.</li>
-            <li><strong>Multi-Dish Cook Mode:</strong> Start multiple dishes together — each keeps its own checklist and timers in the background.</li>
-            <li><strong>Cozy Radio:</strong> Tap the floating corner radio pill for ad-free kitchen music and hearth fire ambiance.</li>
+            <li><strong>Explore &amp; Wiki:</strong> Switch between <strong>Community</strong> recipes and the <strong>2,700+ dish Wiki</strong> right inside Explore.</li>
+            <li><strong>Cook, Chat &amp; Radio:</strong> Tap the frosted bottom-right pills for Cook timers, live Worldchat, or ad-free radio &amp; YouTube.</li>
           </ul>
         </div>
 
@@ -1112,18 +1205,17 @@
   <aside id="cozy-radio" class="cozy-radio collapsed" aria-label="Cozy Kitchen Radio">
     <audio id="radio-audio-el" preload="none"></audio>
 
-    <!-- Collapsed Miniature Retro Radio Button -->
-    <button type="button" id="radio-mini-btn" class="radio-mini" title="Open Cozy Kitchen Radio">
-      <span class="radio-antenna" aria-hidden="true"></span>
-      <span class="radio-mini-body">
-        <span class="radio-mini-grille" aria-hidden="true">
-          <i></i><i></i><i></i>
-        </span>
-        <span class="radio-mini-dial">
-          <span id="radio-led" class="radio-led"></span>
-          <span class="radio-mini-freq" id="radio-mini-freq">88.5</span>
-        </span>
-      </span>
+    <!-- Collapsed Liquid-Glass Radio Pill (matches Cook & Chat pills + live frequency/YT!) -->
+    <button type="button" id="radio-mini-btn" class="radio-mini glass-fab-pill liquid-glass-strong" title="Open Cozy Kitchen Radio">
+      <span id="radio-led" class="radio-led"></span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+        <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+        <circle cx="12" cy="12" r="2"></circle>
+        <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+        <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path>
+      </svg>
+      <span class="radio-mini-freq fab-pill-label" id="radio-mini-freq">88.5</span>
     </button>
 
     <!-- Expanded Vintage Analog Radio Panel -->
@@ -1650,91 +1742,7 @@
     </div>
   </div>
 
-  <!-- =========================================================
-       FULL-SCREEN COOKBOOK LIBRARIES WIKI PAGE
-       Fuzzy search + library, cuisine, style filters across ALL connected libraries
-       ========================================================= -->
-  <div id="wiki-overlay" class="wiki-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wiki-title">
-    <div class="wiki-topbar liquid-glass-strong">
-      <div class="wiki-topbar-inner container">
-        <button type="button" id="close-wiki-btn" class="glass-btn glass-btn-sm modal-back-btn" aria-label="Back">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-          <span data-i18n="back">Back</span>
-        </button>
-        <div class="wiki-title-wrap">
-          <h2 id="wiki-title" data-i18n="wikiTitle">Cookbook Libraries Wiki</h2>
-          <span id="wiki-stats-badge" class="wiki-stats-badge">Loading...</span>
-        </div>
-        <button type="button" id="wiki-surprise-btn" class="glass-btn glass-btn-accent glass-btn-sm" data-i18n="surpriseMe">Surprise Me</button>
-      </div>
-    </div>
-
-    <div class="wiki-content container">
-      <div class="wiki-controls liquid-glass">
-        <div class="wiki-search-row">
-          <div class="search-bar liquid-glass-inset wiki-search-field">
-            <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-            </svg>
-            <input
-              type="search"
-              id="wiki-search-input"
-              placeholder="Search any dish, ingredient, steak, pho, pasta, country..."
-              data-i18n-placeholder="wikiSearchPlaceholder"
-              autocomplete="off"
-            />
-          </div>
-          <select id="wiki-library-select" class="glass-input wiki-lib-select" aria-label="Filter by connected library">
-            <option value="all">All Libraries (2,700+)</option>
-            <option value="fireclassics">Foundation Classics</option>
-            <option value="bbcgoodfood">BBC Good Food (1,617)</option>
-            <option value="recipedb">RecipeDB (561 w/ macros)</option>
-            <option value="themealdb">TheMealDB (195 nations)</option>
-            <option value="dummyjson">DummyJSON Kitchen</option>
-            <option value="sampleapis">SampleAPIs Cookbook</option>
-            <option value="thecocktaildb">TheCocktailDB Drinks</option>
-          </select>
-        </div>
-
-        <div class="wiki-chip-row" id="wiki-style-chips" aria-label="Filter by style">
-          <button type="button" class="discover-chip active" data-wiki-style="all">All Styles</button>
-          <button type="button" class="discover-chip" data-wiki-style="Steak">Steak &amp; Grill</button>
-          <button type="button" class="discover-chip" data-wiki-style="Seafood">Seafood</button>
-          <button type="button" class="discover-chip" data-wiki-style="Beef">Beef</button>
-          <button type="button" class="discover-chip" data-wiki-style="Chicken">Chicken</button>
-          <button type="button" class="discover-chip" data-wiki-style="Pasta">Pasta &amp; Noodles</button>
-          <button type="button" class="discover-chip" data-wiki-style="Vegetarian">Vegetarian</button>
-          <button type="button" class="discover-chip" data-wiki-style="Breakfast">Breakfast</button>
-          <button type="button" class="discover-chip" data-wiki-style="Dessert">Dessert</button>
-          <button type="button" class="discover-chip" data-wiki-style="Drinks">Drinks</button>
-        </div>
-
-        <div class="wiki-chip-row" id="wiki-cuisine-chips" aria-label="Filter by cuisine or nation">
-          <button type="button" class="discover-chip active" data-wiki-area="all">All Nations</button>
-          <button type="button" class="discover-chip" data-wiki-area="Vietnamese">Vietnamese</button>
-          <button type="button" class="discover-chip" data-wiki-area="Korean">Korean</button>
-          <button type="button" class="discover-chip" data-wiki-area="Japanese">Japanese</button>
-          <button type="button" class="discover-chip" data-wiki-area="Chinese">Chinese</button>
-          <button type="button" class="discover-chip" data-wiki-area="Thai">Thai</button>
-          <button type="button" class="discover-chip" data-wiki-area="Italian">Italian</button>
-          <button type="button" class="discover-chip" data-wiki-area="French">French</button>
-          <button type="button" class="discover-chip" data-wiki-area="Mexican">Mexican</button>
-          <button type="button" class="discover-chip" data-wiki-area="Indian">Indian</button>
-          <button type="button" class="discover-chip" data-wiki-area="American">American</button>
-          <button type="button" class="discover-chip" data-wiki-area="British">British</button>
-          <button type="button" class="discover-chip" data-wiki-area="Spanish">Spanish</button>
-        </div>
-      </div>
-
-      <div id="wiki-grid" class="wiki-grid"></div>
-      <div id="wiki-load-more-wrap" class="community-load-more-wrap hidden">
-        <button type="button" id="wiki-load-more-btn" class="glass-btn">Load More Results</button>
-      </div>
-    </div>
-  </div>
+  <!-- Legacy wiki-overlay removed in v28 (Wiki now lives cleanly inside Explore -> Wiki!) -->
 
   <!-- Contact-Style A-Z Scrub Bar (visible only in List view) -->
   <nav id="az-scrub-bar" class="az-scrub-bar hidden" aria-label="Jump to letter"></nav>
@@ -1805,8 +1813,8 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=27" defer></script>
-  <script type="module" src="firebase-sync.js?v=27"></script>
-  <script src="app.js?v=27" defer></script>
+  <script src="i18n.js?v=28" defer></script>
+  <script type="module" src="firebase-sync.js?v=28"></script>
+  <script src="app.js?v=28" defer></script>
 </body>
 </html>
