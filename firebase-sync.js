@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=28";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=29";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -706,6 +706,21 @@ async function updateUserDisplayName(user, newName, oldName = "") {
   }
   const { doc, setDoc, collection, addDoc, serverTimestamp } = inst.fsMod;
   await setDoc(doc(inst.db, "users", user.uid), { displayName: clean, updatedAt: serverTimestamp() }, { merge: true });
+  // Propagate new username immediately across all Community posts authored by this user
+  try {
+    const { query, where, getDocs, updateDoc } = inst.fsMod;
+    const q = query(collection(inst.db, "communityRecipes"), where("authorUid", "==", user.uid));
+    const postSnap = await getDocs(q);
+    await Promise.all(
+      postSnap.docs.map((pDoc) =>
+        updateDoc(doc(inst.db, "communityRecipes", pDoc.id), {
+          authorName: clean,
+          updatedAt: serverTimestamp()
+        }).catch(() => {})
+      )
+    );
+  } catch (_) {}
+
   try {
     await addDoc(collection(inst.db, "adminNotifications"), {
       type: "name_change",
