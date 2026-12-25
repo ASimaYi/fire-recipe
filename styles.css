@@ -4146,6 +4146,8 @@ textarea,
 
 .auth-segmented {
   margin-top: 2px;
+  grid-template-columns: repeat(2, 1fr);
+  display: grid;
 }
 
 .auth-notice {
