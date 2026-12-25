@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=23";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=24";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
