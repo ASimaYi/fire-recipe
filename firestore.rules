@@ -43,19 +43,25 @@ rules_version = '2';
 //     - favorite: bool | null (optional)
 //     - nutrition: map | null (optional, <= 20 keys)
 //     - createdAt / updatedAt: timestamp | number | null (optional)
+//     - sourceOrigin: string | null (optional, <= 20 chars, enum: 'personal' | 'library')
+//     - isAutoFilled: bool | null (optional)
 //
 // Collection: communityRecipes/{postId}
 //   Public community cookbook (guests may browse). NO PII (email/authorEmail forbidden).
+//   Auto-filled recipes (sourceOrigin: 'library' / isAutoFilled: true) CANNOT be
+//   published directly by non-admin users; they must go through communitySubmissions.
 //   Document ID: postId string
 //   Fields:
 //     - title: string (required, 1..200 chars)
-//     - authorUid: string (required, immutable, == request.auth.uid on create)
+//     - authorUid: string (required, immutable, == request.auth.uid on non-admin create)
 //     - authorName: string (required, <= 80 chars)
 //     - ingredients: list (required, <= 100 items)
 //     - steps: list (required, <= 100 items)
 //     - likesCount: int (required, == 0 on create, >= 0 always; +/- 1 on like toggle)
 //     - postId: string (optional, if present must equal {postId} path segment)
 //     - isFeatured: bool (optional, must be false/absent on create unless admin; admin-only toggle)
+//     - sourceOrigin: string (optional, <= 20 chars, enum: 'personal' | 'library'; must be 'personal'/absent on non-admin create; immutable for non-admin)
+//     - isAutoFilled: bool (optional; must be false/absent on non-admin create; immutable for non-admin)
 //     - photo: string | null (optional, <= 900000 chars to prevent 1 MB doc abuse)
 //     - description: string | null (optional, <= 2000 chars)
 //     - category: string | null (optional, <= 80 chars)
@@ -74,6 +80,33 @@ rules_version = '2';
 //     - uid: string (required, == uid path segment and request.auth.uid)
 //     - postId: string (optional, == {postId})
 //     - createdAt: timestamp | number (optional)
+//
+// Collection: communitySubmissions/{submissionId}
+//   Pending Review verification queue for auto-filled (library) dishes.
+//   NO PII (email, authorEmail, phone, authorPhone forbidden).
+//   get: admin or authorUid; list/update: admin only; delete: admin or authorUid.
+//   Document ID: auto-generated submission ID
+//   Fields:
+//     - title: string (required, 1..200 chars)
+//     - authorUid: string (required, immutable, == request.auth.uid on create)
+//     - authorName: string (required, <= 80 chars)
+//     - ingredients: list (required, <= 100 items)
+//     - steps: list (required, <= 100 items)
+//     - status: string (required, enum: 'pending' | 'approved' | 'rejected'; MUST be 'pending' on create)
+//     - description: string | null (optional, <= 2000 chars)
+//     - category: string | null (optional, <= 80 chars)
+//     - tags: list | null (optional, <= 30 items)
+//     - prepMinutes / cookMinutes / servings: number | null (optional, 0..10000)
+//     - nutrition: map | null (optional, <= 20 keys)
+//     - photo: string | null (optional, <= 900000 chars)
+//     - sourceRecipeId: string | null (optional, <= 200 chars)
+//     - sourceLibrary: string | null (optional, <= 80 chars)
+//     - sourceOrigin: string (optional, == 'library')
+//     - isAutoFilled: bool (optional, == true)
+//     - createdAt: timestamp | number | null (optional, immutable on update)
+//     - updatedAt: timestamp | number | null (optional)
+//     - reviewedAt: timestamp | number | null (optional; forbidden on create, admin-only)
+//     - reviewedBy: string | null (optional, <= 128 chars; forbidden on create, admin-only)
 //
 // Collection: communityReports/{reportId}
 //   Abuse/moderation reports submitted by signed-in users. Admin-only read/manage.
@@ -206,7 +239,15 @@ service cloud.firestore {
         && (!('favorite' in data) || data.favorite == null || data.favorite is bool)
         && isOptionalMapOrNull(data, 'nutrition', 20)
         && isOptionalTimestampOrNumber(data, 'createdAt')
-        && isOptionalTimestampOrNumber(data, 'updatedAt');
+        && isOptionalTimestampOrNumber(data, 'updatedAt')
+        && (!('sourceOrigin' in data)
+            || data.sourceOrigin == null
+            || (data.sourceOrigin is string
+                && data.sourceOrigin.size() <= 20
+                && data.sourceOrigin in ['personal', 'library']))
+        && (!('isAutoFilled' in data)
+            || data.isAutoFilled == null
+            || data.isAutoFilled is bool);
     }
 
     function isValidCommunityContent(data, postId) {
@@ -231,6 +272,11 @@ service cloud.firestore {
         // Optional fields & DoS bounds
         && (!('postId' in data) || (data.postId is string && data.postId == postId))
         && (!('isFeatured' in data) || data.isFeatured is bool)
+        && (!('sourceOrigin' in data)
+            || (data.sourceOrigin is string
+                && data.sourceOrigin.size() <= 20
+                && data.sourceOrigin in ['personal', 'library']))
+        && (!('isAutoFilled' in data) || data.isAutoFilled is bool)
         && isOptionalStringOrNull(data, 'photo', 900000)
         && isOptionalStringOrNull(data, 'description', 2000)
         && isOptionalStringOrNull(data, 'category', 80)
@@ -244,6 +290,69 @@ service cloud.firestore {
         && isOptionalStringOrNull(data, 'recipeId', 200)
         && isOptionalTimestampOrNumber(data, 'createdAt')
         && isOptionalTimestampOrNumber(data, 'updatedAt');
+    }
+
+    function isValidCommunitySubmission(data) {
+      return data.keys().hasAll([
+          'title',
+          'authorUid',
+          'authorName',
+          'ingredients',
+          'steps',
+          'status'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'authorUid',
+          'authorName',
+          'ingredients',
+          'steps',
+          'description',
+          'category',
+          'tags',
+          'prepMinutes',
+          'cookMinutes',
+          'servings',
+          'nutrition',
+          'photo',
+          'sourceRecipeId',
+          'sourceLibrary',
+          'sourceOrigin',
+          'isAutoFilled',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'reviewedAt',
+          'reviewedBy'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in submissions
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.authorUid is string && data.authorUid.size() > 0 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.ingredients is list && data.ingredients.size() <= 100
+        && data.steps is list && data.steps.size() <= 100
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        // Optional fields & DoS bounds
+        && isOptionalStringOrNull(data, 'description', 2000)
+        && isOptionalStringOrNull(data, 'category', 80)
+        && isOptionalListOrNull(data, 'tags', 30)
+        && isOptionalNumberInRange(data, 'prepMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'cookMinutes', 0, 10000)
+        && isOptionalNumberInRange(data, 'servings', 0, 10000)
+        && isOptionalMapOrNull(data, 'nutrition', 20)
+        && isOptionalStringOrNull(data, 'photo', 900000)
+        && isOptionalStringOrNull(data, 'sourceRecipeId', 200)
+        && isOptionalStringOrNull(data, 'sourceLibrary', 80)
+        && (!('sourceOrigin' in data)
+            || (data.sourceOrigin is string && data.sourceOrigin == 'library'))
+        && (!('isAutoFilled' in data)
+            || (data.isAutoFilled is bool && data.isAutoFilled == true))
+        && isOptionalTimestampOrNumber(data, 'createdAt')
+        && isOptionalTimestampOrNumber(data, 'updatedAt')
+        && isOptionalTimestampOrNumber(data, 'reviewedAt')
+        && isOptionalStringOrNull(data, 'reviewedBy', 128);
     }
 
     // Option B: Any signed-in user toggling likesCount by exactly +1 or -1.
@@ -381,29 +490,32 @@ service cloud.firestore {
 
       allow create: if isAuthenticated()
         && isApproved()
-        && request.resource.data.authorUid == request.auth.uid
+        && (request.resource.data.authorUid == request.auth.uid || isAdmin())
         && request.resource.data.likesCount == 0
         && (!('isFeatured' in request.resource.data)
             || request.resource.data.isFeatured == false
             || isAdmin())
+        && (isAdmin()
+            || (!(request.resource.data.get('isAutoFilled', false) == true)
+                && request.resource.data.get('sourceOrigin', 'personal') == 'personal'))
         && isValidCommunityContent(request.resource.data, postId);
 
       // Update supports:
-      //  - Option A: Approved author editing/re-sharing own post (preserves authorUid, likesCount, isFeatured, createdAt)
+      //  - Option A: Approved author editing/re-sharing own post (preserves authorUid, likesCount, isFeatured, createdAt, sourceOrigin, isAutoFilled)
       //  - Option B: Approved signed-in user toggling likesCount by exactly +/- 1
       //  - Option C: Admin moderating content or toggling isFeatured (authorUid & createdAt unchanged)
       //
       // Note on setDoc(..., { merge: true }): Firestore evaluates merge writes on
       // existing docs as `update` with the merged result in request.resource.data.
       // Because immutable checks use diff().affectedKeys(), omitting likesCount,
-      // createdAt, isFeatured, or authorUid (or passing their exact unchanged values)
-      // succeeds cleanly without throwing undefined-property errors.
+      // createdAt, isFeatured, sourceOrigin, isAutoFilled, or authorUid (or passing
+      // their exact unchanged values) succeeds cleanly without throwing undefined-property errors.
       allow update: if (
         // Option A: Approved author editing own post
         isAuthenticated()
         && isApproved()
         && resource.data.get('authorUid', '') == request.auth.uid
-        && areImmutableFieldsUnchanged(['authorUid', 'likesCount', 'isFeatured', 'createdAt'])
+        && areImmutableFieldsUnchanged(['authorUid', 'likesCount', 'isFeatured', 'createdAt', 'sourceOrigin', 'isAutoFilled'])
         && isValidCommunityContent(request.resource.data, postId)
       ) || (
         // Option B: Approved signed-in user toggling likesCount by +/- 1
@@ -430,7 +542,31 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 4. Community Reports (approved users submit, admins review/manage)
+    // 4. Community Submissions (Pending Review queue for auto-filled dishes)
+    // ---------------------------------------------------------------
+    match /communitySubmissions/{submissionId} {
+      allow create: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && !('reviewedAt' in request.resource.data)
+        && !('reviewedBy' in request.resource.data)
+        && isValidCommunitySubmission(request.resource.data);
+
+      allow get: if isAdmin()
+        || (isAuthenticated() && resource.data.get('authorUid', '') == request.auth.uid);
+      allow list: if isAdmin();
+
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['authorUid', 'createdAt'])
+        && isValidCommunitySubmission(request.resource.data);
+
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.get('authorUid', '') == request.auth.uid);
+    }
+
+    // ---------------------------------------------------------------
+    // 5. Community Reports (approved users submit, admins review/manage)
     // ---------------------------------------------------------------
     match /communityReports/{reportId} {
       allow create: if isAuthenticated()
@@ -448,7 +584,7 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 5. Public Starter Recipes (admin curated)
+    // 6. Public Starter Recipes (admin curated)
     // ---------------------------------------------------------------
     match /starterRecipes/{recipeId} {
       allow read: if true;
@@ -457,7 +593,7 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 6. Public App Config (admin managed)
+    // 7. Public App Config (admin managed)
     // ---------------------------------------------------------------
     match /appConfig/{docId} {
       allow read: if true;
@@ -466,7 +602,7 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 7. Default Deny Catch-All
+    // 8. Default Deny Catch-All
     // ---------------------------------------------------------------
     match /{document=**} {
       allow read, write: if false;
