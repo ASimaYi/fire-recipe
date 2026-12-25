@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=19" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=19" />
-  <link rel="manifest" href="manifest.json?v=19" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=20" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=20" />
+  <link rel="manifest" href="manifest.json?v=20" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +55,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=19" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=20" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +72,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=19" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=20" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -208,6 +208,12 @@
        Swipeable Liquid Glass categories + recipe card grid
        ========================================================= -->
   <main class="container main-content">
+    <!-- Global Announcement Banner (controlled by Admin Studio appConfig/global) -->
+    <div id="global-announcement-bar" class="global-announcement-bar liquid-glass hidden" role="status">
+      <span class="announcement-dot" aria-hidden="true"></span>
+      <span id="global-announcement-text" class="announcement-text"></span>
+    </div>
+
     <section class="controls-section" aria-label="Filter recipes">
       <div class="category-bar-row">
         <div class="category-scroll-wrap">
@@ -217,6 +223,21 @@
         </div>
         <p id="recipe-count" class="recipe-count">3 dishes</p>
       </div>
+
+      <!-- Community Sort & Refresh Bar (visible only when Community tab is active) -->
+      <div id="community-toolbar" class="community-toolbar liquid-glass hidden" aria-label="Community cookbook controls">
+        <div class="theme-segmented community-sort-seg" role="tablist" aria-label="Sort community dishes">
+          <button type="button" class="seg-btn active" data-comm-sort="newest" role="tab" aria-selected="true">Newest</button>
+          <button type="button" class="seg-btn" data-comm-sort="popular" role="tab" aria-selected="false">Most Liked</button>
+        </div>
+        <div class="community-toolbar-right">
+          <span id="community-status-note" class="community-status-note">Public feed</span>
+          <button type="button" id="community-refresh-btn" class="glass-btn glass-btn-sm" aria-label="Refresh community feed" title="Refresh">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
     </section>
 
     <section aria-label="Saved recipes">
@@ -224,8 +245,14 @@
         <!-- Rendered by app.js -->
       </div>
 
+      <div id="community-load-more-wrap" class="community-load-more-wrap hidden">
+        <button type="button" id="community-load-more-btn" class="glass-btn">
+          Load More Dishes
+        </button>
+      </div>
+
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=19" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=20" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -712,6 +739,21 @@
           </div>
         </div>
 
+        <!-- 0.5 Admin Studio Entry Card (Strictly hidden unless signed in as an admin) -->
+        <div class="settings-group liquid-glass admin-studio-card hidden" id="admin-studio-settings-card">
+          <div class="setting-group-head">
+            <div class="setting-group-title">Admin Studio</div>
+            <span class="admin-badge">Admin</span>
+          </div>
+          <p class="setting-hint">
+            Moderate reported community posts, manage global default dishes, and push live announcements or feature flags to every FireRecipe user.
+          </p>
+          <button type="button" id="open-admin-studio-btn" class="glass-btn glass-btn-accent account-primary-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Open Admin Studio</span>
+          </button>
+        </div>
+
         <!-- 1. Theme / Appearance -->
         <div class="settings-group liquid-glass">
           <div class="setting-group-title">Appearance &amp; Theme</div>
@@ -1118,6 +1160,151 @@
   </div>
 
   <!-- =========================================================
+       REPORT COMMUNITY RECIPE MODAL
+       ========================================================= -->
+  <div id="report-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-card merge-card liquid-glass-modal">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-report-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="modal-sheet-hint">Community Moderation</span>
+        </div>
+      </div>
+
+      <form id="report-form" class="auth-content-pad">
+        <h2 id="report-modal-title" class="settings-title">Report Dish</h2>
+        <p id="report-post-label" class="settings-subtitle">Let the admin know what's wrong with this post.</p>
+
+        <div class="report-reasons-list" role="radiogroup" aria-label="Report reason">
+          <label class="report-reason-row">
+            <input type="radio" name="report-reason" value="Spam or promotion" checked />
+            <span>Spam or promotion</span>
+          </label>
+          <label class="report-reason-row">
+            <input type="radio" name="report-reason" value="Inappropriate content" />
+            <span>Inappropriate content</span>
+          </label>
+          <label class="report-reason-row">
+            <input type="radio" name="report-reason" value="Broken or misleading recipe" />
+            <span>Broken or misleading recipe</span>
+          </label>
+          <label class="report-reason-row">
+            <input type="radio" name="report-reason" value="Duplicate post" />
+            <span>Duplicate post</span>
+          </label>
+        </div>
+
+        <label class="auth-field">
+          <span>Optional Note</span>
+          <textarea id="report-note-input" class="glass-input glass-textarea" rows="3" maxlength="500" placeholder="Add brief details for review..."></textarea>
+        </label>
+
+        <button type="submit" id="report-submit-btn" class="glass-btn glass-btn-danger auth-submit-btn">Submit Report</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IN-APP ADMIN STUDIO MODAL (Strictly for verified admins)
+       Tabs: Reports | Default Dishes | App Config
+       ========================================================= -->
+  <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+    <div class="modal-card admin-card liquid-glass-modal">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-admin-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Back</span>
+          </button>
+          <span class="admin-badge">Admin Studio</span>
+        </div>
+      </div>
+
+      <div class="auth-content-pad">
+        <div>
+          <h2 id="admin-modal-title" class="settings-title">Admin Studio</h2>
+          <p class="settings-subtitle">Moderation queue, global default dishes, and live app config.</p>
+        </div>
+
+        <div class="theme-segmented admin-tabs" role="tablist" aria-label="Admin sections">
+          <button type="button" class="seg-btn active" data-admin-tab="reports" role="tab" aria-selected="true">Reports</button>
+          <button type="button" class="seg-btn" data-admin-tab="starters" role="tab" aria-selected="false">Defaults</button>
+          <button type="button" class="seg-btn" data-admin-tab="config" role="tab" aria-selected="false">App Config</button>
+        </div>
+
+        <!-- Tab 1: Reports Queue -->
+        <div id="admin-panel-reports" class="admin-panel">
+          <div class="admin-panel-head">
+            <span id="admin-reports-count" class="setting-hint">Loading reports...</span>
+            <button type="button" id="admin-refresh-reports-btn" class="glass-btn glass-btn-sm">Refresh</button>
+          </div>
+          <div id="admin-reports-list" class="admin-list"></div>
+        </div>
+
+        <!-- Tab 2: Global Default Dishes -->
+        <div id="admin-panel-starters" class="admin-panel hidden">
+          <div class="admin-panel-head">
+            <span class="setting-hint">New users &amp; Guests receive these defaults</span>
+            <div class="setting-inline-actions">
+              <button type="button" id="admin-seed-starters-btn" class="glass-btn glass-btn-sm">Seed Built-ins</button>
+              <button type="button" id="admin-new-starter-btn" class="glass-btn glass-btn-accent glass-btn-sm">+ New</button>
+            </div>
+          </div>
+          <div id="admin-starters-list" class="admin-list"></div>
+        </div>
+
+        <!-- Tab 3: Global App Config -->
+        <form id="admin-panel-config" class="admin-panel hidden">
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Show Global Announcement Banner</strong>
+              <small>Display a short banner at the top of FireRecipe for everyone</small>
+            </span>
+            <input type="checkbox" id="admin-cfg-announcement-enabled" class="glass-switch" />
+          </label>
+
+          <label class="auth-field">
+            <span>Announcement Message</span>
+            <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="160" placeholder="e.g., Welcome to the FireRecipe Community Cookbook!" />
+          </label>
+
+          <label class="setting-row">
+            <span class="setting-info">
+              <strong>Allow Community Posting</strong>
+              <small>Turn off temporarily to pause new user submissions</small>
+            </span>
+            <input type="checkbox" id="admin-cfg-posting-enabled" class="glass-switch" checked />
+          </label>
+
+          <div class="auth-field">
+            <span>Enabled Global Recipe Libraries</span>
+            <div id="admin-cfg-libraries" class="admin-lib-checks">
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="themealdb" checked /> <span>TheMealDB Global</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="dummyjson" checked /> <span>DummyJSON Kitchen</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="sampleapis" checked /> <span>SampleAPIs Recipes</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="thecocktaildb" checked /> <span>TheCocktailDB Drinks</span></label>
+              <label class="library-check-row"><input type="checkbox" data-admin-lib="fireclassics" checked /> <span>Asian &amp; World Classics</span></label>
+            </div>
+          </div>
+
+          <button type="submit" id="admin-save-config-btn" class="glass-btn glass-btn-accent auth-submit-btn">
+            Save &amp; Sync to All Users
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        INTERACTIVE SPOTLIGHT WALKTHROUGH (New Users + Help Replay)
        ========================================================= -->
   <div id="walkthrough-overlay" class="walkthrough-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="walkthrough-title">
@@ -1143,7 +1330,7 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script type="module" src="firebase-sync.js?v=19"></script>
-  <script src="app.js?v=19" defer></script>
+  <script type="module" src="firebase-sync.js?v=20"></script>
+  <script src="app.js?v=20" defer></script>
 </body>
 </html>
