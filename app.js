@@ -6566,11 +6566,13 @@ function renderWalkthroughStep() {
       walkthroughState.index === walkthroughState.steps.length - 1 ? "Get Started" : "Next";
   }
 
-  const dotsEl = document.getElementById("walkthrough-dots");
-  if (dotsEl) {
-    dotsEl.innerHTML = walkthroughState.steps
-      .map((_, i) => `<span class="walkthrough-dot${i === walkthroughState.index ? " active" : ""}"></span>`)
-      .join("");
+  const fillEl = document.getElementById("walkthrough-progress-fill");
+  if (fillEl && walkthroughState.steps.length > 0) {
+    const pct = Math.round(((walkthroughState.index + 1) / walkthroughState.steps.length) * 100);
+    fillEl.style.width = `${pct}%`;
+  }
+  if (alertsBtn && "Notification" in window) {
+    alertsBtn.classList.toggle("walkthrough-alert-glow", Notification.permission !== "granted");
   }
 
   positionWalkthroughCard(step);
@@ -10568,15 +10570,47 @@ function updateWcUnreadBadge() {
 }
 
 function syncWcAdminButtons() {
+  const isAuthedAdmin = Boolean(authState.user && authState.isAdmin);
+  const bar = document.getElementById("wc-admin-bar");
   const pinBtn = document.getElementById("wc-admin-pin-toggle");
   const purgeBtn = document.getElementById("wc-admin-purge-btn");
   const clearAllBtn = document.getElementById("wc-admin-clear-all-btn");
-  if (pinBtn) pinBtn.classList.toggle("hidden", !authState.isAdmin);
-  if (purgeBtn) purgeBtn.classList.toggle("hidden", !authState.isAdmin);
-  if (clearAllBtn) clearAllBtn.classList.toggle("hidden", !authState.isAdmin);
+  if (bar) bar.classList.toggle("hidden", !isAuthedAdmin);
+  if (pinBtn) pinBtn.classList.toggle("hidden", !isAuthedAdmin);
+  if (purgeBtn) purgeBtn.classList.toggle("hidden", !isAuthedAdmin);
+  if (clearAllBtn) clearAllBtn.classList.toggle("hidden", !isAuthedAdmin);
+}
+
+function syncChatGuestState() {
+  const isReady = Boolean(authState.user && isUserApproved());
+  const gate = document.getElementById("chat-guest-gate");
+  const worldPanel = document.getElementById("chat-world-panel");
+  const friendsPanel = document.getElementById("chat-friends-panel");
+  const tabs = document.querySelector(".chat-mode-tabs");
+  if (!isReady) {
+    if (__wcGlobalUnsub) { __wcGlobalUnsub(); __wcGlobalUnsub = null; }
+    __wcInitialSnapshotDone = false;
+    __wcUnreadCount = 0;
+    updateWcUnreadBadge();
+    const msgBox = document.getElementById("worldchat-messages");
+    if (msgBox) msgBox.innerHTML = "";
+    gate?.classList.remove("hidden");
+    worldPanel?.classList.add("hidden");
+    friendsPanel?.classList.add("hidden");
+    tabs?.classList.add("hidden");
+    syncWcAdminButtons();
+    return false;
+  }
+  gate?.classList.add("hidden");
+  tabs?.classList.remove("hidden");
+  worldPanel?.classList.toggle("hidden", __socialState.chatMode !== "world");
+  friendsPanel?.classList.toggle("hidden", __socialState.chatMode !== "friends");
+  syncWcAdminButtons();
+  return true;
 }
 
 function startGlobalWorldChatWatcher() {
+  if (!syncChatGuestState()) return;
   if (__wcGlobalUnsub || !window.FireRecipeCloud?.subscribeWorldChat) return;
   __wcGlobalUnsub = window.FireRecipeCloud.subscribeWorldChat(
     (msgs) => {
@@ -10620,7 +10654,10 @@ function openWorldChatPopover() {
   syncWcAdminButtons();
   syncScheduledAnnouncementUI();
   pop.classList.remove("hidden");
-  startGlobalWorldChatWatcher();
+  if (syncChatGuestState()) {
+    startGlobalWorldChatWatcher();
+    if (__socialState.chatMode === "friends") loadFriendsDirectory();
+  }
   setTimeout(() => {
     const box = document.getElementById("worldchat-messages");
     if (box) box.scrollTop = box.scrollHeight;
@@ -11263,12 +11300,62 @@ window.__fcPendingPhoto = "";
 const __socialState = {
   chatMode: "world", // "world" | "friends"
   profiles: [],
-  friendIds: new Set(),
+  relationships: new Map(), // otherUid -> { id, fromUid, toUid, otherUid, status }
   selectedProfile: null,
   activePeer: null,
   fcUnsub: null,
-  loadedProfilesOnce: false
+  loadedProfilesOnce: false,
+  backfilledOnce: false
 };
+
+// Space-, case-, and Vietnamese-diacritic-insensitive search matcher!
+function normalizeChefQuery(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
+function isChefOnline(lastActiveAtMs) {
+  return Boolean(lastActiveAtMs && Date.now() - lastActiveAtMs < 3 * 60 * 1000);
+}
+
+function formatPresenceLabel(lastActiveAtMs) {
+  if (isChefOnline(lastActiveAtMs)) return "Online";
+  if (!lastActiveAtMs) return "Offline";
+  const mins = Math.max(1, Math.floor((Date.now() - lastActiveAtMs) / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function getChefRel(uid) {
+  return __socialState.relationships.get(uid) || null;
+}
+
+function isAcceptedFriend(uid) {
+  return getChefRel(uid)?.status === "accepted";
+}
+
+function updateFriendsPendingBadge() {
+  const badge = document.getElementById("friends-pending-badge");
+  if (!badge) return;
+  const myUid = authState.user?.uid || "";
+  let incoming = 0;
+  __socialState.relationships.forEach((rel) => {
+    if (rel.status === "pending" && rel.toUid === myUid) incoming += 1;
+  });
+  if (incoming > 0) {
+    badge.textContent = String(incoming);
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+}
 
 function compressChatImage(file) {
   return new Promise((resolve, reject) => {
@@ -11338,38 +11425,49 @@ function setChatPopoverMode(mode) {
   document.getElementById("chat-tab-world")?.setAttribute("aria-selected", String(__socialState.chatMode === "world"));
   document.getElementById("chat-tab-friends")?.classList.toggle("active", __socialState.chatMode === "friends");
   document.getElementById("chat-tab-friends")?.setAttribute("aria-selected", String(__socialState.chatMode === "friends"));
-  document.getElementById("chat-world-panel")?.classList.toggle("hidden", __socialState.chatMode !== "world");
-  document.getElementById("chat-friends-panel")?.classList.toggle("hidden", __socialState.chatMode !== "friends");
+  if (!syncChatGuestState()) return;
   if (__socialState.chatMode === "friends") {
     loadFriendsDirectory();
   }
 }
 
-function renderAvatarSmall(name, photoURL, cls = "wc-avatar") {
+function renderAvatarSmall(name, photoURL, cls = "wc-avatar", lastActiveAtMs = 0, showPresence = false) {
   const init = (name || "C").slice(0, 2).toUpperCase();
-  return photoURL
+  const inner = photoURL
     ? `<img class="${cls}" src="${escapeHtml(photoURL)}" alt="" />`
     : `<span class="${cls}">${escapeHtml(init)}</span>`;
+  if (!showPresence) return inner;
+  const online = isChefOnline(lastActiveAtMs);
+  return `<span class="chef-avatar-wrap">${inner}<span class="presence-dot ${online ? "is-online" : ""}" title="${online ? "Online" : "Offline"}"></span></span>`;
 }
 
 async function loadFriendsDirectory() {
-  if (!window.FireRecipeCloud?.fetchPublicProfiles) return;
+  if (!authState.user?.uid || !isUserApproved()) return;
   try {
-    const profiles = await window.FireRecipeCloud.fetchPublicProfiles();
-    __socialState.profiles = profiles;
-    __socialState.loadedProfilesOnce = true;
-    if (authState.user?.uid) {
-      const fids = await window.FireRecipeCloud.fetchFriends(authState.user.uid);
-      __socialState.friendIds = new Set(fids);
-    } else {
-      __socialState.friendIds = new Set();
+    if (authState.isAdmin && !__socialState.backfilledOnce && window.FireRecipeCloud?.backfillPublicProfilesFromUsers) {
+      __socialState.backfilledOnce = true;
+      await window.FireRecipeCloud.backfillPublicProfilesFromUsers();
     }
-  } catch (_) {}
+    const [profiles, rels] = await Promise.all([
+      window.FireRecipeCloud.fetchPublicProfiles(),
+      window.FireRecipeCloud.fetchFriendRelationships(authState.user.uid)
+    ]);
+    __socialState.profiles = profiles;
+    __socialState.relationships = new Map();
+    rels.forEach((r) => {
+      if (r.otherUid) __socialState.relationships.set(r.otherUid, r);
+    });
+    __socialState.loadedProfilesOnce = true;
+    updateFriendsPendingBadge();
+  } catch (err) {
+    console.warn("[FireRecipe Friends]", err);
+  }
   renderFriendsDirectory();
 }
 
 function renderFriendsDirectory() {
-  const q = (document.getElementById("friends-search-input")?.value || "").trim().toLowerCase();
+  const rawQ = document.getElementById("friends-search-input")?.value || "";
+  const normQ = normalizeChefQuery(rawQ);
   const myUid = authState.user?.uid || "";
   const friendsEl = document.getElementById("friends-list");
   const allEl = document.getElementById("all-chefs-list");
@@ -11380,17 +11478,33 @@ function renderFriendsDirectory() {
     const p = __socialState.selectedProfile;
     if (p && p.uid) {
       const isMe = myUid && p.uid === myUid;
-      const isFriend = __socialState.friendIds.has(p.uid);
+      const rel = getChefRel(p.uid);
+      const isIncoming = rel?.status === "pending" && rel.toUid === myUid;
+      const isOutgoing = rel?.status === "pending" && rel.fromUid === myUid;
+      const isAccepted = rel?.status === "accepted";
+      const fresh = __socialState.profiles.find((x) => x.uid === p.uid) || p;
+      const pres = formatPresenceLabel(fresh.lastActiveAtMs);
+      let actionHtml = "";
+      if (!isMe) {
+        if (isIncoming) {
+          actionHtml = `<button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-accept="${escapeHtml(p.uid)}">Accept</button><button type="button" class="glass-btn glass-btn-sm" data-fp-reject="${escapeHtml(p.uid)}">Reject</button>`;
+        } else if (isOutgoing) {
+          actionHtml = `<span class="friend-status-pill is-pending">Pending</span><button type="button" class="glass-btn glass-btn-sm" data-fp-remove="${escapeHtml(p.uid)}">Cancel</button>`;
+        } else if (isAccepted) {
+          actionHtml = `<button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-message="${escapeHtml(p.uid)}">Chat</button><button type="button" class="glass-btn glass-btn-sm" data-fp-remove="${escapeHtml(p.uid)}">Unfriend</button>`;
+        } else {
+          actionHtml = `<button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-add="${escapeHtml(p.uid)}">+ Add</button>`;
+        }
+      }
       profileCard.classList.remove("hidden");
       profileCard.innerHTML = `
-        ${renderAvatarSmall(p.displayName, p.photoURL, "fp-avatar")}
+        ${renderAvatarSmall(fresh.displayName, fresh.photoURL, "fp-avatar", fresh.lastActiveAtMs, true)}
         <div class="fp-info">
-          <strong>${escapeHtml(p.displayName || "Chef")}</strong>
-          <small style="display:block;color:var(--text-muted)">${isMe ? "You" : isFriend ? "Friend" : "FireRecipe Chef"}</small>
+          <strong>${escapeHtml(fresh.displayName || "Chef")}</strong>
+          <small style="display:block;color:var(--text-muted)">${isMe ? "You • Online" : pres}</small>
         </div>
         <div class="setting-inline-actions">
-          ${!isMe ? `<button type="button" class="glass-btn glass-btn-sm ${isFriend ? "" : "glass-btn-accent"}" data-fp-toggle-friend="${escapeHtml(p.uid)}">${isFriend ? "Unfriend" : "+ Add"}</button>` : ""}
-          ${!isMe ? `<button type="button" class="glass-btn glass-btn-sm" data-fp-message="${escapeHtml(p.uid)}">Chat</button>` : ""}
+          ${actionHtml}
           <button type="button" class="glass-btn glass-btn-sm" data-fp-close="1">×</button>
         </div>
       `;
@@ -11400,39 +11514,63 @@ function renderFriendsDirectory() {
     }
   }
 
-  const filtered = __socialState.profiles.filter(
-    (p) => (!myUid || p.uid !== myUid) && (!q || p.displayName.toLowerCase().includes(q))
-  );
-  const friends = filtered.filter((p) => __socialState.friendIds.has(p.uid));
-  const others = filtered.filter((p) => !__socialState.friendIds.has(p.uid));
+  const matches = (p) => !normQ || normalizeChefQuery(p.displayName).includes(normQ);
+  const everyone = __socialState.profiles.filter((p) => (!myUid || p.uid !== myUid) && matches(p));
+  // Everyone with ANY relationship (pending sent, incoming request, accepted, rejected) shows in Your Friends with status!
+  const inFriendsSection = everyone.filter((p) => __socialState.relationships.has(p.uid));
+  const inAllSection = everyone.filter((p) => !__socialState.relationships.has(p.uid));
 
-  friendsEl.innerHTML = friends.length
-    ? friends
-        .map(
-          (p) => `
-      <div class="friend-row">
-        ${renderAvatarSmall(p.displayName, p.photoURL)}
-        <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
-        <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-message="${escapeHtml(p.uid)}">Chat</button>
-        <button type="button" class="glass-btn glass-btn-sm" data-fp-toggle-friend="${escapeHtml(p.uid)}">Remove</button>
-      </div>`
-        )
+  friendsEl.innerHTML = inFriendsSection.length
+    ? inFriendsSection
+        .map((p) => {
+          const rel = getChefRel(p.uid);
+          const isIncoming = rel?.status === "pending" && rel.toUid === myUid;
+          const isOutgoing = rel?.status === "pending" && rel.fromUid === myUid;
+          const isAccepted = rel?.status === "accepted";
+          const pres = formatPresenceLabel(p.lastActiveAtMs);
+          let pill = `<span class="friend-status-pill is-pending">Pending</span>`;
+          let btns = `<button type="button" class="glass-btn glass-btn-sm" data-fp-remove="${escapeHtml(p.uid)}">Cancel</button>`;
+          if (isIncoming) {
+            pill = `<span class="friend-status-pill is-incoming">Request</span>`;
+            btns = `<button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-accept="${escapeHtml(p.uid)}">Accept</button><button type="button" class="glass-btn glass-btn-sm" data-fp-reject="${escapeHtml(p.uid)}">Reject</button>`;
+          } else if (isAccepted) {
+            pill = `<span class="friend-status-pill is-accepted">Friend</span>`;
+            btns = `<button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-message="${escapeHtml(p.uid)}">Chat</button><button type="button" class="glass-btn glass-btn-sm" data-fp-remove="${escapeHtml(p.uid)}">Unfriend</button>`;
+          } else if (rel?.status === "rejected") {
+            pill = `<span class="friend-status-pill is-rejected">Declined</span>`;
+            btns = `<button type="button" class="glass-btn glass-btn-sm" data-fp-remove="${escapeHtml(p.uid)}">Remove</button>`;
+          }
+          return `
+            <div class="friend-row">
+              ${renderAvatarSmall(p.displayName, p.photoURL, "wc-avatar", p.lastActiveAtMs, true)}
+              <div class="friend-row-info">
+                <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
+                <span class="friend-row-sub">${pill}<span>${escapeHtml(pres)}</span></span>
+              </div>
+              <div class="friend-row-actions">${btns}</div>
+            </div>`;
+        })
         .join("")
-    : `<div class="admin-empty-note">${authState.user ? "No friends added yet. Tap + Add below!" : "Sign in to add friends & chat privately."}</div>`;
+    : `<div class="admin-empty-note">${rawQ ? "No matching friends." : "No friends or requests yet. Add a chef below!"}</div>`;
 
-  allEl.innerHTML = others.length
-    ? others
-        .map(
-          (p) => `
-      <div class="friend-row">
-        ${renderAvatarSmall(p.displayName, p.photoURL)}
-        <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
-        <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-toggle-friend="${escapeHtml(p.uid)}">+ Add</button>
-        <button type="button" class="glass-btn glass-btn-sm" data-fp-message="${escapeHtml(p.uid)}">Chat</button>
-      </div>`
-        )
+  allEl.innerHTML = inAllSection.length
+    ? inAllSection
+        .map((p) => {
+          const pres = formatPresenceLabel(p.lastActiveAtMs);
+          return `
+            <div class="friend-row">
+              ${renderAvatarSmall(p.displayName, p.photoURL, "wc-avatar", p.lastActiveAtMs, true)}
+              <div class="friend-row-info">
+                <span class="friend-row-name">${escapeHtml(p.displayName)}</span>
+                <span class="friend-row-sub">${escapeHtml(pres)}</span>
+              </div>
+              <div class="friend-row-actions">
+                <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-fp-add="${escapeHtml(p.uid)}">+ Add</button>
+              </div>
+            </div>`;
+        })
         .join("")
-    : `<div class="admin-empty-note">No other chefs found yet.</div>`;
+    : `<div class="admin-empty-note">${rawQ ? `No chefs matching "${escapeHtml(rawQ)}".` : "No other chefs registered yet."}</div>`;
 }
 
 function openChefProfileInFriends(uid, name, photoURL) {
@@ -11490,16 +11628,17 @@ function openFriendThread(peer) {
     return;
   }
   if (!peer?.uid) return;
+  if (!isAcceptedFriend(peer.uid)) {
+    showToast("Send a friend request first — private chat unlocks once accepted!");
+    return;
+  }
   __socialState.activePeer = peer;
   document.getElementById("friends-directory-view")?.classList.add("hidden");
   document.getElementById("friendchat-thread-view")?.classList.remove("hidden");
   const head = document.getElementById("fc-thread-peer");
-  if (head) head.innerHTML = `${renderAvatarSmall(peer.displayName, peer.photoURL)} <span>${escapeHtml(peer.displayName || "Chef")}</span>`;
+  if (head) head.innerHTML = `${renderAvatarSmall(peer.displayName, peer.photoURL, "wc-avatar", peer.lastActiveAtMs, true)} <span>${escapeHtml(peer.displayName || "Chef")}</span>`;
   const toggleBtn = document.getElementById("fc-toggle-friend-btn");
-  if (toggleBtn) {
-    const isFriend = __socialState.friendIds.has(peer.uid);
-    toggleBtn.textContent = isFriend ? "Unfriend" : "+ Add";
-  }
+  if (toggleBtn) toggleBtn.textContent = "Unfriend";
   if (__socialState.fcUnsub) __socialState.fcUnsub();
   __socialState.fcUnsub = window.FireRecipeCloud.subscribeFriendChat(
     authState.user.uid,
@@ -11550,15 +11689,25 @@ async function loadAdminChats() {
   }
 }
 
-// Sync publicProfiles whenever a user logs in & approved
+// Sync publicProfiles + online presence heartbeat whenever user signs in / is approved
 const __origUpdateAccountUIV30 = updateAccountUI;
+let __presenceIntervalId = null;
 updateAccountUI = function () {
   __origUpdateAccountUIV30();
-  if (authState.user?.uid && window.FireRecipeCloud?.upsertPublicProfile && isUserApproved()) {
-    window.FireRecipeCloud.upsertPublicProfile(authState.user.uid, {
-      displayName: authState.user.displayName || "Chef",
-      photoURL: authState.user.photoURL || ""
-    });
+  syncChatGuestState();
+  if (authState.user?.uid && window.FireRecipeCloud?.touchPublicPresence && isUserApproved()) {
+    window.FireRecipeCloud.touchPublicPresence(authState.user);
+    startGlobalWorldChatWatcher();
+    if (!__presenceIntervalId) {
+      __presenceIntervalId = setInterval(() => {
+        if (document.visibilityState === "visible" && authState.user?.uid && isUserApproved()) {
+          window.FireRecipeCloud.touchPublicPresence(authState.user);
+        }
+      }, 90000);
+    }
+  } else if (__presenceIntervalId) {
+    clearInterval(__presenceIntervalId);
+    __presenceIntervalId = null;
   }
 };
 
@@ -11566,19 +11715,19 @@ updateAccountUI = function () {
 const V30_CHAPTER_TOUR = [
   { title: "Welcome & Language", body: "Choose English or Tiếng Việt below! Switching updates the app name & translates recipes automatically.", desktopSelector: "#settings-btn", mobileSelector: "#settings-btn", radius: 18, showLangPicker: true },
   { title: "Your Cookbook Tabs", body: "Switch smoothly between Dishes and Favorites anytime using the sliding orange pill.", desktopSelector: "#desktop-sliding-nav", mobileSelector: "#mobile-glass-dock", radius: 26 },
-  { title: "Tap View to Organize", body: "Tap the View button to open layouts (Gallery, Compact, List), Sort A–Z, and duplicate cleanup.", desktopSelector: "#view-dropdown-btn", mobileSelector: "#view-dropdown-btn", radius: 16, advanceOnClick: true, openAction: () => document.getElementById("view-dropdown-menu")?.classList.remove("hidden") },
-  { title: "Inside View Menu", body: "Pick Gallery for rich cards, Compact for more dishes, or List for the lean A–Z scrub bar. You can also clean duplicates here!", desktopSelector: "#view-dropdown-menu", mobileSelector: "#view-dropdown-menu", radius: 18, leaveAction: () => closeViewDropdown() },
-  { title: "Scale Servings Live", body: "Tap − or + on any dish card to recalculate metric ingredients (g, kg, ml, L) instantly.", desktopSelector: ".card-servings-stepper", mobileSelector: ".card-servings-stepper", radius: 16 },
+  { title: "Tap View to Organize", body: "Tap the View button to open layouts (Gallery, Compact, List), Sort A–Z, and duplicate cleanup.", desktopSelector: "#view-dropdown-btn", mobileSelector: "#view-dropdown-btn", radius: 16, advanceOnClick: true, openAction: () => { if (typeof openViewDropdown === "function") openViewDropdown(); else document.getElementById("view-dropdown-menu")?.classList.remove("hidden"); } },
+  { title: "Inside View Menu", body: "Pick Gallery for rich cards, Compact for more dishes, or List for the lean A–Z scrub bar. You can also clean duplicates here!", desktopSelector: "#view-dropdown-menu", mobileSelector: "#view-dropdown-menu", radius: 18, ensureOpen: () => { if (typeof openViewDropdown === "function") openViewDropdown(); else document.getElementById("view-dropdown-menu")?.classList.remove("hidden"); }, leaveAction: () => closeViewDropdown() },
+  { title: "Scale Servings Live", body: "Tap − or + on any dish card to recalculate metric ingredients (g, kg, ml, L) instantly.", desktopSelector: ".card-servings-stepper", mobileSelector: ".card-servings-stepper", radius: 16, ensureOpen: () => { if (state.viewMode === "list") { state.viewMode = "gallery"; if (typeof updateViewModeUI === "function") updateViewModeUI(); renderRecipeGrid(); } } },
   { title: "Tap Explore", body: "Tap Explore to discover Community recipes from chefs and browse the 3,200+ dish Wiki!", desktopSelector: '[data-nav-tab="Community"]', mobileSelector: '[data-dock="community"]', radius: 18, advanceOnClick: true, openAction: () => { state.activeCategory = "Community"; renderCategories(); renderRecipeGrid(); } },
   { title: "Community & Wiki Switcher", body: "Switch between Community (shared dishes — tap author avatars to add friends!) and Wiki (8 global libraries).", desktopSelector: "#explore-subtabs", mobileSelector: "#explore-subtabs", radius: 18, openAction: () => { window.__exploreSubTab = "wiki"; if (typeof syncExploreSubtabUI === "function") syncExploreSubtabUI(); ensureWikiCatalogLoaded(); renderWikiGrid(); } },
   { title: "Search Wiki in EN or VI", body: "Search any dish, ingredient, or country in English or Vietnamese (try 'gà' or 'steak'), filter by library, and tap + Add!", desktopSelector: "#wiki-search-input", mobileSelector: "#wiki-search-input", radius: 16, leaveAction: () => { state.activeCategory = "All"; renderCategories(); renderRecipeGrid(); } },
   { title: "Smart Global Search", body: "Search checks Saved dishes first, then Community and all 8 Global Libraries with one-tap + Add.", desktopSelector: "#menubar-search-wrap", mobileSelector: '[data-dock="search"]', radius: 18 },
-  { title: "Tap + New to Create", body: "Tap + New to add your own dish, auto-calculate nutrition, or pick from 3,200+ dishes.", desktopSelector: "#add-recipe-btn", mobileSelector: '[data-dock="new"]', radius: 18, advanceOnClick: true, openAction: () => openEditorModal(null) },
+  { title: "Tap + New to Create", body: "Tap + New to add your own dish, auto-calculate nutrition, or pick from 3,200+ dishes.", desktopSelector: "#add-recipe-btn", mobileSelector: '[data-dock="add"]', radius: 18, advanceOnClick: true, openAction: () => openEditorModal(null) },
   { title: "Inside Recipe Editor", body: "Use Open Wiki to jump to global dishes, search online photos, type metric ingredients, and get smart chef tips.", desktopSelector: "#editor-open-wiki-btn", mobileSelector: "#editor-open-wiki-btn", radius: 16, leaveAction: () => closeEditorModal({ restoreFocus: false }) },
   { title: "Cook Assistant Pill", body: "Tap Cook anytime to resume active dishes, step checklists, and background timers (even after refresh!). Enable alerts below.", desktopSelector: "#floating-cook-btn", mobileSelector: "#floating-cook-btn", radius: 22, showAlertsPrompt: true },
   { title: "Tap Chat & Friends", body: "Tap Chat to open compact Worldchat, send compressed photos, or switch to Friends for 24h private chat!", desktopSelector: "#floating-chat-btn", mobileSelector: "#floating-chat-btn", radius: 22, advanceOnClick: true, openAction: () => openWorldChatPopover() },
   { title: "World & Friends Tabs", body: "Click any chef's avatar or name in Worldchat or Community to view their profile, add them as a friend, or chat privately!", desktopSelector: ".chat-mode-tabs", mobileSelector: ".chat-mode-tabs", radius: 18, leaveAction: () => closeWorldChatPopover() },
-  { title: "Cozy Radio & YouTube", body: "Tap the Radio pill for ad-free kitchen stations, volume control, and built-in YouTube search.", desktopSelector: "#radio-pill-btn", mobileSelector: "#radio-pill-btn", radius: 22 },
+  { title: "Cozy Radio & YouTube", body: "Tap the Radio pill for ad-free kitchen stations, volume control, and built-in YouTube search.", desktopSelector: "#radio-mini-btn", mobileSelector: "#radio-mini-btn", radius: 22 },
   { title: "Tap Account & Settings", body: "Open Settings to change theme colors, upload your selfie avatar, pick a natural Read-Aloud voice, or replay this tour.", desktopSelector: "#settings-btn", mobileSelector: "#settings-btn", radius: 18, advanceOnClick: true, openAction: () => openSettingsModal() },
   { title: "Customize Everything!", body: "Pick a color accent, switch languages, test 5 loud timer chimes, export PDF/JSON backups, or tap Replay Quick Tour anytime.", desktopSelector: "#settings-modal .modal-card", mobileSelector: "#settings-modal .modal-card", radius: 22, leaveAction: () => closeSettingsModal({ restoreFocus: false }) }
 ];
@@ -11611,13 +11760,22 @@ renderWalkthroughStep = function () {
   detachWtClick();
   const step = walkthroughState.steps[walkthroughState.index];
   if (!step) { closeWalkthrough({ markDone: true }); return; }
-  // Re-resolve selector in case previous step opened a new modal/panel!
+  if (step.ensureOpen) {
+    try { step.ensureOpen(); } catch (_) {}
+  }
+  // Re-resolve selector in case previous step / ensureOpen opened a new modal/panel!
   const isMobile = window.innerWidth <= 680;
   const sel = isMobile ? step.mobileSelector : step.desktopSelector;
   const fb = isMobile ? step.desktopSelector : step.mobileSelector;
   step.targetEl = document.querySelector(sel) || document.querySelector(fb) || document.body;
 
   __origRenderWalkthroughStepV30();
+  setTimeout(() => {
+    if (walkthroughState.active && walkthroughState.steps[walkthroughState.index] === step) {
+      step.targetEl = document.querySelector(sel) || document.querySelector(fb) || document.body;
+      positionWalkthroughCard(step);
+    }
+  }, 150);
 
   const spotlight = document.getElementById("walkthrough-spotlight");
   if (spotlight) spotlight.classList.toggle("is-interactive-pulse", Boolean(step.advanceOnClick));
@@ -11745,7 +11903,13 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
     openChefProfileInFriends(uid, chefBtn.dataset.openChefName, chefBtn.dataset.openChefPhoto);
   });
 
-  // Friends search / refresh / actions
+  // Guest Gate Sign-In button inside Chat popover
+  document.getElementById("chat-guest-signin-btn")?.addEventListener("click", () => {
+    closeWorldChatPopover();
+    openAuthModal();
+  });
+
+  // Friends search / refresh / mutual request actions
   document.getElementById("friends-search-input")?.addEventListener("input", renderFriendsDirectory);
   document.getElementById("friends-refresh-btn")?.addEventListener("click", loadFriendsDirectory);
 
@@ -11755,31 +11919,77 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
       renderFriendsDirectory();
       return;
     }
-    const togBtn = e.target.closest("[data-fp-toggle-friend]");
-    if (togBtn) {
-      if (!authState.user) {
-        openAuthModal();
-        showToast("Sign in to add friends.");
-        return;
-      }
-      const fid = togBtn.dataset.fpToggleFriend;
+    if (!authState.user) {
+      openAuthModal();
+      return;
+    }
+    const addBtn = e.target.closest("[data-fp-add]");
+    if (addBtn) {
+      const toUid = addBtn.dataset.fpAdd;
       try {
-        if (__socialState.friendIds.has(fid)) {
-          await window.FireRecipeCloud.removeFriend(authState.user.uid, fid);
-          __socialState.friendIds.delete(fid);
-          showToast("Removed from friends.");
-        } else {
-          await window.FireRecipeCloud.addFriend(authState.user.uid, fid);
-          __socialState.friendIds.add(fid);
-          showToast("Added to friends!");
-        }
+        await window.FireRecipeCloud.sendFriendRequest(authState.user.uid, toUid);
+        __socialState.relationships.set(toUid, {
+          fromUid: authState.user.uid,
+          toUid,
+          otherUid: toUid,
+          status: "pending"
+        });
+        showToast("Friend request sent!");
         renderFriendsDirectory();
-        if (__socialState.activePeer?.uid === fid) {
-          const tb = document.getElementById("fc-toggle-friend-btn");
-          if (tb) tb.textContent = __socialState.friendIds.has(fid) ? "Unfriend" : "+ Add";
-        }
       } catch (err) {
-        showToast(err?.message || "Could not update friend list.");
+        showToast(err?.message || "Could not send friend request.");
+      }
+      return;
+    }
+    const accBtn = e.target.closest("[data-fp-accept]");
+    if (accBtn) {
+      const fromUid = accBtn.dataset.fpAccept;
+      try {
+        await window.FireRecipeCloud.respondFriendRequest(fromUid, authState.user.uid, "accepted");
+        __socialState.relationships.set(fromUid, {
+          fromUid,
+          toUid: authState.user.uid,
+          otherUid: fromUid,
+          status: "accepted"
+        });
+        updateFriendsPendingBadge();
+        showToast("Friend request accepted!");
+        renderFriendsDirectory();
+      } catch (err) {
+        showToast(err?.message || "Could not accept request.");
+      }
+      return;
+    }
+    const rejBtn = e.target.closest("[data-fp-reject]");
+    if (rejBtn) {
+      const fromUid = rejBtn.dataset.fpReject;
+      try {
+        await window.FireRecipeCloud.respondFriendRequest(fromUid, authState.user.uid, "rejected");
+        __socialState.relationships.set(fromUid, {
+          fromUid,
+          toUid: authState.user.uid,
+          otherUid: fromUid,
+          status: "rejected"
+        });
+        updateFriendsPendingBadge();
+        showToast("Request declined.");
+        renderFriendsDirectory();
+      } catch (err) {
+        showToast(err?.message || "Could not decline request.");
+      }
+      return;
+    }
+    const remBtn = e.target.closest("[data-fp-remove]");
+    if (remBtn) {
+      const otherUid = remBtn.dataset.fpRemove;
+      try {
+        await window.FireRecipeCloud.removeFriendRelationship(authState.user.uid, otherUid);
+        __socialState.relationships.delete(otherUid);
+        updateFriendsPendingBadge();
+        showToast("Removed from Friends list.");
+        renderFriendsDirectory();
+      } catch (err) {
+        showToast(err?.message || "Could not remove friend.");
       }
       return;
     }
@@ -11805,17 +12015,14 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
     const peer = __socialState.activePeer;
     if (!peer || !authState.user) return;
     try {
-      if (__socialState.friendIds.has(peer.uid)) {
-        await window.FireRecipeCloud.removeFriend(authState.user.uid, peer.uid);
-        __socialState.friendIds.delete(peer.uid);
-        document.getElementById("fc-toggle-friend-btn").textContent = "+ Add";
-        showToast("Removed from friends.");
-      } else {
-        await window.FireRecipeCloud.addFriend(authState.user.uid, peer.uid);
-        __socialState.friendIds.add(peer.uid);
-        document.getElementById("fc-toggle-friend-btn").textContent = "Unfriend";
-        showToast("Added to friends!");
-      }
+      await window.FireRecipeCloud.removeFriendRelationship(authState.user.uid, peer.uid);
+      __socialState.relationships.delete(peer.uid);
+      if (__socialState.fcUnsub) { __socialState.fcUnsub(); __socialState.fcUnsub = null; }
+      __socialState.activePeer = null;
+      document.getElementById("friendchat-thread-view")?.classList.add("hidden");
+      document.getElementById("friends-directory-view")?.classList.remove("hidden");
+      showToast("Unfriended.");
+      renderFriendsDirectory();
     } catch (_) {}
   });
 
