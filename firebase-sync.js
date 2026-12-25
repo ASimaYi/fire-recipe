@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=29";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=30";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -378,22 +378,28 @@ function normalizeCommunityPost(docSnap) {
 function sanitizeCommunityPayload(recipe) {
   const clean = sanitizeRecipeForCloud(recipe);
   const skippedPhoto = Boolean(clean._photoSkippedOversize);
-  delete clean._photoSkippedOversize;
-  delete clean.favorite;
-  delete clean.email;
-  delete clean.authorEmail;
-  delete clean.updatedAt;
-  delete clean.createdAt;
-  clean.title = String(clean.title || "Untitled Dish").slice(0, 200);
-  clean.description = String(clean.description || "").slice(0, 1200);
-  clean.category = String(clean.category || "Dinner").slice(0, 40);
-  clean.tags = Array.isArray(clean.tags) ? clean.tags.slice(0, 12).map((t) => String(t).slice(0, 32)) : [];
-  clean.ingredients = Array.isArray(clean.ingredients) ? clean.ingredients.slice(0, 100) : [];
-  clean.steps = Array.isArray(clean.steps) ? clean.steps.slice(0, 100) : [];
-  clean.prepMinutes = Math.max(0, Math.round(Number(clean.prepMinutes) || 0));
-  clean.cookMinutes = Math.max(0, Math.round(Number(clean.cookMinutes) || 0));
-  clean.servings = Math.max(1, Math.round(Number(clean.servings) || 2));
-  return { clean, skippedPhoto };
+  // Strict schema whitelist matching firestore.rules (eliminates stray keys like `id`, `isDefaultStarter`, etc.)
+  const allowed = {
+    title: String(clean.title || "Untitled Dish").trim().slice(0, 200) || "Untitled Dish",
+    description: String(clean.description || "").slice(0, 2000),
+    category: String(clean.category || "Dinner").slice(0, 80),
+    tags: Array.isArray(clean.tags) ? clean.tags.slice(0, 30).map((t) => String(t).slice(0, 40)) : [],
+    ingredients: Array.isArray(clean.ingredients) ? clean.ingredients.slice(0, 100) : [],
+    steps: Array.isArray(clean.steps) ? clean.steps.slice(0, 100) : [],
+    prepMinutes: Math.max(0, Math.min(10000, Math.round(Number(clean.prepMinutes) || 0))),
+    cookMinutes: Math.max(0, Math.min(10000, Math.round(Number(clean.cookMinutes) || 0))),
+    servings: Math.max(1, Math.min(10000, Math.round(Number(clean.servings) || 2))),
+    photo: typeof clean.photo === "string" ? clean.photo.slice(0, 900000) : ""
+  };
+  if (clean.nutrition && typeof clean.nutrition === "object" && !Array.isArray(clean.nutrition)) {
+    const nutr = {};
+    Object.keys(clean.nutrition).slice(0, 20).forEach((k) => {
+      const v = clean.nutrition[k];
+      if (v !== undefined) nutr[k] = v;
+    });
+    allowed.nutrition = nutr;
+  }
+  return { clean: allowed, skippedPhoto };
 }
 
 async function fetchCommunityPosts({ sortBy = "newest", pageSize = 20, cursor = null } = {}) {
@@ -444,22 +450,15 @@ async function publishCommunityPost(user, recipe) {
   const ref = doc(inst.db, "communityRecipes", postId);
   const { clean, skippedPhoto } = sanitizeCommunityPayload(recipe);
   const authorName = String(user.displayName || "FireRecipe Chef").trim().slice(0, 80) || "FireRecipe Chef";
+  const authorPhotoURL = String(user.photoURL || "").slice(0, 149000);
 
   const existing = await getDoc(ref);
   if (existing.exists()) {
     await updateDoc(ref, {
-      title: clean.title,
-      description: clean.description,
-      category: clean.category,
-      tags: clean.tags,
-      prepMinutes: clean.prepMinutes,
-      cookMinutes: clean.cookMinutes,
-      servings: clean.servings,
-      ingredients: clean.ingredients,
-      steps: clean.steps,
+      ...clean,
       nutrition: clean.nutrition || null,
-      photo: clean.photo || "",
       authorName,
+      authorPhotoURL,
       updatedAt: serverTimestamp()
     });
     return { postId, updated: true, skippedPhoto };
@@ -468,11 +467,12 @@ async function publishCommunityPost(user, recipe) {
   await setDoc(ref, {
     ...clean,
     postId,
-    sourceRecipeId: String(recipe.id),
+    sourceRecipeId: String(recipe.id).slice(0, 200),
     sourceOrigin: recipe.sourceOrigin === "library" || recipe.isAutoFilled ? "library" : "personal",
     isAutoFilled: Boolean(recipe.isAutoFilled || recipe.sourceOrigin === "library"),
     authorUid: user.uid,
     authorName,
+    authorPhotoURL,
     likesCount: 0,
     isFeatured: false,
     createdAt: serverTimestamp(),
@@ -490,19 +490,34 @@ async function submitAutoFilledForReview(user, recipe) {
   const submissionId = `${user.uid}_${recipe.id}`;
   const { clean, skippedPhoto } = sanitizeCommunityPayload(recipe);
   const authorName = String(user.displayName || "FireRecipe Chef").trim().slice(0, 80) || "FireRecipe Chef";
+  const authorPhotoURL = String(user.photoURL || "").slice(0, 149000);
 
-  await setDoc(doc(inst.db, "communitySubmissions", submissionId), {
-    ...clean,
-    sourceRecipeId: String(recipe.id),
+  // Strict payload matching communitySubmissions hasOnly([...])
+  const payload = {
+    title: clean.title,
+    description: clean.description,
+    category: clean.category,
+    tags: clean.tags,
+    prepMinutes: clean.prepMinutes,
+    cookMinutes: clean.cookMinutes,
+    servings: clean.servings,
+    ingredients: clean.ingredients,
+    steps: clean.steps,
+    photo: clean.photo || "",
+    sourceRecipeId: String(recipe.id || submissionId).slice(0, 200),
     sourceLibrary: String(recipe.sourceLibrary || "Global Library").slice(0, 80),
     sourceOrigin: "library",
     isAutoFilled: true,
     authorUid: user.uid,
     authorName,
+    authorPhotoURL,
     status: "pending",
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
-  });
+  };
+  if (clean.nutrition) payload.nutrition = clean.nutrition;
+
+  await setDoc(doc(inst.db, "communitySubmissions", submissionId), payload);
   return { submissionId, skippedPhoto };
 }
 
@@ -541,6 +556,7 @@ async function reviewCommunitySubmission(submission, decision, adminUid) {
       isAutoFilled: true,
       authorUid: String(submission.authorUid || adminUid || ""),
       authorName: String(submission.authorName || "FireRecipe Chef").slice(0, 80),
+      authorPhotoURL: String(submission.authorPhotoURL || "").slice(0, 149000),
       likesCount: 0,
       isFeatured: false,
       createdAt: serverTimestamp(),
@@ -696,6 +712,267 @@ async function updateAppConfig(patch) {
   );
 }
 
+async function upsertPublicProfile(uid, { displayName, photoURL } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid) return;
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  const name = String(displayName || "Chef").trim().slice(0, 80) || "Chef";
+  const pic = typeof photoURL === "string" ? photoURL.slice(0, 149000) : "";
+  const payload = {
+    uid: String(uid),
+    displayName: name,
+    photoURL: pic,
+    updatedAt: serverTimestamp()
+  };
+  await setDoc(doc(inst.db, "publicProfiles", String(uid)), payload, { merge: true }).catch(() => {});
+}
+
+async function fetchPublicProfiles() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, getDocs } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "publicProfiles"));
+  return snap.docs
+    .map((d) => {
+      const data = d.data() || {};
+      return {
+        uid: d.id,
+        displayName: String(data.displayName || "Chef"),
+        photoURL: typeof data.photoURL === "string" ? data.photoURL : "",
+        updatedAtMs: toMillis(data.updatedAt)
+      };
+    })
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+}
+
+async function fetchFriends(uid) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid) return [];
+  const { collection, getDocs } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "users", String(uid), "friends"));
+  return snap.docs.map((d) => d.id);
+}
+
+async function addFriend(uid, friendUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid || !friendUid || uid === friendUid) return;
+  const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  await setDoc(doc(inst.db, "users", String(uid), "friends", String(friendUid)), {
+    friendUid: String(friendUid),
+    createdAt: serverTimestamp()
+  });
+}
+
+async function removeFriend(uid, friendUid) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid || !friendUid) return;
+  const { doc, deleteDoc } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "users", String(uid), "friends", String(friendUid)));
+}
+
+function getFriendChatId(uidA, uidB) {
+  return [String(uidA || ""), String(uidB || "")].sort().join("_");
+}
+
+function subscribeFriendChat(uidA, uidB, onUpdate, onError) {
+  let unsub = () => {};
+  const chatId = getFriendChatId(uidA, uidB);
+  ensureInitialized()
+    .then((inst) => {
+      if (!inst) {
+        onError?.("Firebase not connected.");
+        return;
+      }
+      const { collection, query, orderBy, limit, onSnapshot } = inst.fsMod;
+      const q = query(collection(inst.db, "friendChats", chatId, "messages"), orderBy("createdAt", "desc"), limit(80));
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const now = Date.now();
+          const msgs = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const expMs = toMillis(d.expiresAt);
+            if (expMs && expMs <= now) return;
+            msgs.push({
+              id: docSnap.id,
+              chatId,
+              uid: d.uid || "",
+              authorName: d.authorName || "Chef",
+              authorPhotoURL: d.authorPhotoURL || "",
+              text: d.text || "",
+              imageDataUrl: d.imageDataUrl || "",
+              createdAtMs: toMillis(d.createdAt) || now,
+              expiresAtMs: expMs
+            });
+          });
+          msgs.reverse();
+          onUpdate(msgs);
+        },
+        (err) => onError?.(err?.message || "Couldn't load private chat.")
+      );
+    })
+    .catch((err) => onError?.(err?.message || "Couldn't connect private chat."));
+  return () => unsub();
+}
+
+async function sendFriendChatMessage(user, targetUid, text = "", imageDataUrl = "", avatarOverride = "") {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!user?.uid || !targetUid) throw new Error("Sign in to chat privately.");
+  const cleanText = String(text || "").trim().slice(0, 400);
+  const cleanImg = String(imageDataUrl || "").slice(0, 179000);
+  if (!cleanText && !cleanImg) throw new Error("Type a message or attach a photo.");
+  const { doc, setDoc, collection, addDoc, serverTimestamp, Timestamp } = inst.fsMod;
+  const chatId = getFriendChatId(user.uid, targetUid);
+  const participants = [String(user.uid), String(targetUid)].sort();
+  const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
+  await setDoc(
+    doc(inst.db, "friendChats", chatId),
+    {
+      participants,
+      lastMessage: cleanText || "[Photo]",
+      lastAt: serverTimestamp(),
+      expiresAt
+    },
+    { merge: true }
+  );
+  await addDoc(collection(inst.db, "friendChats", chatId, "messages"), {
+    uid: user.uid,
+    authorName: String(user.displayName || "Chef").slice(0, 80),
+    authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 149000),
+    text: cleanText,
+    imageDataUrl: cleanImg,
+    createdAt: serverTimestamp(),
+    expiresAt
+  });
+}
+
+async function deleteFriendChatMessage(chatId, msgId) {
+  const inst = await ensureInitialized();
+  if (!inst || !chatId || !msgId) return;
+  await inst.fsMod.deleteDoc(inst.fsMod.doc(inst.db, "friendChats", String(chatId), "messages", String(msgId)));
+}
+
+async function fetchAllFriendChatsForAdmin() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, getDocs, query, orderBy, limit } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "friendChats"));
+  const threads = [];
+  for (const d of snap.docs) {
+    const data = d.data() || {};
+    let messages = [];
+    try {
+      const mSnap = await getDocs(
+        query(collection(inst.db, "friendChats", d.id, "messages"), orderBy("createdAt", "desc"), limit(50))
+      );
+      messages = mSnap.docs.map((m) => ({
+        id: m.id,
+        chatId: d.id,
+        ...m.data(),
+        createdAtMs: toMillis(m.data().createdAt),
+        expiresAtMs: toMillis(m.data().expiresAt)
+      }));
+    } catch (_) {}
+    threads.push({
+      chatId: d.id,
+      participants: Array.isArray(data.participants) ? data.participants : [],
+      lastMessage: data.lastMessage || "",
+      lastAtMs: toMillis(data.lastAt),
+      messages
+    });
+  }
+  threads.sort((a, b) => (b.lastAtMs || 0) - (a.lastAtMs || 0));
+  return threads;
+}
+
+async function purgeFriendChats({ onlyExpired = true } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst) return { deleted: 0 };
+  const { collection, getDocs, deleteDoc, doc } = inst.fsMod;
+  const now = Date.now();
+  let deleted = 0;
+  try {
+    const threads = await getDocs(collection(inst.db, "friendChats"));
+    for (const t of threads.docs) {
+      const msgs = await getDocs(collection(inst.db, "friendChats", t.id, "messages"));
+      let remaining = 0;
+      for (const m of msgs.docs) {
+        const expMs = toMillis(m.data()?.expiresAt);
+        if (!onlyExpired || (expMs && expMs <= now)) {
+          await deleteDoc(doc(inst.db, "friendChats", t.id, "messages", m.id));
+          deleted += 1;
+        } else {
+          remaining += 1;
+        }
+      }
+      if (!onlyExpired || remaining === 0) {
+        await deleteDoc(doc(inst.db, "friendChats", t.id)).catch(() => {});
+      }
+    }
+  } catch (_) {}
+  return { deleted };
+}
+
+async function syncAuthorIdentityEverywhere(uid, { displayName, photoURL } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst || !uid) return;
+  const { collection, query, where, getDocs, doc, updateDoc, serverTimestamp } = inst.fsMod;
+  const patch = {};
+  if (typeof displayName === "string" && displayName.trim()) {
+    patch.authorName = displayName.trim().slice(0, 80);
+  }
+  if (typeof photoURL === "string") {
+    patch.authorPhotoURL = photoURL.slice(0, 149000);
+  }
+  if (!Object.keys(patch).length) return;
+
+  // 1. Update publicProfiles/{uid}
+  const pubPatch = {};
+  if (patch.authorName) pubPatch.displayName = patch.authorName;
+  if (typeof photoURL === "string") pubPatch.photoURL = patch.authorPhotoURL;
+  await upsertPublicProfile(uid, pubPatch).catch(() => {});
+
+  // 2. Propagate across Community posts
+  try {
+    const qPosts = query(collection(inst.db, "communityRecipes"), where("authorUid", "==", uid));
+    const postSnap = await getDocs(qPosts);
+    await Promise.all(
+      postSnap.docs.map((pDoc) =>
+        updateDoc(doc(inst.db, "communityRecipes", pDoc.id), {
+          ...patch,
+          updatedAt: serverTimestamp()
+        }).catch(() => {})
+      )
+    );
+  } catch (_) {}
+
+  // 3. Propagate across past Worldchat messages
+  try {
+    const qWc = query(collection(inst.db, "worldChat"), where("uid", "==", uid));
+    const wcSnap = await getDocs(qWc);
+    await Promise.all(
+      wcSnap.docs.map((mDoc) => updateDoc(doc(inst.db, "worldChat", mDoc.id), patch).catch(() => {}))
+    );
+  } catch (_) {}
+
+  // 4. Propagate across sender's private Friendchat messages
+  try {
+    const qChats = query(collection(inst.db, "friendChats"), where("participants", "array-contains", uid));
+    const cSnap = await getDocs(qChats);
+    for (const cDoc of cSnap.docs) {
+      const qMsgs = query(collection(inst.db, "friendChats", cDoc.id, "messages"), where("uid", "==", uid));
+      const mSnap = await getDocs(qMsgs);
+      await Promise.all(
+        mSnap.docs.map((mDoc) =>
+          updateDoc(doc(inst.db, "friendChats", cDoc.id, "messages", mDoc.id), patch).catch(() => {})
+        )
+      );
+    }
+  } catch (_) {}
+}
+
 async function updateUserDisplayName(user, newName, oldName = "") {
   const inst = await ensureInitialized();
   if (!inst || !user?.uid) throw new Error("Firebase is not connected.");
@@ -706,20 +983,8 @@ async function updateUserDisplayName(user, newName, oldName = "") {
   }
   const { doc, setDoc, collection, addDoc, serverTimestamp } = inst.fsMod;
   await setDoc(doc(inst.db, "users", user.uid), { displayName: clean, updatedAt: serverTimestamp() }, { merge: true });
-  // Propagate new username immediately across all Community posts authored by this user
-  try {
-    const { query, where, getDocs, updateDoc } = inst.fsMod;
-    const q = query(collection(inst.db, "communityRecipes"), where("authorUid", "==", user.uid));
-    const postSnap = await getDocs(q);
-    await Promise.all(
-      postSnap.docs.map((pDoc) =>
-        updateDoc(doc(inst.db, "communityRecipes", pDoc.id), {
-          authorName: clean,
-          updatedAt: serverTimestamp()
-        }).catch(() => {})
-      )
-    );
-  } catch (_) {}
+  // Propagate across publicProfiles, Community posts, Worldchat, and private Friendchats!
+  await syncAuthorIdentityEverywhere(user.uid, { displayName: clean, photoURL: user.photoURL });
 
   try {
     await addDoc(collection(inst.db, "adminNotifications"), {
@@ -739,22 +1004,27 @@ async function updateUserPhotoURL(user, photoDataUrl) {
   const inst = await ensureInitialized();
   if (!inst || !user?.uid) throw new Error("Firebase is not connected.");
   const { doc, setDoc, serverTimestamp } = inst.fsMod;
+  const cleanPic = String(photoDataUrl || "").slice(0, 149000);
   // Overwrites photoURL in place so previous selfie is automatically replaced (zero wasted space!)
   await setDoc(
     doc(inst.db, "users", user.uid),
-    { photoURL: String(photoDataUrl || ""), updatedAt: serverTimestamp() },
+    { photoURL: cleanPic, updatedAt: serverTimestamp() },
     { merge: true }
   );
+  // Propagate new avatar across publicProfiles, Community posts, Worldchat, and private Friendchats!
+  await syncAuthorIdentityEverywhere(user.uid, { displayName: user.displayName || "Chef", photoURL: cleanPic });
 }
 
 async function adminUpdateUserDisplayName(targetUid, newName) {
   const inst = await ensureInitialized();
   if (!inst || !targetUid) throw new Error("Invalid user.");
+  const clean = String(newName || "").trim().slice(0, 60);
   const { doc, updateDoc, serverTimestamp } = inst.fsMod;
   await updateDoc(doc(inst.db, "users", String(targetUid)), {
-    displayName: String(newName || "").trim().slice(0, 60),
+    displayName: clean,
     updatedAt: serverTimestamp()
   });
+  await syncAuthorIdentityEverywhere(String(targetUid), { displayName: clean });
 }
 
 async function adminDeleteUserProfile(targetUid) {
@@ -762,6 +1032,7 @@ async function adminDeleteUserProfile(targetUid) {
   if (!inst || !targetUid) throw new Error("Invalid user.");
   const { doc, deleteDoc } = inst.fsMod;
   await deleteDoc(doc(inst.db, "users", String(targetUid)));
+  await deleteDoc(doc(inst.db, "publicProfiles", String(targetUid))).catch(() => {});
 }
 
 async function fetchAdminNotifications() {
@@ -780,7 +1051,7 @@ async function deleteAdminNotification(id) {
   await inst.fsMod.deleteDoc(inst.fsMod.doc(inst.db, "adminNotifications", String(id)));
 }
 
-/* Worldchat (Real-Time 24h auto-expiring messages + quick reactions) */
+/* Worldchat (Real-Time 24h auto-expiring messages + quick reactions + compressed photos) */
 function subscribeWorldChat(onUpdate, onError) {
   let unsub = () => {};
   ensureInitialized()
@@ -807,6 +1078,7 @@ function subscribeWorldChat(onUpdate, onError) {
               authorName: d.authorName || "Chef",
               authorPhotoURL: d.authorPhotoURL || "",
               text: d.text || "",
+              imageDataUrl: d.imageDataUrl || "",
               reactions: d.reactions && typeof d.reactions === "object" ? d.reactions : {},
               createdAtMs: toMillis(d.createdAt) || now,
               expiresAtMs: expMs
@@ -822,19 +1094,21 @@ function subscribeWorldChat(onUpdate, onError) {
   return () => unsub();
 }
 
-async function sendWorldChatMessage(user, text, avatarOverride = "") {
+async function sendWorldChatMessage(user, text, avatarOverride = "", imageDataUrl = "") {
   const inst = await ensureInitialized();
   if (!inst) throw new Error("Firebase is not connected.");
   if (!user?.uid) throw new Error("Sign in to chat in Worldchat.");
   const clean = String(text || "").trim().slice(0, 400);
-  if (!clean) throw new Error("Type a message first.");
+  const cleanImg = String(imageDataUrl || "").slice(0, 179000);
+  if (!clean && !cleanImg) throw new Error("Type a message or attach a photo.");
   const { collection, addDoc, serverTimestamp, Timestamp } = inst.fsMod;
   const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
   await addDoc(collection(inst.db, "worldChat"), {
     uid: user.uid,
     authorName: String(user.displayName || "Chef").slice(0, 80),
-    authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 120000),
+    authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 149000),
     text: clean,
+    imageDataUrl: cleanImg,
     reactions: {},
     createdAt: serverTimestamp(),
     expiresAt
@@ -855,7 +1129,9 @@ async function purgeWorldChat({ onlyExpired = true } = {}) {
       deleted += 1;
     }
   }
-  return { deleted };
+  // Also purge private Friendchat messages & attached images to save Firebase Spark storage!
+  const fcRes = await purgeFriendChats({ onlyExpired });
+  return { deleted: deleted + (fcRes?.deleted || 0), worldDeleted: deleted, friendDeleted: fcRes?.deleted || 0 };
 }
 
 async function deleteWorldChatMessage(msgId) {
@@ -888,6 +1164,18 @@ window.FireRecipeCloud = {
   init,
   checkIsAdmin,
   ensurePendingUserProfile,
+  upsertPublicProfile,
+  fetchPublicProfiles,
+  fetchFriends,
+  addFriend,
+  removeFriend,
+  getFriendChatId,
+  subscribeFriendChat,
+  sendFriendChatMessage,
+  deleteFriendChatMessage,
+  fetchAllFriendChatsForAdmin,
+  purgeFriendChats,
+  syncAuthorIdentityEverywhere,
   fetchAllUsersForAdmin,
   setUserApprovalStatus,
   updateUserDisplayName,
