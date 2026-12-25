@@ -30,13 +30,13 @@
     rel="stylesheet"
   />
 
-  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=21" />
-  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=21" />
-  <link rel="manifest" href="manifest.json?v=21" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg?v=23" />
+  <link rel="apple-touch-icon" href="assets/logo-3d.svg?v=23" />
+  <link rel="manifest" href="manifest.json?v=23" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <!-- Ambient Background Color Auras + Calm Transparent Cozy Fire -->
@@ -55,7 +55,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=21" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=23" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -72,7 +72,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=21" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=23" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title">FireRecipe</h1>
@@ -174,6 +174,14 @@
             </div>
           </div>
 
+          <button id="desktop-cook-btn" class="glass-btn desktop-only-btn desktop-cook-btn" type="button" title="Open Cooking Assistant" aria-label="Open Cooking Assistant">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+            </svg>
+            <span>Cook</span>
+            <span id="desktop-cook-badge" class="desktop-cook-badge hidden">0</span>
+          </button>
+
           <button id="add-recipe-btn" class="glass-btn glass-btn-accent desktop-only-btn" type="button">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -252,7 +260,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=21" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=23" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -1369,10 +1377,33 @@
       </div>
       <h3 id="walkthrough-title" class="walkthrough-title">Welcome to FireRecipe</h3>
       <p id="walkthrough-body" class="walkthrough-body"></p>
+      <button type="button" id="walkthrough-enable-alerts-btn" class="glass-btn glass-btn-sm walkthrough-alerts-btn hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        <span id="walkthrough-enable-alerts-label">Enable Timer Notifications</span>
+      </button>
       <div class="walkthrough-actions">
         <button type="button" id="walkthrough-back-btn" class="glass-btn glass-btn-sm">Back</button>
         <div class="walkthrough-dots" id="walkthrough-dots" aria-hidden="true"></div>
         <button type="button" id="walkthrough-next-btn" class="glass-btn glass-btn-accent glass-btn-sm">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Urgent High-Attention Full-Screen Timer Alarm Overlay (Rings until stopped!) -->
+  <div id="timer-alarm-overlay" class="timer-alarm-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="timer-alarm-heading">
+    <div class="timer-alarm-card">
+      <div class="timer-alarm-bell" aria-hidden="true">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+      </div>
+      <span class="timer-alarm-kicker">Timer Finished!</span>
+      <h2 id="timer-alarm-heading" class="timer-alarm-heading">Check Your Dish</h2>
+      <div id="timer-alarm-list" class="timer-alarm-list"></div>
+      <div class="timer-alarm-actions">
+        <button type="button" id="alarm-snooze-all-btn" class="glass-btn alarm-snooze-btn">+2m Snooze</button>
+        <button type="button" id="alarm-stop-all-btn" class="glass-btn alarm-stop-btn">Stop Alarm</button>
       </div>
     </div>
   </div>
@@ -1383,7 +1414,7 @@
     <span id="toast-text" class="toast-text"></span>
   </div>
 
-  <script type="module" src="firebase-sync.js?v=21"></script>
-  <script src="app.js?v=21" defer></script>
+  <script type="module" src="firebase-sync.js?v=23"></script>
+  <script src="app.js?v=23" defer></script>
 </body>
 </html>
