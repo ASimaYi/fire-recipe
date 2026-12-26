@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=36";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=37";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -980,6 +980,40 @@ async function sendFriendChatMessage(user, targetUid, text = "", imageDataUrl = 
   });
 }
 
+async function deleteWholeFriendChat(chatId) {
+  const inst = await ensureInitialized();
+  if (!inst || !chatId) return 0;
+  const { collection, getDocs, deleteDoc, doc } = inst.fsMod;
+  let removed = 0;
+  try {
+    const mSnap = await getDocs(collection(inst.db, "friendChats", String(chatId), "messages"));
+    for (const m of mSnap.docs) {
+      await deleteDoc(doc(inst.db, "friendChats", String(chatId), "messages", m.id)).catch(() => {});
+      removed += 1;
+    }
+  } catch (_) {}
+  await deleteDoc(doc(inst.db, "friendChats", String(chatId)));
+  return removed;
+}
+
+async function fetchWorldChatForAdmin() {
+  const inst = await ensureInitialized();
+  if (!inst) return [];
+  const { collection, getDocs, query, orderBy, limit } = inst.fsMod;
+  const snap = await getDocs(query(collection(inst.db, "worldChat"), orderBy("createdAt", "desc"), limit(80)));
+  return snap.docs.map((d) => {
+    const data = d.data() || {};
+    return {
+      id: d.id,
+      uid: data.uid || "",
+      authorName: data.authorName || "Chef",
+      text: data.text || "",
+      imageDataUrl: data.imageDataUrl || "",
+      createdAtMs: toMillis(data.createdAt)
+    };
+  });
+}
+
 async function deleteFriendChatMessage(chatId, msgId) {
   const inst = await ensureInitialized();
   if (!inst || !chatId || !msgId) return;
@@ -1366,14 +1400,19 @@ function subscribeFeedPosts(optsOrUpdate, maybeUpdate, maybeError) {
   let active = true;
   const buckets = new Map();
 
+  let emitTimer = null;
   const emitMerged = () => {
     if (!active) return;
-    const byId = new Map();
-    buckets.forEach((list) => {
-      list.forEach((item) => byId.set(item.id, item));
-    });
-    const merged = Array.from(byId.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
-    onUpdate?.(merged);
+    clearTimeout(emitTimer);
+    emitTimer = setTimeout(() => {
+      if (!active) return;
+      const byId = new Map();
+      buckets.forEach((list) => {
+        list.forEach((item) => byId.set(item.id, item));
+      });
+      const merged = Array.from(byId.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
+      onUpdate?.(merged);
+    }, 80);
   };
 
   ensureInitialized()
@@ -1420,6 +1459,7 @@ function subscribeFeedPosts(optsOrUpdate, maybeUpdate, maybeError) {
 
   return () => {
     active = false;
+    clearTimeout(emitTimer);
     unsubs.forEach((u) => { try { u(); } catch (_) {} });
   };
 }
@@ -1636,7 +1676,9 @@ window.FireRecipeCloud = {
   purgeExpiredFeedPosts,
   sendFriendChatMessage,
   deleteFriendChatMessage,
+  deleteWholeFriendChat,
   fetchAllFriendChatsForAdmin,
+  fetchWorldChatForAdmin,
   purgeFriendChats,
   syncAuthorIdentityEverywhere,
   fetchAllUsersForAdmin,
