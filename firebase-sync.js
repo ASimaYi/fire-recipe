@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=31";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=34";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -712,7 +712,7 @@ async function updateAppConfig(patch) {
   );
 }
 
-async function upsertPublicProfile(uid, { displayName, photoURL, touchPresence = false } = {}) {
+async function upsertPublicProfile(uid, { displayName, photoURL, touchPresence = false, slogan, moodEmoji, favoriteDish } = {}) {
   const inst = await ensureInitialized();
   if (!inst || !uid) return;
   const { doc, setDoc, serverTimestamp } = inst.fsMod;
@@ -725,6 +725,23 @@ async function upsertPublicProfile(uid, { displayName, photoURL, touchPresence =
   }
   if (typeof photoURL === "string") {
     payload.photoURL = photoURL.slice(0, 149000);
+  }
+  if (typeof slogan === "string") {
+    payload.slogan = slogan.trim().slice(0, 48);
+  }
+  if (typeof moodEmoji === "string") {
+    payload.moodEmoji = moodEmoji.trim().slice(0, 16);
+  }
+  if (favoriteDish !== undefined) {
+    payload.favoriteDish = favoriteDish
+      ? {
+          title: String(favoriteDish.title || "").slice(0, 120),
+          category: String(favoriteDish.category || "").slice(0, 40),
+          photo: String(favoriteDish.photo || "").slice(0, 500),
+          source: String(favoriteDish.source || "").slice(0, 40),
+          recipeId: String(favoriteDish.recipeId || "").slice(0, 120)
+        }
+      : null;
   }
   if (touchPresence) {
     payload.lastActiveAt = serverTimestamp();
@@ -786,6 +803,9 @@ async function fetchPublicProfiles() {
         uid: d.id,
         displayName: String(data.displayName || "Chef"),
         photoURL: typeof data.photoURL === "string" ? data.photoURL : "",
+        slogan: typeof data.slogan === "string" ? data.slogan : "",
+        moodEmoji: typeof data.moodEmoji === "string" ? data.moodEmoji : "",
+        favoriteDish: data.favoriteDish && typeof data.favoriteDish === "object" ? data.favoriteDish : null,
         lastActiveAtMs: toMillis(data.lastActiveAt),
         updatedAtMs: toMillis(data.updatedAt)
       };
@@ -943,6 +963,7 @@ async function sendFriendChatMessage(user, targetUid, text = "", imageDataUrl = 
     {
       participants,
       lastMessage: cleanText || "[Photo]",
+      lastSenderUid: String(user.uid),
       lastAt: serverTimestamp(),
       expiresAt
     },
@@ -1270,6 +1291,196 @@ async function toggleWorldChatReaction(msgId, emoji, uid) {
   });
 }
 
+function subscribeFriendChatSummaries(uid, onUpdate, onError) {
+  let unsub = () => {};
+  if (!uid) return () => {};
+  ensureInitialized()
+    .then((inst) => {
+      if (!inst) return;
+      const { collection, query, where, onSnapshot } = inst.fsMod;
+      const q = query(collection(inst.db, "friendChats"), where("participants", "array-contains", String(uid)));
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const out = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const otherUid = Array.isArray(d.participants) ? d.participants.find((p) => p !== uid) || "" : "";
+            out.push({
+              chatId: docSnap.id,
+              otherUid,
+              lastMessage: d.lastMessage || "",
+              lastSenderUid: d.lastSenderUid || "",
+              lastAtMs: toMillis(d.lastAt)
+            });
+          });
+          onUpdate?.(out);
+        },
+        (err) => onError?.(err?.message || "")
+      );
+    })
+    .catch(() => {});
+  return () => unsub();
+}
+
+/* =========================================================
+   V34: SOCIAL FEED (72h auto-expire, compressed photos,
+   reactions, inline comments & Admin purge)
+   ========================================================= */
+function subscribeFeedPosts(onUpdate, onError) {
+  let unsub = () => {};
+  ensureInitialized()
+    .then((inst) => {
+      if (!inst) {
+        onError?.("Firebase not connected.");
+        return;
+      }
+      const { collection, query, orderBy, limit, onSnapshot } = inst.fsMod;
+      const q = query(collection(inst.db, "feedPosts"), orderBy("createdAt", "desc"), limit(80));
+      unsub = onSnapshot(
+        q,
+        (snap) => {
+          const now = Date.now();
+          const posts = [];
+          snap.forEach((docSnap) => {
+            const d = docSnap.data() || {};
+            const expMs = toMillis(d.expiresAt);
+            if (expMs && expMs <= now) return;
+            posts.push({
+              id: docSnap.id,
+              uid: d.uid || "",
+              authorName: d.authorName || "Chef",
+              authorPhotoURL: d.authorPhotoURL || "",
+              text: d.text || "",
+              imageDataUrl: d.imageDataUrl || "",
+              reactions: d.reactions && typeof d.reactions === "object" ? d.reactions : {},
+              commentsCount: Number(d.commentsCount) || 0,
+              createdAtMs: toMillis(d.createdAt) || now,
+              expiresAtMs: expMs
+            });
+          });
+          onUpdate?.(posts);
+        },
+        (err) => onError?.(err?.message || "Could not load Feed.")
+      );
+    })
+    .catch((err) => onError?.(err?.message || "Feed unavailable."));
+  return () => unsub();
+}
+
+async function createFeedPost(user, { text = "", imageDataUrl = "", avatarOverride = "" } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst) throw new Error("Firebase is not connected.");
+  if (!user?.uid) throw new Error("Sign in to post on Feed.");
+  const cleanText = String(text || "").trim().slice(0, 800);
+  const cleanImg = String(imageDataUrl || "").slice(0, 179000);
+  if (!cleanText && !cleanImg) throw new Error("Write something or attach a photo first.");
+  const { collection, addDoc, serverTimestamp, Timestamp } = inst.fsMod;
+  const expiresAt = Timestamp.fromMillis(Date.now() + 72 * 60 * 60 * 1000);
+  await addDoc(collection(inst.db, "feedPosts"), {
+    uid: user.uid,
+    authorName: String(user.displayName || "Chef").slice(0, 80),
+    authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 149000),
+    text: cleanText,
+    imageDataUrl: cleanImg,
+    reactions: {},
+    commentsCount: 0,
+    createdAt: serverTimestamp(),
+    expiresAt
+  });
+}
+
+async function deleteFeedPost(postId) {
+  const inst = await ensureInitialized();
+  if (!inst || !postId) return;
+  const { collection, getDocs, deleteDoc, doc } = inst.fsMod;
+  try {
+    const cSnap = await getDocs(collection(inst.db, "feedPosts", String(postId), "comments"));
+    for (const c of cSnap.docs) {
+      await deleteDoc(doc(inst.db, "feedPosts", String(postId), "comments", c.id)).catch(() => {});
+    }
+  } catch (_) {}
+  await deleteDoc(doc(inst.db, "feedPosts", String(postId)));
+}
+
+async function toggleFeedReaction(postId, emoji, uid) {
+  const inst = await ensureInitialized();
+  if (!inst || !postId || !uid) return;
+  const { doc, runTransaction } = inst.fsMod;
+  const ref = doc(inst.db, "feedPosts", String(postId));
+  await runTransaction(inst.db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const reactions = { ...(snap.data().reactions || {}) };
+    const list = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : [];
+    const idx = list.indexOf(uid);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.push(uid);
+    if (list.length) reactions[emoji] = list.slice(0, 200);
+    else delete reactions[emoji];
+    tx.update(ref, { reactions });
+  });
+}
+
+async function fetchFeedComments(postId) {
+  const inst = await ensureInitialized();
+  if (!inst || !postId) return [];
+  const { collection, query, orderBy, limit, getDocs } = inst.fsMod;
+  const snap = await getDocs(
+    query(collection(inst.db, "feedPosts", String(postId), "comments"), orderBy("createdAt", "asc"), limit(100))
+  );
+  return snap.docs.map((d) => ({
+    id: d.id,
+    ...d.data(),
+    createdAtMs: toMillis(d.data().createdAt) || Date.now()
+  }));
+}
+
+async function addFeedComment(user, postId, text) {
+  const inst = await ensureInitialized();
+  if (!inst || !user?.uid || !postId) throw new Error("Sign in to comment.");
+  const clean = String(text || "").trim().slice(0, 400);
+  if (!clean) return;
+  const { collection, addDoc, doc, updateDoc, increment, serverTimestamp } = inst.fsMod;
+  await addDoc(collection(inst.db, "feedPosts", String(postId), "comments"), {
+    uid: user.uid,
+    authorName: String(user.displayName || "Chef").slice(0, 80),
+    authorPhotoURL: String(user.photoURL || "").slice(0, 149000),
+    text: clean,
+    createdAt: serverTimestamp()
+  });
+  await updateDoc(doc(inst.db, "feedPosts", String(postId)), {
+    commentsCount: increment(1)
+  }).catch(() => {});
+}
+
+async function deleteFeedComment(postId, commentId) {
+  const inst = await ensureInitialized();
+  if (!inst || !postId || !commentId) return;
+  const { doc, deleteDoc, updateDoc, increment } = inst.fsMod;
+  await deleteDoc(doc(inst.db, "feedPosts", String(postId), "comments", String(commentId)));
+  await updateDoc(doc(inst.db, "feedPosts", String(postId)), {
+    commentsCount: increment(-1)
+  }).catch(() => {});
+}
+
+async function purgeExpiredFeedPosts({ onlyExpired = true } = {}) {
+  const inst = await ensureInitialized();
+  if (!inst) return { deleted: 0 };
+  const { collection, getDocs } = inst.fsMod;
+  const snap = await getDocs(collection(inst.db, "feedPosts"));
+  const now = Date.now();
+  let deleted = 0;
+  for (const d of snap.docs) {
+    const expMs = toMillis(d.data()?.expiresAt);
+    if (!onlyExpired || (expMs && expMs <= now)) {
+      await deleteFeedPost(d.id);
+      deleted += 1;
+    }
+  }
+  return { deleted };
+}
+
 window.FireRecipeCloud = {
   isConfigured: isFirebaseConfigured,
   init,
@@ -1288,6 +1499,15 @@ window.FireRecipeCloud = {
   removeFriend,
   getFriendChatId,
   subscribeFriendChat,
+  subscribeFriendChatSummaries,
+  subscribeFeedPosts,
+  createFeedPost,
+  deleteFeedPost,
+  toggleFeedReaction,
+  fetchFeedComments,
+  addFeedComment,
+  deleteFeedComment,
+  purgeExpiredFeedPosts,
   sendFriendChatMessage,
   deleteFriendChatMessage,
   fetchAllFriendChatsForAdmin,
