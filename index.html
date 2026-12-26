@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=34" />
+  <link rel="manifest" href="manifest.json?v=35" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=34" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=35" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=34" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=35" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -280,9 +280,18 @@
 
       <!-- Explore Sub-Tab Switcher (Feed | Community | Wiki) -->
       <div id="explore-subtabs" class="theme-segmented explore-subtabs explore-subtabs-3 hidden" role="tablist" aria-label="Explore sections">
-        <button type="button" class="seg-btn" data-explore-tab="feed" role="tab" aria-selected="false" data-i18n="feedTab">Feed</button>
-        <button type="button" class="seg-btn active" data-explore-tab="community" role="tab" aria-selected="true" data-i18n="communityTab">Community</button>
-        <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false" data-i18n="wikiTab">Wiki</button>
+        <button type="button" class="seg-btn active" data-explore-tab="feed" role="tab" aria-selected="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><line x1="7" y1="9" x2="17" y2="9"></line><line x1="7" y1="13" x2="13" y2="13"></line></svg>
+          <span data-i18n="feedTab">Feed</span>
+        </button>
+        <button type="button" class="seg-btn" data-explore-tab="community" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"></polygon></svg>
+          <span data-i18n="communityTab">Community</span>
+        </button>
+        <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          <span data-i18n="wikiTab">Wiki</span>
+        </button>
       </div>
 
       <!-- Explore -> FEED Panel (Facebook / X style 72h culinary stream!) -->
@@ -314,16 +323,26 @@
           </div>
         </form>
 
-        <div class="community-toolbar liquid-glass feed-toolbar">
+        <div class="feed-mini-bar liquid-glass">
+          <span id="feed-status-note" class="feed-mini-status">0 posts • 72h</span>
+          <div class="feed-mini-actions">
+            <button type="button" id="feed-toolbar-toggle-btn" class="glass-btn glass-btn-sm feed-filter-toggle" aria-expanded="false" aria-controls="feed-filter-drawer">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+              <span>Filter</span>
+            </button>
+            <button type="button" id="feed-layout-toggle-btn" class="glass-btn glass-btn-sm" title="Switch Feed layout">Compact</button>
+          </div>
+        </div>
+
+        <div id="feed-filter-drawer" class="community-toolbar liquid-glass feed-toolbar hidden">
           <div class="community-search-row">
             <div class="search-bar liquid-glass-inset community-search-field">
-              <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle>
                 <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
               </svg>
               <input type="search" id="feed-search-input" placeholder="Search posts or chefs..." autocomplete="off" />
             </div>
-            <button type="button" id="feed-layout-toggle-btn" class="glass-btn glass-btn-sm" title="Switch Feed layout">Compact</button>
             <button type="button" id="feed-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge expired 72h+ feed posts">Purge 72h+</button>
           </div>
           <div class="community-controls-row">
@@ -332,7 +351,6 @@
               <button type="button" class="seg-btn" data-feed-sort="oldest" role="tab" aria-selected="false">Oldest</button>
               <button type="button" class="seg-btn" data-feed-sort="popular" role="tab" aria-selected="false">Most Liked</button>
             </div>
-            <span id="feed-status-note" class="community-status-note">72h live feed</span>
           </div>
         </div>
 
@@ -457,7 +475,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=34" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=35" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -1181,20 +1199,24 @@
               </div>
               <input type="text" id="user-card-slogan-input" class="glass-input" maxlength="40" placeholder="Short slogan (e.g. Wok &amp; Roll Chef!)" />
               <div id="user-card-mood-row" class="user-card-mood-row" role="radiogroup" aria-label="Chef mood">
-                <button type="button" class="mood-chip" data-mood-emoji="🔥">🔥</button>
-                <button type="button" class="mood-chip" data-mood-emoji="😋">😋</button>
-                <button type="button" class="mood-chip" data-mood-emoji="🍳">🍳</button>
-                <button type="button" class="mood-chip" data-mood-emoji="🍜">🍜</button>
-                <button type="button" class="mood-chip" data-mood-emoji="🌶️">🌶️</button>
-                <button type="button" class="mood-chip" data-mood-emoji="☕">☕</button>
-                <button type="button" class="mood-chip" data-mood-emoji="🍰">🍰</button>
-                <button type="button" class="mood-chip" data-mood-emoji="✨">✨</button>
-                <button type="button" class="mood-chip" data-mood-emoji="">Clear</button>
+                <button type="button" class="mood-chip" data-mood-emoji="🔥" aria-label="Fire mood">🔥</button>
+                <button type="button" class="mood-chip" data-mood-emoji="😋" aria-label="Yummy mood">😋</button>
+                <button type="button" class="mood-chip" data-mood-emoji="🍳" aria-label="Cooking mood">🍳</button>
+                <button type="button" class="mood-chip" data-mood-emoji="🍜" aria-label="Noodles mood">🍜</button>
+                <button type="button" class="mood-chip" data-mood-emoji="🌶️" aria-label="Spicy mood">🌶️</button>
+                <button type="button" class="mood-chip" data-mood-emoji="☕" aria-label="Coffee mood">☕</button>
+                <button type="button" class="mood-chip" data-mood-emoji="🍰" aria-label="Dessert mood">🍰</button>
+                <button type="button" class="mood-chip" data-mood-emoji="✨" aria-label="Sparkles mood">✨</button>
+                <button type="button" class="mood-chip mood-chip-clear" data-mood-emoji="" title="Clear mood" aria-label="Clear mood">×</button>
               </div>
-              <select id="user-card-favdish-select" class="glass-input" title="Pick your current favorite dish">
-                <option value="">No favorite dish picked</option>
-              </select>
-              <button type="button" id="save-user-card-btn" class="glass-btn glass-btn-accent glass-btn-sm">Save Chef Card</button>
+              <button type="button" id="open-favdish-picker-btn" class="favdish-picker-trigger glass-input" title="Search your favorite dish">
+                <span id="favdish-picker-label" class="favdish-picker-label">Pick favorite dish...</span>
+                <span class="favdish-picker-action">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+                  <span>Search</span>
+                </span>
+              </button>
+              <button type="button" id="save-user-card-btn" class="glass-btn glass-btn-accent glass-btn-sm user-card-save-btn">Save Chef Card</button>
             </div>
 
             <div class="account-actions-row">
@@ -2167,8 +2189,35 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=34" defer></script>
-  <script type="module" src="firebase-sync.js?v=34"></script>
-  <script src="app.js?v=34" defer></script>
+  <!-- Searchable Favorite Dish Picker Modal (Chef Card) -->
+  <div id="favdish-picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="favdish-picker-title">
+    <div class="modal-card liquid-glass-modal favdish-picker-card">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-favdish-picker-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back</span>
+          </button>
+          <button id="favdish-clear-btn" class="glass-btn glass-btn-sm" type="button">Clear</button>
+        </div>
+      </div>
+      <div class="auth-content-pad favdish-picker-body">
+        <h2 id="favdish-picker-title" class="settings-title">Pick Favorite Dish</h2>
+        <div class="search-bar liquid-glass-inset favdish-search-bar">
+          <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input type="search" id="favdish-search-input" placeholder="Search saved dishes, Classics, or 3,200+ Wiki..." autocomplete="off" />
+        </div>
+        <div id="favdish-results-list" class="favdish-results-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js?v=35" defer></script>
+  <script type="module" src="firebase-sync.js?v=35"></script>
+  <script src="app.js?v=35" defer></script>
 </body>
 </html>
