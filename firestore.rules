@@ -973,7 +973,7 @@ service cloud.firestore {
     // ---------------------------------------------------------------
     match /friendRequests/{reqId} {
       allow read: if isAdmin()
-        || (isAuthenticated() && isApproved() && isChatParticipant(resource.data.participants));
+        || (isAuthenticated() && isApproved() && request.auth.uid in resource.data.participants);
 
       allow create: if isAuthenticated()
         && isApproved()
@@ -1011,7 +1011,8 @@ service cloud.firestore {
     // 11. Private 1:1 Friend Chats (24h auto-expiring messages)
     // ---------------------------------------------------------------
     match /friendChats/{chatId} {
-      allow read: if isAdmin() || isChatParticipant(resource.data.participants);
+      allow read: if isAdmin()
+        || (isAuthenticated() && request.auth.uid in resource.data.participants);
 
       allow create: if isApproved()
         && isChatParticipant(request.resource.data.participants)
