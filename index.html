@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=37" />
+  <link rel="manifest" href="manifest.json?v=38" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,12 +70,17 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=37" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=38" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline" data-i18n="brandSlogan">Ignite Every Dish.
 Master Every Step.</p>
       </div>
     </div>
+  </div>
+
+  <!-- Facebook-style Pull-to-Refresh Pill (Main pages only, iOS & Android!) -->
+  <div id="ptr-indicator" class="ptr-indicator hidden" aria-hidden="true">
+    <span class="ptr-spinner"></span>
   </div>
 
   <!-- =========================================================
@@ -88,7 +93,7 @@ Master Every Step.</p>
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=37" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=38" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -357,39 +362,50 @@ Master Every Step.</p>
           </div>
         </form>
 
-        <div class="feed-mini-bar liquid-glass">
-          <span id="feed-status-note" class="feed-mini-status">0 posts • 72h</span>
-          <div class="feed-mini-actions">
-            <button type="button" id="feed-toolbar-toggle-btn" class="glass-btn glass-btn-sm feed-filter-toggle" aria-expanded="false" aria-controls="feed-filter-drawer">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
-              <span>Filter</span>
-            </button>
-            <button type="button" id="feed-layout-toggle-btn" class="glass-btn glass-btn-sm" title="Switch Feed layout">Compact</button>
+        <div class="feed-mini-bar-wrap" id="feed-mini-bar-wrap">
+          <div class="feed-mini-bar liquid-glass">
+            <span id="feed-status-note" class="feed-mini-status">0 posts</span>
+            <div class="feed-mini-actions">
+              <button type="button" id="feed-toolbar-toggle-btn" class="glass-btn glass-btn-sm feed-filter-toggle" aria-expanded="false" aria-controls="feed-filter-drawer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="7" y1="12" x2="17" y2="12"></line><line x1="10" y1="18" x2="14" y2="18"></line></svg>
+                <span>Filter</span>
+                <svg class="chevron-svg" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"></polyline></svg>
+              </button>
+              <button type="button" id="feed-layout-toggle-btn" class="glass-btn glass-btn-sm" title="Switch Feed layout">Compact</button>
+            </div>
           </div>
-        </div>
 
-        <div id="feed-filter-drawer" class="community-toolbar liquid-glass feed-toolbar hidden">
-          <div class="community-search-row">
-            <div class="search-bar liquid-glass-inset community-search-field">
-              <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-              </svg>
+          <div id="feed-filter-drawer" class="glass-popover feed-filter-popover hidden" role="menu" aria-label="Feed search and filters">
+            <div class="search-bar liquid-glass-inset feed-pop-search">
+              <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
               <input type="search" id="feed-search-input" placeholder="Search posts or chefs..." autocomplete="off" />
             </div>
-            <button type="button" id="feed-admin-purge-btn" class="glass-btn glass-btn-sm glass-btn-danger hidden" title="Purge expired 72h+ feed posts">Purge 72h+</button>
-          </div>
-          <div class="community-controls-row">
-            <div class="theme-segmented community-sort-seg" role="tablist" aria-label="Sort feed posts">
-              <button type="button" class="seg-btn active" data-feed-sort="newest" role="tab" aria-selected="true">Latest</button>
-              <button type="button" class="seg-btn" data-feed-sort="oldest" role="tab" aria-selected="false">Oldest</button>
-              <button type="button" class="seg-btn" data-feed-sort="popular" role="tab" aria-selected="false">Most Liked</button>
+            <div class="popover-divider" aria-hidden="true"></div>
+            <div class="popover-section-label">Sort By</div>
+            <div class="popover-sort-row" role="tablist" aria-label="Sort feed posts">
+              <button type="button" class="popover-sort-chip active" data-feed-sort="newest" role="tab" aria-selected="true">Latest</button>
+              <button type="button" class="popover-sort-chip" data-feed-sort="oldest" role="tab" aria-selected="false">Oldest</button>
+              <button type="button" class="popover-sort-chip" data-feed-sort="popular" role="tab" aria-selected="false">Liked</button>
             </div>
-            <button type="button" id="feed-recipe-only-btn" class="glass-btn glass-btn-sm feed-recipe-filter-chip" aria-pressed="false">Has Recipe</button>
+            <div class="popover-divider" aria-hidden="true"></div>
+            <button type="button" id="feed-recipe-only-btn" class="popover-item" aria-pressed="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+              <span class="popover-item-text"><strong>Recipes Only</strong><small>Show dish recipe posts</small></span>
+            </button>
+            <button type="button" id="feed-admin-purge-btn" class="popover-item popover-danger-item hidden" title="Purge expired 72h+ feed posts">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+              <span class="popover-item-text"><strong>Purge 72h+</strong><small>Clean expired posts</small></span>
+            </button>
           </div>
         </div>
 
         <div id="feed-list" class="feed-list"></div>
+        <div id="feed-scroll-sentinel" class="feed-scroll-sentinel" aria-live="polite">
+          <span class="feed-loading-pill hidden" id="feed-loading-pill">
+            <span class="ptr-spinner ptr-spinner-sm" aria-hidden="true"></span>
+            <span>Loading older posts...</span>
+          </span>
+        </div>
         <div id="feed-load-more-wrap" class="community-load-more-wrap hidden">
           <button type="button" id="feed-load-more-btn" class="glass-btn glass-btn-sm">Load More Posts</button>
         </div>
@@ -513,7 +529,7 @@ Master Every Step.</p>
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=37" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=38" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -639,9 +655,15 @@ Master Every Step.</p>
       <!-- Admin-only inline Announcement + Worldwide Dish of the Day Publisher -->
       <form id="wc-admin-pin-form" class="wc-admin-pin-form hidden">
         <input type="text" id="admin-cfg-announcement-text" class="glass-input" maxlength="200" placeholder="Announcement from King of FireRecipe..." />
-        <div class="wc-pin-dates">
-          <input type="datetime-local" id="admin-cfg-announcement-start" class="glass-input" title="Start time (optional)" />
-          <input type="datetime-local" id="admin-cfg-announcement-end" class="glass-input" title="End time (optional)" />
+        <div class="wc-pin-duration-row">
+          <label for="wc-pin-hours-select" class="setting-hint">Show for:</label>
+          <select id="wc-pin-hours-select" class="glass-input" title="Announcement duration (max 24 hours)">
+            <option value="1">1 hour</option>
+            <option value="2">2 hours</option>
+            <option value="6" selected>6 hours</option>
+            <option value="12">12 hours</option>
+            <option value="24">24 hours (Max)</option>
+          </select>
         </div>
         <select id="wc-dotd-select" class="glass-input" title="Recommend Dish of the Day worldwide">
           <option value="">— No Dish of the Day —</option>
@@ -759,9 +781,18 @@ Master Every Step.</p>
     </div>
   </div>
 
+  <!-- Left-Side Floating Search Pill (Only on Dishes & Favorites tabs!) -->
+  <button type="button" id="floating-search-btn" class="floating-search-btn glass-fab-pill liquid-glass-strong" aria-label="Search recipes" title="Search dishes &amp; Wiki">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+    </svg>
+    <span class="fab-pill-label" data-i18n="dockSearch">Search</span>
+  </button>
+
   <!-- =========================================================
        MOBILE FLOATING 5-TAB SLIDING LIQUID GLASS DOCK
-       Dishes | Favorites | Search | Explore | New
+       Dishes | Favorites | Explore | Account | New
        ========================================================= -->
   <nav class="mobile-glass-dock liquid-glass-strong" id="mobile-glass-dock" aria-label="Mobile menu bar">
     <span class="dock-slider-pill" id="mobile-dock-slider" aria-hidden="true"></span>
@@ -784,20 +815,23 @@ Master Every Step.</p>
       <span class="dock-label" data-i18n="dockFavorites">Favorites</span>
     </button>
 
-    <button type="button" class="dock-item" data-dock="search">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-      </svg>
-      <span class="dock-label" data-i18n="dockSearch">Search</span>
-    </button>
-
     <button type="button" class="dock-item" data-dock="community">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9.5"></circle>
         <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
       </svg>
       <span class="dock-label" data-i18n="exploreTab">Explore</span>
+    </button>
+
+    <button type="button" class="dock-item dock-account-item" data-dock="account">
+      <span class="dock-account-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span id="dock-account-dot" class="account-dot hidden" aria-hidden="true"></span>
+      </span>
+      <span class="dock-label">Account</span>
     </button>
 
     <button type="button" class="dock-item" data-dock="add">
@@ -986,21 +1020,6 @@ Master Every Step.</p>
               ></textarea>
             </div>
           </div>
-
-          <div class="form-grid-3 editor-timing-row">
-            <div class="field-group">
-              <label class="field-label" for="recipe-prep-input">Prep (m)</label>
-              <input type="number" id="recipe-prep-input" class="glass-input" min="0" max="600" value="10" />
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="recipe-cook-input">Cook (m)</label>
-              <input type="number" id="recipe-cook-input" class="glass-input" min="0" max="1440" value="20" />
-            </div>
-            <div class="field-group">
-              <label class="field-label" for="recipe-servings-input">Servings</label>
-              <input type="number" id="recipe-servings-input" class="glass-input" min="1" max="40" value="2" />
-            </div>
-          </div>
         </div>
 
         <!-- 2. Dish Photo (Device Upload with Auto-Compression or URL) -->
@@ -1008,7 +1027,7 @@ Master Every Step.</p>
           <div class="setting-group-title">Dish Photo (Optional)</div>
           <div class="photo-editor-grid">
             <div class="photo-preview-frame">
-              <img id="editor-photo-preview" src="assets/default-dish.svg" alt="Dish photo preview" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+              <img id="editor-photo-preview" src="assets/default-dish.svg?v=38" alt="Dish photo preview" onerror="this.onerror=null;this.src='assets/default-dish.svg?v=38';" />
               <button type="button" id="clear-photo-btn" class="clear-photo-btn hidden" title="Remove photo" aria-label="Remove photo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -1040,6 +1059,24 @@ Master Every Step.</p>
                 <div id="photo-search-results" class="photo-search-results hidden" role="listbox" aria-label="Online photo suggestions"></div>
               </div>
               <p id="photo-status-hint" class="field-hint">Uploaded photos are automatically resized &amp; compressed for fast local storage.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timing & Servings placed naturally at the end of Basics -->
+        <div class="editor-section liquid-glass">
+          <div class="form-grid-3 editor-timing-row">
+            <div class="field-group">
+              <label class="field-label" for="recipe-prep-input">Prep (m)</label>
+              <input type="number" id="recipe-prep-input" class="glass-input" min="0" max="600" value="10" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="recipe-cook-input">Cook (m)</label>
+              <input type="number" id="recipe-cook-input" class="glass-input" min="0" max="1440" value="20" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="recipe-servings-input">Servings</label>
+              <input type="number" id="recipe-servings-input" class="glass-input" min="1" max="40" value="2" />
             </div>
           </div>
         </div>
@@ -1175,12 +1212,25 @@ Master Every Step.</p>
       <div class="settings-content-pad">
         <div class="settings-header">
           <div>
-            <h2 id="settings-title" class="settings-title">Kitchen Settings</h2>
-            <p class="settings-subtitle">Appearance, card layout, assistant, and cookbook export</p>
+            <h2 id="settings-title" class="settings-title">Account &amp; Settings</h2>
+            <p class="settings-subtitle">Manage your chef profile, theme, language &amp; tools</p>
           </div>
         </div>
 
+        <!-- 2-Tab Switcher: Account | Settings -->
+        <div id="acct-settings-subtabs" class="theme-segmented explore-subtabs-2 acct-settings-subtabs" role="tablist" aria-label="Account and Settings sections">
+          <button type="button" class="seg-btn active" data-settings-tab="account" role="tab" aria-selected="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span>Account</span>
+          </button>
+          <button type="button" class="seg-btn" data-settings-tab="settings" role="tab" aria-selected="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </button>
+        </div>
+
       <div class="settings-body">
+        <div class="settings-tab-panel" data-settings-tab-panel="account">
         <!-- 0. Account & Cloud Sync (Firebase Spark Free Tier) -->
         <div class="settings-group liquid-glass account-card" id="settings-account-card">
           <div class="setting-group-head">
@@ -1225,7 +1275,6 @@ Master Every Step.</p>
               </div>
             </div>
             <div class="account-avatar-actions">
-              <label for="settings-avatar-file-input" class="mini-link-btn">Upload Selfie Avatar</label>
               <button type="button" id="remove-avatar-btn" class="mini-link-btn hidden">Remove Photo</button>
             </div>
 
@@ -1282,8 +1331,10 @@ Master Every Step.</p>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             <span>Open Admin Studio</span>
           </button>
-        </div>
+        </div><!-- /admin-studio-settings-card -->
+        </div><!-- /[data-settings-tab-panel="account"] -->
 
+        <div class="settings-tab-panel hidden" data-settings-tab-panel="settings">
         <!-- 1. Theme / Appearance & Language -->
         <div class="settings-group liquid-glass">
           <div class="setting-group-title" data-i18n="appearanceTitle">Appearance &amp; Theme</div>
@@ -1470,6 +1521,7 @@ Master Every Step.</p>
             </button>
           </div>
         </div>
+        </div><!-- /[data-settings-tab-panel="settings"] -->
       </div>
       </div>
     </div>
@@ -2284,9 +2336,9 @@ Master Every Step.</p>
     </div>
   </div>
 
-  <script src="i18n.js?v=37" defer></script>
-  <script type="module" src="intro-3d.js?v=37"></script>
-  <script type="module" src="firebase-sync.js?v=37"></script>
-  <script src="app.js?v=37" defer></script>
+  <script src="i18n.js?v=38" defer></script>
+  <script type="module" src="intro-3d.js?v=38"></script>
+  <script type="module" src="firebase-sync.js?v=38"></script>
+  <script src="app.js?v=38" defer></script>
 </body>
 </html>
