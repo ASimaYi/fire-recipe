@@ -229,22 +229,28 @@ rules_version = '2';
 //     - createdAt: timestamp | number (required, immutable)
 //
 // Collection: feedPosts/{postId}
-//   72h auto-expiring culinary social Feed (approved signed-in users only).
+//   72h auto-expiring or permanent recipe-attached culinary social Feed.
+//   Visibility: 'public' (or missing) readable by anyone (incl. guests);
+//   'friends' / 'custom' readable only by admin, author, or UIDs in allowedUids.
 //   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
 //   Document ID: auto-generated post ID
 //   Fields:
 //     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
-//     - authorName: string (required, 1..80 chars; mutable only by author)
-//     - authorPhotoURL: string | null (optional, <= 150000 chars; mutable only by author)
-//     - text: string | null (optional, <= 800 chars; non-empty text OR non-empty imageDataUrl required; immutable)
-//     - imageDataUrl: string | null (optional, <= 180000 chars; immutable)
-//     - reactions: map | null (optional, <= 12 keys; mutable by approved users)
-//     - commentsCount: int | null (optional, >= 0; mutable by approved users)
+//     - authorName: string (required, 1..80 chars; mutable only by author or admin)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars; mutable only by author or admin)
+//     - text: string | null (optional, <= 800 chars; non-empty text OR non-empty imageDataUrl OR non-empty recipe map required; mutable by author or admin)
+//     - imageDataUrl: string | null (optional, <= 180000 chars; immutable for non-admin)
+//     - privacy: string (optional, enum: 'public' | 'friends' | 'custom'; missing treated as 'public'; mutable by author or admin)
+//     - allowedUids: list (optional, <= 100 UID strings; mutable by author or admin)
+//     - isPermanent: bool (optional; immutable for non-admin; true requires attached recipe map & null/absent expiresAt on create)
+//     - recipe: map (optional, <= 20 keys, no email/phone/role keys, string title <= 140 chars when present; immutable for non-admin)
+//     - reactions: map | null (optional, <= 12 keys; mutable by approved users with read access or admin)
+//     - commentsCount: int | null (optional, >= 0; mutable by approved users with read access or admin)
 //     - createdAt: timestamp (required, immutable, within +/- 5m of request.time on create)
-//     - expiresAt: timestamp (required, immutable, > request.time and <= request.time + 73h on create)
+//     - expiresAt: timestamp | null (required timestamp > request.time and <= request.time + 73h when isPermanent != true; null/absent when isPermanent == true with recipe map; immutable for non-admin)
 //
 // Subcollection: feedPosts/{postId}/comments/{commentId}
-//   Comments on culinary social Feed posts (approved signed-in users only).
+//   Comments on culinary social Feed posts (read inherits parent post visibility).
 //   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
 //   Document ID: auto-generated comment ID
 //   Fields:
@@ -335,6 +341,16 @@ service cloud.firestore {
       return isAuthenticated()
         && exists(/databases/$(database)/documents/friendChats/$(chatId))
         && request.auth.uid in get(/databases/$(database)/documents/friendChats/$(chatId)).data.participants;
+    }
+
+    // Feed post visibility check (no size() restriction on allowedUids for query compatibility)
+    function canReadFeedPostData(data) {
+      return isAdmin()
+        || !('privacy' in data)
+        || data.privacy == 'public'
+        || (isAuthenticated()
+            && (data.get('uid', '') == request.auth.uid
+                || request.auth.uid in data.get('allowedUids', [])));
     }
 
     // ---------------------------------------------------------------
@@ -768,12 +784,54 @@ service cloud.firestore {
         && (data.createdAt is timestamp || data.createdAt is number);
     }
 
+    function isValidAllowedUids(uids) {
+      return uids is list
+        && uids.size() <= 100
+        && (uids.size() == 0
+            || (uids[0] is string
+                && uids[0].size() >= 1
+                && uids[0].size() <= 128
+                && uids[uids.size() - 1] is string
+                && uids[uids.size() - 1].size() >= 1
+                && uids[uids.size() - 1].size() <= 128));
+    }
+
+    function isValidFeedRecipe(recipe) {
+      return recipe is map
+        && recipe.size() <= 20
+        && !recipe.keys().hasAny([
+          'email',
+          'authorEmail',
+          'phone',
+          'authorPhone',
+          'role',
+          'roles',
+          'isAdmin',
+          'admin',
+          'permissions'
+        ])
+        && (!('title' in recipe)
+            || (recipe.title is string && recipe.title.size() <= 140))
+        && isOptionalStringOrNull(recipe, 'id', 200)
+        && isOptionalStringOrNull(recipe, 'recipeId', 200)
+        && isOptionalStringOrNull(recipe, 'sourceRecipeId', 200)
+        && isOptionalStringOrNull(recipe, 'description', 2000)
+        && isOptionalStringOrNull(recipe, 'category', 80)
+        && isOptionalStringOrNull(recipe, 'photo', 900000)
+        && isOptionalListOrNull(recipe, 'tags', 30)
+        && isOptionalListOrNull(recipe, 'ingredients', 100)
+        && isOptionalListOrNull(recipe, 'steps', 100)
+        && isOptionalNumberInRange(recipe, 'prepMinutes', 0, 10000)
+        && isOptionalNumberInRange(recipe, 'cookMinutes', 0, 10000)
+        && isOptionalNumberInRange(recipe, 'servings', 0, 10000)
+        && isOptionalMapOrNull(recipe, 'nutrition', 20);
+    }
+
     function isValidFeedPost(data) {
       return data.keys().hasAll([
           'uid',
           'authorName',
-          'createdAt',
-          'expiresAt'
+          'createdAt'
         ])
         && data.keys().hasOnly([
           'uid',
@@ -784,7 +842,11 @@ service cloud.firestore {
           'reactions',
           'commentsCount',
           'createdAt',
-          'expiresAt'
+          'expiresAt',
+          'privacy',
+          'allowedUids',
+          'isPermanent',
+          'recipe'
         ])
         // Privacy hygiene: never store emails or phone numbers in feed posts
         && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
@@ -792,7 +854,6 @@ service cloud.firestore {
         && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
         && data.createdAt is timestamp
-        && data.expiresAt is timestamp
         // Optional fields & DoS bounds
         && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
         && isOptionalStringOrNull(data, 'text', 800)
@@ -801,13 +862,33 @@ service cloud.firestore {
         && (!('commentsCount' in data)
             || data.commentsCount == null
             || (data.commentsCount is int && data.commentsCount >= 0))
-        // Must contain non-empty text OR non-empty imageDataUrl
+        && (!('privacy' in data)
+            || (data.privacy is string
+                && data.privacy in ['public', 'friends', 'custom']))
+        && (!('allowedUids' in data) || isValidAllowedUids(data.allowedUids))
+        && (!('isPermanent' in data) || data.isPermanent is bool)
+        && (!('recipe' in data) || isValidFeedRecipe(data.recipe))
+        // Expiration: nullable/optional only for permanent recipe-attached posts; timestamp required otherwise
+        && (
+          (data.get('isPermanent', false) == true
+            && 'recipe' in data
+            && data.recipe is map
+            && data.recipe.size() > 0
+            && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp))
+          || (data.get('isPermanent', false) == false
+            && 'expiresAt' in data
+            && data.expiresAt is timestamp)
+        )
+        // Must contain non-empty text OR non-empty imageDataUrl OR non-empty recipe map
         && ((('text' in data)
                 && data.text is string
                 && data.text.size() > 0)
             || (('imageDataUrl' in data)
                 && data.imageDataUrl is string
-                && data.imageDataUrl.size() > 0));
+                && data.imageDataUrl.size() > 0)
+            || (('recipe' in data)
+                && data.recipe is map
+                && data.recipe.size() > 0));
     }
 
     function isValidFeedComment(data) {
@@ -1166,18 +1247,28 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 12. Feed Posts (72h auto-expiring culinary social Feed — approved users only)
+    // 12. Feed Posts (Unified Feed: 72h expiring or permanent recipe posts)
     // ---------------------------------------------------------------
     match /feedPosts/{postId} {
-      allow read: if isAdmin() || (isAuthenticated() && isApproved());
+      allow read: if canReadFeedPostData(resource.data);
 
       allow create: if isAuthenticated()
         && isApproved()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt <= request.time + duration.value(5, 'm')
         && request.resource.data.createdAt > request.time - duration.value(5, 'm')
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(73, 'h')
+        && (
+          (request.resource.data.get('isPermanent', false) == false
+            && 'expiresAt' in request.resource.data
+            && request.resource.data.expiresAt is timestamp
+            && request.resource.data.expiresAt > request.time
+            && request.resource.data.expiresAt <= request.time + duration.value(73, 'h'))
+          || (request.resource.data.get('isPermanent', false) == true
+            && request.resource.data.get('expiresAt', null) == null
+            && 'recipe' in request.resource.data
+            && request.resource.data.recipe is map
+            && request.resource.data.recipe.size() > 0)
+        )
         && (!('reactions' in request.resource.data)
             || request.resource.data.reactions == null
             || (request.resource.data.reactions is map
@@ -1195,14 +1286,17 @@ service cloud.firestore {
         isAuthenticated()
         && isApproved()
         && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          (canReadFeedPostData(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
             && isValidFeedPost(request.resource.data))
-          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentsCount'])
+          || (canReadFeedPostData(resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentsCount'])
             && request.resource.data.commentsCount is int
             && request.resource.data.commentsCount >= 0
             && isValidFeedPost(request.resource.data))
           || (resource.data.get('uid', '') == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+            && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+                || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'privacy', 'allowedUids']))
             && isValidFeedPost(request.resource.data))
         )
       );
@@ -1211,7 +1305,9 @@ service cloud.firestore {
         || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
 
       match /comments/{commentId} {
-        allow read: if isAdmin() || (isAuthenticated() && isApproved());
+        allow read: if isAdmin()
+          || (exists(/databases/$(database)/documents/feedPosts/$(postId))
+              && canReadFeedPostData(get(/databases/$(database)/documents/feedPosts/$(postId)).data));
 
         allow create: if isAuthenticated()
           && isApproved()
