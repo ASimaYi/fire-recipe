@@ -15,7 +15,7 @@ const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
 const DEFAULT_LIBRARIES = ["themealdb", "unitools", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
-const DEFAULT_COVER = "assets/default-dish.svg?v=38";
+const DEFAULT_COVER = "assets/default-dish.svg?v=39";
 
 function loadActiveLibraries() {
   try {
@@ -2950,14 +2950,15 @@ function renderRecipeGrid() {
   const commBar = document.getElementById("community-toolbar");
   const loadMoreWrap = document.getElementById("community-load-more-wrap");
 
-  // Smart default layout per main tab (only fires when switching tabs so manual View choices stick!)
-  const catGroup = state.activeCategory === "Favorites" ? "Favorites" : state.activeCategory === "Community" ? "Community" : "Dishes";
+  // Shared Compact default across both Dishes & Favorites (manual View choice applies globally!)
+  const catGroup = state.activeCategory === "Community" ? "Community" : "Cookbook";
   if (state._lastAutoCat !== catGroup) {
-    if (state._lastAutoCat !== null) {
-      state.viewMode = catGroup === "Favorites" ? "big" : "small";
+    if (state._lastAutoCat !== null && catGroup === "Cookbook" && !state.viewMode) {
+      state.viewMode = "small";
     }
     state._lastAutoCat = catGroup;
   }
+  if (!state.viewMode) state.viewMode = "small";
 
   updateViewModeUI();
 
@@ -3163,15 +3164,22 @@ function setSettingsModalTab(tab = "account") {
   });
 }
 
-function openSettingsModal(initialTab = "account") {
+function openSettingsModal(initialTab = "account", { asPage = false } = {}) {
   closeViewDropdown();
+  if (asPage) {
+    closeEditorModal({ fromPopstate: true });
+    document.body.classList.add("is-page-account");
+    document.body.classList.remove("is-page-new");
+  } else {
+    document.body.classList.remove("is-page-account");
+  }
   captureOverlayFocus("settings");
   syncSettingsControlsUI();
   setSettingsModalTab(initialTab);
   const modal = document.getElementById("settings-modal");
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
-  pushOverlayHistory("settings");
+  if (!asPage) pushOverlayHistory("settings");
   // Always start Settings from the very top
   const resetScroll = () => {
     modal.scrollTop = 0;
@@ -3181,16 +3189,21 @@ function openSettingsModal(initialTab = "account") {
   };
   resetScroll();
   requestAnimationFrame(resetScroll);
-  focusInitialOverlayElement(modal, "#close-settings-btn");
+  if (!asPage) focusInitialOverlayElement(modal, "#close-settings-btn");
+  if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function closeSettingsModal({ fromPopstate = false } = {}) {
   const modal = document.getElementById("settings-modal");
   if (modal.classList.contains("hidden")) return;
   modal.classList.add("hidden");
+  document.body.classList.remove("is-page-account");
   if (!getTopOpenModalEl()) document.body.style.overflow = "";
-  popOverlayHistory("settings", fromPopstate);
+  if (!fromPopstate) popOverlayHistory("settings", fromPopstate);
   restoreOverlayFocus("settings", document.getElementById("settings-btn"));
+  if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function renderRecipeModal() {
@@ -3575,7 +3588,7 @@ function createStepRowEl(step = {}, index = 0) {
   return row;
 }
 
-function openEditorModal(recipeToEdit = null) {
+function openEditorModal(recipeToEdit = null, { asPage = false } = {}) {
   // Lazy-load global ingredients catalog on first Editor open (saves startup network & CPU!)
   if (!window.__ingredientsCatalogLoaded) {
     window.__ingredientsCatalogLoaded = true;
@@ -3583,6 +3596,13 @@ function openEditorModal(recipeToEdit = null) {
   }
   closeViewDropdown();
   closeLibraryDropdown();
+  if (asPage && !recipeToEdit) {
+    closeSettingsModal({ fromPopstate: true });
+    document.body.classList.add("is-page-new");
+    document.body.classList.remove("is-page-account");
+  } else {
+    document.body.classList.remove("is-page-new");
+  }
   isTransitioningOverlay = true;
   const handedOffFromRecipe = Boolean(state.openRecipeId);
   if (handedOffFromRecipe) {
@@ -3666,9 +3686,12 @@ function closeEditorModal({ fromPopstate = false } = {}) {
   closeLibraryDropdown();
   closeIngredientPortal();
   modal.classList.add("hidden");
+  document.body.classList.remove("is-page-new");
   if (!getTopOpenModalEl()) document.body.style.overflow = "";
-  popOverlayHistory("editor", fromPopstate);
+  if (!fromPopstate) popOverlayHistory("editor", fromPopstate);
   restoreOverlayFocus("editor", document.getElementById("add-recipe-btn"));
+  if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function handleRecipeFormSubmit(e) {
@@ -4793,6 +4816,7 @@ function updateDockCookBadge() {
       btn.classList.remove("has-active-cook");
     }
   });
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function renderCookDoneBanner() {
@@ -5290,7 +5314,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=38" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=39" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -5696,37 +5720,47 @@ function setupEventListeners() {
     openEditorModal(null);
   });
 
-  // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Explore | Account | New
+  // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Explore | New | Account
   document.querySelector(".mobile-glass-dock").addEventListener("click", (e) => {
     const item = e.target.closest("[data-dock]");
     if (!item) return;
     const action = item.dataset.dock;
+    const closeDockedPages = () => {
+      closeMobileSearchPopover();
+      if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
+      if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
+    };
 
     if (action === "all") {
-      closeMobileSearchPopover();
+      closeDockedPages();
       state.activeCategory = "All";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "favorites") {
-      closeMobileSearchPopover();
+      closeDockedPages();
       state.activeCategory = "Favorites";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "community") {
-      closeMobileSearchPopover();
+      closeDockedPages();
       state.activeCategory = "Community";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (action === "account") {
-      closeMobileSearchPopover();
-      openSettingsModal("account");
     } else if (action === "add") {
       closeMobileSearchPopover();
-      openEditorModal(null);
+      if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
+      editorContext = { mode: "personal", targetId: null };
+      openEditorModal(null, { asPage: true });
+    } else if (action === "account") {
+      closeMobileSearchPopover();
+      if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
+      openSettingsModal("account", { asPage: true });
     }
+    if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+    if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
   });
 
   // Multi-Library Selector Dropdown
@@ -9395,6 +9429,33 @@ async function getRecipeDbRecipes() {
 }
 
 // 3. Sliding Orange Nav Indicators (Desktop + Mobile 5-tab dock)
+function syncFloatingOrbsVisibility() {
+  const isNewPage = document.body.classList.contains("is-page-new");
+  const isAcctPage = document.body.classList.contains("is-page-account");
+  const inExplore = !isNewPage && !isAcctPage && state.activeCategory === "Community";
+  const inCookbook = !isNewPage && !isAcctPage && state.activeCategory !== "Community";
+
+  // 1. Cook orb: ONLY visible when there is an active cooking dish!
+  const hasCookSession = Boolean(cookState?.sessions?.length > 0);
+  document.getElementById("floating-cook-btn")?.classList.toggle("is-hidden-ctx", !hasCookSession);
+
+  // 2. Chat orb: ALWAYS visible on Explore; on other tabs ONLY when unread messages arrive or popover open!
+  const wcBadgeEl = document.getElementById("worldchat-unread-badge");
+  const unreadNum = wcBadgeEl && !wcBadgeEl.classList.contains("hidden")
+    ? (parseInt(wcBadgeEl.textContent, 10) || 1)
+    : 0;
+  const chatOpen = !document.getElementById("worldchat-popover")?.classList.contains("hidden");
+  const showChat = inExplore || unreadNum > 0 || chatOpen;
+  document.getElementById("floating-chat-btn")?.classList.toggle("is-hidden-ctx", !showChat);
+
+  // 3. Search orb (bottom-left): ONLY on Dishes & Favorites (mobile CSS hides on desktop!)
+  document.getElementById("floating-search-btn")?.classList.toggle("is-hidden-tab", !inCookbook);
+  if (!inCookbook) closeMobileSearchPopover({ restoreFocus: false });
+
+  // 4. Header View dropdown: hidden in Explore, New & Account
+  document.getElementById("view-dropdown")?.classList.toggle("hidden", !inCookbook);
+}
+
 function updateSlidingNavIndicators() {
   const cat = state.activeCategory;
   // Desktop 3-tab slider
@@ -9413,19 +9474,22 @@ function updateSlidingNavIndicators() {
     });
   }
 
-  // Mobile 5-tab slider (Dishes=0, Favorites=1, Explore=2, Account=3, New=4)
+  // Mobile 5-tab slider (Dishes=0, Favorites=1, Explore=2, New=3, Account=4)
   const dock = document.getElementById("mobile-glass-dock");
   const dockSlider = document.getElementById("mobile-dock-slider");
   if (dock && dockSlider) {
-    const settingsOpen = !document.getElementById("settings-modal")?.classList.contains("hidden");
-    const activeDock = settingsOpen
+    const isNewPage = document.body.classList.contains("is-page-new");
+    const isAcctPage = document.body.classList.contains("is-page-account");
+    const activeDock = isNewPage
+      ? "add"
+      : isAcctPage
       ? "account"
       : cat === "Favorites"
       ? "favorites"
       : cat === "Community"
       ? "community"
       : "all";
-    const dockOrder = ["all", "favorites", "community", "account", "add"];
+    const dockOrder = ["all", "favorites", "community", "add", "account"];
     const idx = Math.max(0, dockOrder.indexOf(activeDock));
     dockSlider.style.transform = `translateX(${idx * 100}%)`;
     dock.querySelectorAll(".dock-item").forEach((btn) => {
@@ -9433,11 +9497,7 @@ function updateSlidingNavIndicators() {
     });
   }
 
-  // Toggle Left Floating Search Orb (ONLY Dishes & Favorites!) & Header View Dropdown (hide in Explore!)
-  const inExplore = cat === "Community";
-  document.getElementById("floating-search-btn")?.classList.toggle("is-hidden-tab", inExplore);
-  document.getElementById("view-dropdown")?.classList.toggle("hidden", inExplore);
-  if (inExplore) closeMobileSearchPopover({ restoreFocus: false });
+  syncFloatingOrbsVisibility();
 }
 
 // 4. Mobile Search Popover Keyboard Auto-Lift (visualViewport API)
@@ -10803,6 +10863,7 @@ function updateWcUnreadBadge() {
   } else {
     badge.classList.add("hidden");
   }
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function syncWcAdminButtons() {
@@ -10905,6 +10966,7 @@ function closeWorldChatPopover() {
   if (!pop) return;
   __wcPopoverOpen = false;
   pop.classList.add("hidden");
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 // 5. Custom Accent Color System (6 Swatches + Hex Picker, Synced to Account!)
@@ -11608,6 +11670,7 @@ function updateFriendsPendingBadge() {
   } else {
     badge.classList.add("hidden");
   }
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function compressChatImage(file) {
@@ -13225,6 +13288,7 @@ function updateCombinedChatBadges() {
       fBadge.classList.add("hidden");
     }
   }
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 const __origUpdateWcUnreadV34 = updateWcUnreadBadge;
@@ -13887,6 +13951,15 @@ updateAccountUI = function () {
     renderFeedList();
   });
 
+  // Auto-growing 1-line Feed composer textarea!
+  const feedComposerTa = document.getElementById("feed-composer-text");
+  const resetFeedTaHeight = () => {
+    if (!feedComposerTa) return;
+    feedComposerTa.style.height = "auto";
+    feedComposerTa.style.height = `${Math.min(140, Math.max(38, feedComposerTa.scrollHeight))}px`;
+  };
+  feedComposerTa?.addEventListener("input", resetFeedTaHeight);
+
   document.getElementById("feed-composer-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const ta = document.getElementById("feed-composer-text");
@@ -13909,7 +13982,10 @@ updateAccountUI = function () {
         allowedUids: allowed,
         recipe: __feedAttachedRecipe
       });
-      if (ta) ta.value = "";
+      if (ta) {
+        ta.value = "";
+        ta.style.height = "38px";
+      }
       __feedPendingPhoto = "";
       setFeedAttachedRecipe(null);
       document.getElementById("feed-photo-preview-bar")?.classList.add("hidden");
