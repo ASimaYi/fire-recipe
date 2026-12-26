@@ -3553,13 +3553,11 @@ function createStepRowEl(step = {}, index = 0) {
   row.innerHTML = `
     <div class="step-row-top">
       <span class="step-num">Step ${index + 1}</span>
-      <button type="button" class="remove-row-btn" data-remove-row aria-label="Remove step">${ICONS.close}</button>
+      <input type="number" min="0" max="600" class="glass-input step-timer-input" placeholder="Mins" value="${step.timerMinutes > 0 ? escapeHtml(step.timerMinutes) : ""}" aria-label="Optional timer in minutes" />
+      <button type="button" class="remove-row-btn" data-remove-row aria-label="Remove step" title="Remove">${ICONS.close}</button>
     </div>
     <textarea class="glass-input glass-textarea step-text-input" rows="2" placeholder="Describe this cooking step clearly...">${escapeHtml(step.text || "")}</textarea>
-    <div class="step-row-extras">
-      <input type="number" min="0" max="600" class="glass-input step-timer-input" placeholder="Timer (mins)" value="${step.timerMinutes > 0 ? escapeHtml(step.timerMinutes) : ""}" aria-label="Optional timer in minutes" />
-      <input type="text" class="glass-input step-tip-input" placeholder="Optional chef tip..." value="${escapeHtml(step.tip || "")}" aria-label="Optional chef tip" />
-    </div>
+    <input type="text" class="glass-input step-tip-input" placeholder="Optional chef tip..." value="${escapeHtml(step.tip || "")}" aria-label="Optional chef tip" />
   `;
   return row;
 }
@@ -5279,7 +5277,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=36" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=37" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -11905,24 +11903,86 @@ function openFriendThread(peer) {
   );
 }
 
-// Quiet Admin Studio -> Chats Moderation & Storage Cleanup Tab
+// Quiet Admin Studio -> Worldchat | Private Chats Moderation & Storage Cleanup (v37)
+let __adminChatTab = "world";
+
+function resolveChatParticipantNames(thread) {
+  const profiles = __socialState?.profiles || [];
+  const names = [];
+  (thread.participants || []).forEach((uid) => {
+    const p = profiles.find((x) => x.uid === uid);
+    if (p?.displayName) names.push(p.displayName);
+  });
+  if (names.length < 2) {
+    (thread.messages || []).forEach((m) => {
+      if (m.authorName && !names.includes(m.authorName)) names.push(m.authorName);
+    });
+  }
+  if (names.length >= 2) return `${names[0]} + ${names[1]} Chat`;
+  if (names.length === 1) return `${names[0]} Chat`;
+  return `${String(thread.chatId || "").slice(0, 14)}… Chat`;
+}
+
 async function loadAdminChats() {
-  const list = document.getElementById("admin-chats-list");
-  if (!list || !authState.isAdmin) return;
-  list.innerHTML = `<div class="admin-empty-note">Loading chat threads...</div>`;
+  const worldList = document.getElementById("admin-worldchat-list");
+  const privList = document.getElementById("admin-chats-list");
+  if (!authState.isAdmin) return;
+
+  // Toggle visible tab
+  worldList?.classList.toggle("hidden", __adminChatTab !== "world");
+  privList?.classList.toggle("hidden", __adminChatTab !== "private");
+  document.querySelectorAll("[data-admin-chat-tab]").forEach((btn) => {
+    const act = btn.dataset.adminChatTab === __adminChatTab;
+    btn.classList.toggle("active", act);
+    btn.setAttribute("aria-selected", String(act));
+  });
+
+  if (__adminChatTab === "world" && worldList) {
+    worldList.innerHTML = `<div class="admin-empty-note">Loading Worldchat messages...</div>`;
+    try {
+      const msgs = await window.FireRecipeCloud.fetchWorldChatForAdmin();
+      if (!msgs.length) {
+        worldList.innerHTML = `<div class="admin-empty-note">No Worldchat messages right now.</div>`;
+        return;
+      }
+      worldList.innerHTML = msgs
+        .map(
+          (m) => `
+        <div class="admin-wc-msg-card">
+          <div class="admin-wc-msg-body">
+            <strong>${escapeHtml(m.authorName || "Chef")}</strong>
+            <span>${escapeHtml(m.text || (m.imageDataUrl ? "[Photo]" : ""))}</span>
+            <small>${m.createdAtMs ? escapeHtml(formatRelativeTimeShort(m.createdAtMs)) : ""}</small>
+          </div>
+          <button type="button" class="feed-del-btn" data-admin-del-wc-msg="${escapeHtml(m.id)}">${ICONS.trash}<span>Delete</span></button>
+        </div>`
+        )
+        .join("");
+    } catch (err) {
+      worldList.innerHTML = `<div class="admin-empty-note">${escapeHtml(err?.message || "Could not load Worldchat.")}</div>`;
+    }
+    return;
+  }
+
+  if (!privList) return;
+  privList.innerHTML = `<div class="admin-empty-note">Loading private chat threads...</div>`;
   try {
     const threads = await window.FireRecipeCloud.fetchAllFriendChatsForAdmin();
     if (!threads.length) {
-      list.innerHTML = `<div class="admin-empty-note">No active private chat threads right now.</div>`;
+      privList.innerHTML = `<div class="admin-empty-note">No active private chat threads right now.</div>`;
       return;
     }
-    list.innerHTML = threads
-      .map(
-        (t) => `
+    privList.innerHTML = threads
+      .map((t) => {
+        const title = resolveChatParticipantNames(t);
+        return `
       <div class="admin-chat-thread-card">
         <div class="admin-chat-thread-head">
-          <span>${escapeHtml(t.chatId.slice(0, 26))}… (${t.messages.length} msgs)</span>
-          <small style="color:var(--text-muted)">${t.lastAtMs ? escapeHtml(formatRelativeTimeShort(t.lastAtMs)) : ""}</small>
+          <div class="admin-chat-thread-title">
+            <strong>${escapeHtml(title)}</strong>
+            <small>${t.messages.length} msg${t.messages.length === 1 ? "" : "s"}${t.lastAtMs ? ` • ${escapeHtml(formatRelativeTimeShort(t.lastAtMs))}` : ""}</small>
+          </div>
+          <button type="button" class="feed-del-btn" data-admin-del-whole-chat="${escapeHtml(t.chatId)}" data-chat-title="${escapeHtml(title)}">${ICONS.trash}<span>Delete Chat</span></button>
         </div>
         ${t.messages
           .slice(0, 8)
@@ -11931,15 +11991,15 @@ async function loadAdminChats() {
           <div class="admin-chat-msg-row">
             <strong>${escapeHtml(m.authorName || "Chef")}:</strong>
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(m.text || (m.imageDataUrl ? "[Photo]" : ""))}</span>
-            <button type="button" class="wc-del-icon-btn" data-admin-del-fc-msg="${escapeHtml(m.id)}" data-admin-del-fc-chat="${escapeHtml(t.chatId)}">×</button>
+            <button type="button" class="wc-del-icon-btn" data-admin-del-fc-msg="${escapeHtml(m.id)}" data-admin-del-fc-chat="${escapeHtml(t.chatId)}" title="Delete message">×</button>
           </div>`
           )
           .join("")}
-      </div>`
-      )
+      </div>`;
+      })
       .join("");
   } catch (err) {
-    list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err?.message || "Could not load chat threads.")}</div>`;
+    privList.innerHTML = `<div class="admin-empty-note">${escapeHtml(err?.message || "Could not load chat threads.")}</div>`;
   }
 }
 
@@ -12309,7 +12369,13 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
     }
   });
 
-  // Admin Studio -> Chats quiet moderation & storage cleanup
+  // Admin Studio -> Chats (Worldchat | Private Chats) moderation & storage cleanup
+  document.getElementById("admin-chat-subtabs")?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-admin-chat-tab]");
+    if (!tab) return;
+    __adminChatTab = tab.dataset.adminChatTab;
+    loadAdminChats();
+  });
   document.getElementById("admin-refresh-chats-btn")?.addEventListener("click", loadAdminChats);
   document.getElementById("admin-chats-purge-expired-btn")?.addEventListener("click", async () => {
     if (!confirm("Purge all expired (24h+) Worldchat & private chat messages?")) return;
@@ -12323,7 +12389,24 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
     showToast(`Cleared ${res.deleted} message(s) & photos.`);
     loadAdminChats();
   });
+  document.getElementById("admin-worldchat-list")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-admin-del-wc-msg]");
+    if (!btn) return;
+    if (!confirm("Delete this Worldchat message?")) return;
+    await window.FireRecipeCloud.deleteWorldChatMessage(btn.dataset.adminDelWcMsg).catch(() => {});
+    showToast("Message deleted.");
+    loadAdminChats();
+  });
   document.getElementById("admin-chats-list")?.addEventListener("click", async (e) => {
+    const wholeBtn = e.target.closest("[data-admin-del-whole-chat]");
+    if (wholeBtn) {
+      const label = wholeBtn.dataset.chatTitle || "this private chat";
+      if (!confirm(`Delete the entire "${label}" thread and all messages?`)) return;
+      const n = await window.FireRecipeCloud.deleteWholeFriendChat(wholeBtn.dataset.adminDelWholeChat).catch(() => 0);
+      showToast(`Deleted chat (${n} messages).`);
+      loadAdminChats();
+      return;
+    }
     const btn = e.target.closest("[data-admin-del-fc-msg]");
     if (!btn) return;
     await window.FireRecipeCloud.deleteFriendChatMessage(btn.dataset.adminDelFcChat, btn.dataset.adminDelFcMsg).catch(() => {});
@@ -13037,6 +13120,33 @@ let __feedAttachedRecipe = null;
 let __feedRecipeOnly = false;
 let __feedSubscribedKey = "";
 let __favPickerMode = "favdish";
+let __feedRenderLimit = 15;
+const FEED_CACHE_KEY = "fireRecipe_feedCache_v1";
+
+function loadFeedCache() {
+  try {
+    const raw = localStorage.getItem(FEED_CACHE_KEY);
+    if (!raw) return;
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length && !__feedPosts.length) {
+      __feedPosts = arr;
+    }
+  } catch (_) {}
+}
+
+function saveFeedCache(posts) {
+  try {
+    // Store metadata/text + non-huge images so cache stays tiny & instant (<10ms load!)
+    const compact = (posts || [])
+      .filter((p) => p.privacy === "public" || !p.privacy)
+      .slice(0, 20)
+      .map((p) => ({
+        ...p,
+        imageDataUrl: p.imageDataUrl && p.imageDataUrl.length < 40000 ? p.imageDataUrl : ""
+      }));
+    localStorage.setItem(FEED_CACHE_KEY, JSON.stringify(compact));
+  } catch (_) {}
+}
 let __fcSummaryUnsub = null;
 let __fcUnreadMap = {}; // otherUid -> count
 let __fcInitialSummariesDone = false;
@@ -13260,6 +13370,9 @@ function syncFeedPanelUI() {
       : `<span id="feed-composer-avatar" class="wc-avatar">${escapeHtml(init)}</span>`;
   }
 
+  // Paint instantly from cache while Firestore refreshes in the background!
+  loadFeedCache();
+
   // Silently fetch legacy communityRecipes once so they merge right into Feed
   if (!communityState.loadedOnce && typeof loadCommunityFeed === "function") {
     loadCommunityFeed({ reset: true }).then(() => renderFeedList()).catch(() => {});
@@ -13274,7 +13387,11 @@ function syncFeedPanelUI() {
     __feedSubscribedKey = subKey;
     __feedUnsub = window.FireRecipeCloud.subscribeFeedPosts(
       { viewerUid: ready ? authState.user.uid : "", isAdmin: ready && authState.isAdmin },
-      (posts) => { __feedPosts = posts; renderFeedList(); },
+      (posts) => {
+        __feedPosts = posts;
+        saveFeedCache(posts);
+        renderFeedList();
+      },
       (err) => {
         const list = document.getElementById("feed-list");
         if (list && !getCombinedFeedItems().length) {
@@ -13312,18 +13429,23 @@ function formatTtlLeft(expiresAtMs) {
 function renderFeedList() {
   const el = document.getElementById("feed-list");
   const note = document.getElementById("feed-status-note");
+  const loadMoreWrap = document.getElementById("feed-load-more-wrap");
   if (!el) return;
   el.classList.toggle("is-compact", __feedCompact);
-  const posts = getFilteredFeedPosts();
-  if (note) note.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"}`;
-  if (!posts.length) {
+  const allPosts = getFilteredFeedPosts();
+  if (note) note.textContent = `${allPosts.length} post${allPosts.length === 1 ? "" : "s"}`;
+  if (!allPosts.length) {
     el.innerHTML = `<div class="admin-empty-note">${__feedRecipeOnly ? "No recipe posts match your filter yet." : "No posts yet. Share what you’re cooking today!"}</div>`;
+    loadMoreWrap?.classList.add("hidden");
     return;
   }
+  const posts = allPosts.slice(0, __feedRenderLimit);
+  loadMoreWrap?.classList.toggle("hidden", allPosts.length <= __feedRenderLimit);
   const myUid = authState.user?.uid || "";
   el.innerHTML = posts
     .map((p) => {
-      const canDel = !p.isLegacyCommunity && (myUid === p.uid || authState.isAdmin);
+      // Both Post Owner AND Admin can delete ANY post (including legacy Community dishes!)
+      const canDel = Boolean(authState.isAdmin || (myUid && myUid === p.uid));
       const privLabel = p.privacy === "friends" ? "Friends" : p.privacy === "custom" ? "Selected" : "Public";
       const privPill = `<span class="feed-privacy-badge" title="Audience: ${privLabel}">${privLabel}</span>`;
       const lifePill = p.isPermanent || p.recipe
@@ -13332,7 +13454,7 @@ function renderFeedList() {
       const recipeHtml = p.recipe
         ? `
           <button type="button" class="feed-recipe-card" data-open-feed-recipe="${escapeHtml(p.id)}">
-            <img src="${escapeHtml(p.recipe.photo || DEFAULT_COVER)}" alt="${escapeHtml(p.recipe.title)}" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+            <img src="${escapeHtml(p.recipe.photo || DEFAULT_COVER)}" alt="${escapeHtml(p.recipe.title)}" decoding="async" loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
             <div class="feed-recipe-card-body">
               <strong>${escapeHtml(trDish(p.recipe.title))}</strong>
               <small>${escapeHtml(p.recipe.category || "Dish")} • ${(Number(p.recipe.prepMinutes) || 0) + (Number(p.recipe.cookMinutes) || 0)}m • ${p.recipe.servings || 2} servings</small>
@@ -13359,14 +13481,13 @@ function renderFeedList() {
             ${lifePill}
           </div>
           ${p.text ? `<p class="feed-card-text">${escapeHtml(p.text)}</p>` : ""}
-          ${p.imageDataUrl ? `<img class="feed-card-img" src="${escapeHtml(p.imageDataUrl)}" data-lightbox-src="${escapeHtml(p.imageDataUrl)}" alt="Post photo" loading="lazy" />` : ""}
+          ${p.imageDataUrl ? `<img class="feed-card-img" src="${escapeHtml(p.imageDataUrl)}" data-lightbox-src="${escapeHtml(p.imageDataUrl)}" alt="Post photo" decoding="async" loading="lazy" />` : ""}
           ${recipeHtml}
           <div class="feed-card-actions">
             <div class="feed-react-bar">${reacts}</div>
             <div class="setting-inline-actions">
               ${!p.isLegacyCommunity ? `<button type="button" class="glass-btn glass-btn-sm" data-feed-comments="${escapeHtml(p.id)}">💬 ${p.commentsCount || 0}</button>` : ""}
-              ${!p.isLegacyCommunity ? `<button type="button" class="glass-btn glass-btn-sm" data-feed-save-png="${escapeHtml(p.id)}">PNG</button>` : ""}
-              ${canDel ? `<button type="button" class="wc-del-icon-btn" data-feed-del="${escapeHtml(p.id)}" title="Delete post">×</button>` : ""}
+              ${canDel ? `<button type="button" class="feed-del-btn" data-feed-del="${escapeHtml(p.id)}" title="Delete post">${ICONS.trash}<span>Delete</span></button>` : ""}
             </div>
           </div>
           ${!p.isLegacyCommunity ? `<div class="feed-comments-drawer hidden" id="feed-comments-${escapeHtml(p.id)}"></div>` : ""}
@@ -13762,7 +13883,12 @@ updateAccountUI = function () {
     showToast(`Purged ${res.deleted} expired feed post(s).`);
   });
 
-  // Feed card actions (open recipe card, reactions, comments drawer, Save PNG, delete, lightbox)
+  document.getElementById("feed-load-more-btn")?.addEventListener("click", () => {
+    __feedRenderLimit += 15;
+    renderFeedList();
+  });
+
+  // Feed card actions (open recipe card, reactions, comments drawer, delete, lightbox)
   document.getElementById("feed-list")?.addEventListener("click", async (e) => {
     const recBtn = e.target.closest("[data-open-feed-recipe]");
     if (recBtn) {
@@ -13770,7 +13896,7 @@ updateAccountUI = function () {
       const item = getCombinedFeedItems().find((x) => x.id === pid);
       if (!item) return;
       if (item.isLegacyCommunity && item.legacyPost) {
-        if (typeof openCommunityPostModal === "function") openCommunityPostModal(item.legacyPost);
+        openRecipeModal(null, { communityPost: item.legacyPost });
         return;
       }
       if (item.recipe) {
@@ -13803,15 +13929,21 @@ updateAccountUI = function () {
     }
     const delBtn = e.target.closest("[data-feed-del]");
     if (delBtn) {
+      const pid = delBtn.dataset.feedDel;
+      const item = getCombinedFeedItems().find((x) => x.id === pid);
       if (!confirm("Delete this post?")) return;
-      await window.FireRecipeCloud.deleteFeedPost(delBtn.dataset.feedDel).catch(() => {});
-      showToast("Post deleted.");
-      return;
-    }
-    const pngBtn = e.target.closest("[data-feed-save-png]");
-    if (pngBtn) {
-      const post = __feedPosts.find((p) => p.id === pngBtn.dataset.feedSavePng);
-      if (post) downloadFeedPostPng(post);
+      try {
+        if (item?.isLegacyCommunity && item.legacyPost?.id) {
+          await window.FireRecipeCloud.deleteCommunityPost(item.legacyPost.id);
+          communityState.posts = (communityState.posts || []).filter((c) => c.id !== item.legacyPost.id);
+          renderFeedList();
+        } else {
+          await window.FireRecipeCloud.deleteFeedPost(pid);
+        }
+        showToast("Post deleted.");
+      } catch (err) {
+        showToast(formatCommunityError(err));
+      }
       return;
     }
     const cmtBtn = e.target.closest("[data-feed-comments]");
