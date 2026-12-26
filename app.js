@@ -3227,69 +3227,69 @@ function renderRecipeModal() {
     </div>
 
     <div class="modal-content">
-      <div class="modal-action-bar">
+      <div class="modal-action-bar" role="toolbar" aria-label="Recipe actions">
         ${
           isWikiView
             ? `
-          <button type="button" id="wiki-save-open-btn" class="glass-btn glass-btn-accent glass-btn-sm">
-            ${ICONS.bookmark} <span>+ Add to Cookbook</span>
+          <button type="button" id="wiki-save-open-btn" class="modal-dock-btn is-primary" title="Add to Cookbook">
+            ${ICONS.bookmark}<span>Save</span>
           </button>
-          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
-            <span>▶ YouTube</span>
+          <button type="button" id="yt-open-recipe-btn" class="modal-dock-btn" title="Watch YouTube tutorial">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>Video</span>
           </button>
-          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.share} <span>Share Recipe</span>
+          <button type="button" id="share-open-recipe-btn" class="modal-dock-btn" title="Share Recipe">
+            ${ICONS.share}<span>Share</span>
           </button>
         `
             : isCommunityView
             ? `
-          <button type="button" id="comm-save-open-btn" class="glass-btn glass-btn-accent glass-btn-sm">
-            ${ICONS.bookmark} <span>Save to My Cookbook</span>
+          <button type="button" id="comm-save-open-btn" class="modal-dock-btn is-primary" title="Save to My Cookbook">
+            ${ICONS.bookmark}<span>Save</span>
           </button>
-          <button type="button" id="comm-like-open-btn" class="glass-btn glass-btn-sm ${isLiked ? "is-liked" : ""}">
-            ${isLiked ? ICONS.heartFilled : ICONS.heartOutline} <span>${recipe.likesCount || 0}</span>
+          <button type="button" id="comm-like-open-btn" class="modal-dock-btn ${isLiked ? "is-liked" : ""}" title="Like dish">
+            ${isLiked ? ICONS.heartFilled : ICONS.heartOutline}<span>${recipe.likesCount || 0}</span>
           </button>
-          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
-            <span>▶ YouTube</span>
+          <button type="button" id="yt-open-recipe-btn" class="modal-dock-btn" title="Watch YouTube tutorial">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>Video</span>
           </button>
-          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.share} <span>Share Recipe</span>
+          <button type="button" id="share-open-recipe-btn" class="modal-dock-btn" title="Share Recipe">
+            ${ICONS.share}<span>Share</span>
           </button>
           ${
             isAdminUser
-              ? `<button type="button" id="comm-pin-open-btn" class="glass-btn glass-btn-sm">
-                  ${ICONS.pin} <span>${recipe.isFeatured ? "Unpin Featured" : "Pin Featured"}</span>
+              ? `<button type="button" id="comm-pin-open-btn" class="modal-dock-btn" title="${recipe.isFeatured ? "Unpin Featured" : "Pin Featured"}">
+                  ${ICONS.pin}<span>${recipe.isFeatured ? "Unpin" : "Pin"}</span>
                 </button>`
               : ""
           }
           ${
             isAuthor || isAdminUser
-              ? `<button type="button" id="comm-edit-open-btn" class="glass-btn glass-btn-sm">
-                  ${ICONS.edit} <span>Edit Post</span>
+              ? `<button type="button" id="comm-edit-open-btn" class="modal-dock-btn" title="Edit Post">
+                  ${ICONS.edit}<span>Edit</span>
                 </button>
-                <button type="button" id="comm-delete-open-btn" class="glass-btn glass-btn-sm glass-btn-danger" data-confirm="false">
-                  ${ICONS.trash} <span>Remove</span>
+                <button type="button" id="comm-delete-open-btn" class="modal-dock-btn is-danger" data-confirm="false" title="Remove Post">
+                  ${ICONS.trash}<span>Delete</span>
                 </button>`
-              : `<button type="button" id="comm-report-open-btn" class="glass-btn glass-btn-sm">
-                  ${ICONS.flag} <span>Report</span>
+              : `<button type="button" id="comm-report-open-btn" class="modal-dock-btn" title="Report Post">
+                  ${ICONS.flag}<span>Report</span>
                 </button>`
           }
         `
             : `
-          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.share} <span>Share Recipe</span>
+          <button type="button" id="share-open-recipe-btn" class="modal-dock-btn" title="Share Recipe">
+            ${ICONS.share}<span>Share</span>
           </button>
-          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
-            <span>▶ YouTube</span>
+          <button type="button" id="yt-open-recipe-btn" class="modal-dock-btn" title="Watch YouTube tutorial">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>Video</span>
           </button>
-          <button type="button" id="publish-community-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.globe} <span>${alreadyShared ? "Update on Community" : "Share to Community"}</span>
+          <button type="button" id="publish-community-btn" class="modal-dock-btn" title="${alreadyShared ? "Update on Community" : "Share to Community"}">
+            ${ICONS.globe}<span>${alreadyShared ? "Update" : "Post"}</span>
           </button>
-          <button type="button" id="edit-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.edit} <span>Edit Recipe</span>
+          <button type="button" id="edit-open-recipe-btn" class="modal-dock-btn" title="Edit Recipe">
+            ${ICONS.edit}<span>Edit</span>
           </button>
-          <button type="button" id="delete-open-recipe-btn" class="glass-btn glass-btn-sm glass-btn-danger" data-confirm="false">
-            ${ICONS.trash} <span>Delete</span>
+          <button type="button" id="delete-open-recipe-btn" class="modal-dock-btn is-danger" data-confirm="false" title="Delete Recipe">
+            ${ICONS.trash}<span>Delete</span>
           </button>
         `
         }
@@ -3316,16 +3316,16 @@ function renderRecipeModal() {
 
       <div class="stats-strip">
         <div class="stat-box">
-          <span class="stat-label">Prep Time</span>
-          <span class="stat-value">${recipe.prepMinutes || 0} mins</span>
+          <span class="stat-label">Prep</span>
+          <span class="stat-value">${recipe.prepMinutes || 0}m</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">Cook Time</span>
-          <span class="stat-value">${recipe.cookMinutes || 0} mins</span>
+          <span class="stat-label">Cook</span>
+          <span class="stat-value">${recipe.cookMinutes || 0}m</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">Total Time</span>
-          <span class="stat-value">${totalMins} mins</span>
+          <span class="stat-label">Total</span>
+          <span class="stat-value">${totalMins}m</span>
         </div>
         <div class="stat-box">
           <span class="stat-label">Servings</span>
@@ -3335,7 +3335,7 @@ function renderRecipeModal() {
             <button type="button" class="scale-btn" data-scale="1" aria-label="Increase servings">＋</button>
             ${
               isScaled
-                ? `<button type="button" class="scale-reset" data-scale="reset">Reset</button>`
+                ? `<button type="button" class="scale-reset" data-scale="reset">↺</button>`
                 : ""
             }
           </div>
@@ -5245,7 +5245,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=34" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=35" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -7920,7 +7920,21 @@ async function handleCommunityEditorSave(postId, recipePayload) {
 
 async function handleStarterEditorSave(starterId, recipePayload) {
   try {
-    const starter = { ...recipePayload, id: starterId, favorite: false, isFoundation: true, order: adminState.starters.length + 1 };
+    const prev = adminState.starters.find((x) => x.id === starterId);
+    const nextSortOrder =
+      prev && Number.isFinite(Number(prev.sortOrder))
+        ? Number(prev.sortOrder)
+        : prev && Number.isFinite(Number(prev.order))
+        ? Number(prev.order)
+        : adminState.starters.length;
+    const starter = {
+      ...recipePayload,
+      id: starterId,
+      favorite: false,
+      isFoundation: true,
+      sortOrder: nextSortOrder,
+      order: nextSortOrder + 1
+    };
     await window.FireRecipeCloud.upsertStarterRecipe(starter);
     editorContext = { mode: "personal", targetId: null };
     closeEditorModal();
@@ -8122,12 +8136,22 @@ async function loadAdminReports() {
   }
 }
 
+function sortStartersByOrder(arr) {
+  return [...(arr || [])].sort((a, b) => {
+    const ao = Number.isFinite(Number(a?.sortOrder)) ? Number(a.sortOrder) : Number.isFinite(Number(a?.order)) ? Number(a.order) : 9999;
+    const bo = Number.isFinite(Number(b?.sortOrder)) ? Number(b.sortOrder) : Number.isFinite(Number(b?.order)) ? Number(b.order) : 9999;
+    if (ao !== bo) return ao - bo;
+    return String(a?.title || "").localeCompare(String(b?.title || ""));
+  });
+}
+
 async function loadAdminStarters() {
   const listEl = document.getElementById("admin-starters-list");
   if (!listEl) return;
   listEl.innerHTML = `<div class="admin-empty-note">Loading default dishes...</div>`;
   try {
-    adminState.starters = await window.FireRecipeCloud.fetchStarterRecipes();
+    const fetched = await window.FireRecipeCloud.fetchStarterRecipes();
+    adminState.starters = sortStartersByOrder(fetched);
     remoteStarterRecipes = adminState.starters;
     if (!adminState.starters.length) {
       listEl.innerHTML = `<div class="admin-empty-note">No cloud default dishes yet. Click <strong>Seed Built-ins</strong> to publish FireRecipe's 3 starter recipes.</div>`;
@@ -8135,7 +8159,7 @@ async function loadAdminStarters() {
     }
     listEl.innerHTML = adminState.starters
       .map(
-        (s) => `
+        (s, idx) => `
         <div class="admin-list-row">
           <div class="admin-list-row-top">
             <div>
@@ -8144,6 +8168,8 @@ async function loadAdminStarters() {
             </div>
           </div>
           <div class="admin-list-actions">
+            <button type="button" class="glass-btn glass-btn-sm admin-move-btn" data-admin-move-starter="${escapeHtml(s.id)}" data-move-dir="-1" title="Move up" aria-label="Move up" ${idx === 0 ? "disabled" : ""}>↑</button>
+            <button type="button" class="glass-btn glass-btn-sm admin-move-btn" data-admin-move-starter="${escapeHtml(s.id)}" data-move-dir="1" title="Move down" aria-label="Move down" ${idx === adminState.starters.length - 1 ? "disabled" : ""}>↓</button>
             <button type="button" class="glass-btn glass-btn-sm" data-admin-edit-starter="${escapeHtml(s.id)}">Edit</button>
             <button type="button" class="glass-btn glass-btn-sm glass-btn-danger" data-admin-del-starter="${escapeHtml(s.id)}">Delete</button>
           </div>
@@ -8341,6 +8367,33 @@ function setupCommunityAndAdminEvents() {
   });
 
   document.getElementById("admin-starters-list")?.addEventListener("click", async (e) => {
+    const moveBtn = e.target.closest("[data-admin-move-starter]");
+    if (moveBtn) {
+      const id = moveBtn.dataset.adminMoveStarter;
+      const dir = Number(moveBtn.dataset.moveDir);
+      const idx = adminState.starters.findIndex((s) => s.id === id);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= adminState.starters.length) return;
+      const reordered = [...adminState.starters];
+      const temp = reordered[idx];
+      reordered[idx] = reordered[swapIdx];
+      reordered[swapIdx] = temp;
+      try {
+        await Promise.all(
+          reordered.map((item, i) =>
+            window.FireRecipeCloud.upsertStarterRecipe({ ...item, sortOrder: i, order: i + 1 })
+          )
+        );
+        adminState.starters = reordered.map((item, i) => ({ ...item, sortOrder: i, order: i + 1 }));
+        remoteStarterRecipes = adminState.starters;
+        applyRemoteStarterDishesToLibrary(remoteStarterRecipes);
+        await loadAdminStarters();
+        showToast("Order updated!");
+      } catch (err) {
+        showToast(formatCommunityError(err));
+      }
+      return;
+    }
     const editBtn = e.target.closest("[data-admin-edit-starter]");
     if (editBtn) {
       const target = adminState.starters.find((s) => s.id === editBtn.dataset.adminEditStarter);
@@ -10847,7 +10900,9 @@ const __origApplyRemoteStartersV27 = applyRemoteStarterDishesToLibrary;
 applyRemoteStarterDishesToLibrary = function (starters) {
   __origApplyRemoteStartersV27(starters);
   if (Array.isArray(starters) && typeof FIRE_CLASSICS !== "undefined") {
-    starters.forEach((st) => {
+    const ordered = sortStartersByOrder(starters);
+    // Insert reversed so unshift preserves sortOrder 0..n at the top
+    [...ordered].reverse().forEach((st) => {
       if (!st?.title) return;
       const entry = {
         source: "fireclassics",
@@ -10860,14 +10915,15 @@ applyRemoteStarterDishesToLibrary = function (starters) {
         prepMinutes: st.prepMinutes || 15,
         cookMinutes: st.cookMinutes || 20,
         servings: st.servings || 4,
+        sortOrder: Number.isFinite(Number(st.sortOrder)) ? Number(st.sortOrder) : 9999,
         ingredients: st.ingredients || [],
         steps: st.steps || []
       };
       const idx = FIRE_CLASSICS.findIndex(
         (x) => (x.id && x.id === st.id) || x.strMeal.toLowerCase() === st.title.toLowerCase()
       );
-      if (idx >= 0) FIRE_CLASSICS[idx] = entry;
-      else FIRE_CLASSICS.unshift(entry);
+      if (idx >= 0) FIRE_CLASSICS.splice(idx, 1);
+      FIRE_CLASSICS.unshift(entry);
     });
   }
 };
@@ -11037,7 +11093,7 @@ applyRemoteStarterDishesToLibrary = function (starters) {
    NATURAL NEURAL TTS VOICE PICKER, THEME RE-SYNC & A-Z LOCK
    ========================================================= */
 
-window.__exploreSubTab = window.__exploreSubTab || "community";
+window.__exploreSubTab = window.__exploreSubTab || "feed";
 
 function syncExploreSubtabUI() {
   const inExplore = state.activeCategory === "Community";
@@ -11057,7 +11113,7 @@ function syncExploreSubtabUI() {
     return;
   }
 
-  const tab = window.__exploreSubTab || "community";
+  const tab = window.__exploreSubTab || "feed";
   const showFeed = tab === "feed";
   const showWiki = tab === "wiki";
   document.querySelectorAll("[data-explore-tab]").forEach((b) => {
@@ -13098,7 +13154,7 @@ function renderFeedList() {
   if (!el) return;
   el.classList.toggle("is-compact", __feedCompact);
   const posts = getFilteredFeedPosts();
-  if (note) note.textContent = `${posts.length} live post${posts.length === 1 ? "" : "s"} • 72h`;
+  if (note) note.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"} • 72h`;
   if (!authState.user || !isUserApproved()) {
     el.innerHTML = "";
     return;
@@ -13194,7 +13250,19 @@ function downloadFeedPostPng(post) {
   }
 }
 
-// Worldwide Dish of the Day Banner Integration
+// Worldwide Dish of the Day Banner & Chef Card Favorite Dish Picker (v35)
+window.__selectedFavDish = window.__selectedFavDish || null;
+
+function syncFavDishTriggerUI() {
+  const lbl = document.getElementById("favdish-picker-label");
+  if (!lbl) return;
+  if (window.__selectedFavDish?.title) {
+    lbl.textContent = trDish(window.__selectedFavDish.title);
+  } else {
+    lbl.textContent = "Pick favorite dish...";
+  }
+}
+
 function populateDotdAndFavDishPickers() {
   const dishes = [...(state.recipes || [])];
   if (typeof FIRE_CLASSICS !== "undefined") {
@@ -13209,12 +13277,95 @@ function populateDotdAndFavDishPickers() {
     dotdSel.innerHTML = `<option value="">— No Dish of the Day —</option>` + dishes.map((d) => `<option value="${escapeHtml(d.id || d.title)}">${escapeHtml(d.title)}</option>`).join("");
     if (remoteAppConfig.dishOfTheDay?.recipeId) dotdSel.value = remoteAppConfig.dishOfTheDay.recipeId;
   }
-  const favSel = document.getElementById("user-card-favdish-select");
-  if (favSel) {
-    favSel.innerHTML = `<option value="">No favorite dish picked</option>` + dishes.map((d) => `<option value="${escapeHtml(d.id || d.title)}">${escapeHtml(d.title)}</option>`).join("");
-    const me = __socialState.profiles.find((p) => p.uid === authState.user?.uid);
-    if (me?.favoriteDish?.recipeId) favSel.value = me.favoriteDish.recipeId;
+  const me = __socialState.profiles.find((p) => p.uid === authState.user?.uid);
+  if (me?.favoriteDish?.title) {
+    window.__selectedFavDish = me.favoriteDish;
   }
+  if (me && typeof me.slogan === "string") {
+    const slogInp = document.getElementById("user-card-slogan-input");
+    if (slogInp && !slogInp.value) slogInp.value = me.slogan;
+  }
+  if (me && typeof me.moodEmoji === "string" && !__selectedMoodEmoji) {
+    __selectedMoodEmoji = me.moodEmoji;
+    document.querySelectorAll(".mood-chip").forEach((c) => c.classList.toggle("active", (c.dataset.moodEmoji || "") === __selectedMoodEmoji));
+    const badge = document.getElementById("settings-card-preview-mood");
+    if (badge) badge.textContent = __selectedMoodEmoji;
+  }
+  syncFavDishTriggerUI();
+}
+
+function renderFavDishPickerResults() {
+  const listEl = document.getElementById("favdish-results-list");
+  if (!listEl) return;
+  const q = (document.getElementById("favdish-search-input")?.value || "").trim().toLowerCase();
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const qNorm = norm(q);
+  const seen = new Set();
+  const items = [];
+  const pushItem = (obj) => {
+    const key = String(obj.title || "").trim().toLowerCase();
+    if (!key || seen.has(key)) return;
+    if (qNorm) {
+      const hay = norm(`${obj.title} ${trDish(obj.title)} ${obj.category || ""} ${obj.area || ""}`);
+      if (!hay.includes(qNorm)) return;
+    }
+    seen.add(key);
+    items.push(obj);
+  };
+  (state.recipes || []).forEach((r) =>
+    pushItem({ recipeId: r.id, title: r.title, category: r.category || "Dish", photo: r.photo || DEFAULT_COVER, source: "saved", badge: "Saved" })
+  );
+  if (typeof FIRE_CLASSICS !== "undefined") {
+    FIRE_CLASSICS.forEach((fc) =>
+      pushItem({ recipeId: fc.id || fc.strMeal, title: fc.strMeal, category: fc.strCategory || "Dinner", area: fc.strArea || "", photo: fc.strMealThumb || DEFAULT_COVER, source: "classic", badge: "Classic" })
+    );
+  }
+  if (typeof wikiState !== "undefined" && Array.isArray(wikiState.catalog)) {
+    for (let i = 0; i < wikiState.catalog.length && items.length < 60; i++) {
+      const w = wikiState.catalog[i];
+      pushItem({ recipeId: w.id || w.idMeal || w.strMeal, title: w.strMeal, category: w.strCategory || "Dish", area: w.strArea || "", photo: w.strMealThumb || DEFAULT_COVER, source: "wiki", badge: "Wiki" });
+    }
+  }
+  const sliced = items.slice(0, 40);
+  if (!sliced.length) {
+    listEl.innerHTML = `<div class="admin-empty-note">No matching dishes found. Try another keyword!</div>`;
+    return;
+  }
+  listEl.innerHTML = sliced
+    .map(
+      (it, idx) => `
+      <button type="button" class="favdish-result-row" data-favpick-idx="${idx}">
+        <img class="favdish-result-thumb" src="${escapeHtml(it.photo || DEFAULT_COVER)}" alt="" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+        <div class="favdish-result-meta">
+          <strong>${escapeHtml(trDish(it.title))}</strong>
+          <small>${escapeHtml(it.category)}${it.area ? ` • ${escapeHtml(it.area)}` : ""}</small>
+        </div>
+        <span class="favdish-source-badge">${escapeHtml(it.badge)}</span>
+      </button>
+    `
+    )
+    .join("");
+  listEl.__items = sliced;
+}
+
+async function openFavDishPickerModal() {
+  const modal = document.getElementById("favdish-picker-modal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  const inp = document.getElementById("favdish-search-input");
+  if (inp) {
+    inp.value = "";
+    setTimeout(() => inp.focus(), 60);
+  }
+  renderFavDishPickerResults();
+  if (typeof ensureWikiCatalogLoaded === "function") {
+    await ensureWikiCatalogLoaded();
+    renderFavDishPickerResults();
+  }
+}
+
+function closeFavDishPickerModal() {
+  document.getElementById("favdish-picker-modal")?.classList.add("hidden");
 }
 
 const __origSyncAnnV34 = syncScheduledAnnouncementUI;
@@ -13300,6 +13451,15 @@ updateAccountUI = function () {
       showToast("Posted to Feed (live for 72h)!");
     } catch (err) {
       showToast(err?.message || "Could not post right now.");
+    }
+  });
+  document.getElementById("feed-toolbar-toggle-btn")?.addEventListener("click", (e) => {
+    const drawer = document.getElementById("feed-filter-drawer");
+    if (!drawer) return;
+    const isHidden = drawer.classList.toggle("hidden");
+    e.currentTarget.setAttribute("aria-expanded", String(!isHidden));
+    if (!isHidden) {
+      setTimeout(() => document.getElementById("feed-search-input")?.focus(), 50);
     }
   });
   document.getElementById("feed-search-input")?.addEventListener("input", renderFeedList);
@@ -13417,8 +13577,35 @@ updateAccountUI = function () {
     else showToast(`Dish of the Day: ${dotd.title}`);
   });
 
-  // Chef User Card Editor (Settings)
+  // Chef User Card Editor (Settings) + Searchable Favorite Dish Picker (v35)
   document.getElementById("settings-btn")?.addEventListener("click", () => setTimeout(populateDotdAndFavDishPickers, 80));
+  document.getElementById("open-favdish-picker-btn")?.addEventListener("click", openFavDishPickerModal);
+  document.getElementById("close-favdish-picker-btn")?.addEventListener("click", closeFavDishPickerModal);
+  document.getElementById("favdish-search-input")?.addEventListener("input", renderFavDishPickerResults);
+  document.getElementById("favdish-clear-btn")?.addEventListener("click", () => {
+    window.__selectedFavDish = null;
+    syncFavDishTriggerUI();
+    closeFavDishPickerModal();
+  });
+  document.getElementById("favdish-results-list")?.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-favpick-idx]");
+    const listEl = document.getElementById("favdish-results-list");
+    if (!row || !listEl?.__items) return;
+    const chosen = listEl.__items[Number(row.dataset.favpickIdx)];
+    if (!chosen) return;
+    window.__selectedFavDish = {
+      recipeId: String(chosen.recipeId || chosen.title),
+      title: chosen.title,
+      category: chosen.category || "Dinner",
+      photo: chosen.photo || "",
+      source: chosen.source || "wiki"
+    };
+    syncFavDishTriggerUI();
+    closeFavDishPickerModal();
+  });
+  document.getElementById("favdish-picker-modal")?.addEventListener("click", (e) => {
+    if (e.target.id === "favdish-picker-modal") closeFavDishPickerModal();
+  });
   document.getElementById("user-card-mood-row")?.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-mood-emoji]");
     if (!chip) return;
@@ -13430,13 +13617,7 @@ updateAccountUI = function () {
   document.getElementById("save-user-card-btn")?.addEventListener("click", async () => {
     if (!authState.user) return;
     const slogan = (document.getElementById("user-card-slogan-input")?.value || "").trim().slice(0, 40);
-    const favVal = document.getElementById("user-card-favdish-select")?.value || "";
-    const allDishes = [...(state.recipes || [])];
-    if (typeof FIRE_CLASSICS !== "undefined") {
-      FIRE_CLASSICS.forEach((fc) => allDishes.push({ id: fc.id || fc.strMeal, title: fc.strMeal, category: fc.strCategory || "Dinner", photo: fc.strMealThumb || "" }));
-    }
-    const chosen = allDishes.find((d) => String(d.id || d.title) === favVal);
-    const favoriteDish = chosen ? { recipeId: String(chosen.id || chosen.title), title: chosen.title, category: chosen.category || "Dinner", photo: chosen.photo || "", source: "classic" } : null;
+    const favoriteDish = window.__selectedFavDish || null;
     await window.FireRecipeCloud.upsertPublicProfile(authState.user.uid, {
       displayName: authState.user.displayName || "Chef",
       photoURL: authState.user.photoURL || "",
