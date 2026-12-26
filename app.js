@@ -15,7 +15,7 @@ const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
 const DEFAULT_LIBRARIES = ["themealdb", "unitools", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
-const DEFAULT_COVER = "assets/default-dish.svg?v=39";
+const DEFAULT_COVER = "assets/default-dish.svg?v=40";
 
 function loadActiveLibraries() {
   try {
@@ -3178,10 +3178,11 @@ function openSettingsModal(initialTab = "account", { asPage = false } = {}) {
   setSettingsModalTab(initialTab);
   const modal = document.getElementById("settings-modal");
   modal.classList.remove("hidden");
-  document.body.style.overflow = "hidden";
+  document.body.style.overflow = asPage ? "" : "hidden";
   if (!asPage) pushOverlayHistory("settings");
   // Always start Settings from the very top
   const resetScroll = () => {
+    if (asPage) window.scrollTo({ top: 0, behavior: "instant" });
     modal.scrollTop = 0;
     modal.querySelectorAll(".modal-card, .settings-card, .settings-scroll, .auth-content-pad").forEach((el) => {
       el.scrollTop = 0;
@@ -3669,14 +3670,21 @@ function openEditorModal(recipeToEdit = null, { asPage = false } = {}) {
   const stepList = isEdit && recipeToEdit.steps?.length ? recipeToEdit.steps : [{}, {}];
   stepList.forEach((st, idx) => stepContainer.appendChild(createStepRowEl(st, idx)));
 
+  const isInlinePage = Boolean(asPage && !recipeToEdit);
   const modal = document.getElementById("editor-modal");
   modal.classList.remove("hidden");
-  document.body.style.overflow = "hidden";
-  pushOverlayHistory("editor", handedOffFromRecipe);
+  document.body.style.overflow = isInlinePage ? "" : "hidden";
+  if (isInlinePage) {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  } else {
+    pushOverlayHistory("editor", handedOffFromRecipe);
+  }
   setTimeout(() => {
     isTransitioningOverlay = false;
   }, 0);
-  focusInitialOverlayElement(modal, "#recipe-title-input");
+  if (!isInlinePage) focusInitialOverlayElement(modal, "#recipe-title-input");
+  if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
 }
 
 function closeEditorModal({ fromPopstate = false } = {}) {
@@ -4619,11 +4627,14 @@ function startRadioVisualizer() {
 function closeRadioExpanded({ restoreFocus = false } = {}) {
   const miniBtn = document.getElementById("radio-mini-btn");
   const expanded = document.getElementById("radio-expanded");
+  const aside = document.getElementById("cozy-radio");
   if (!expanded || expanded.classList.contains("hidden")) return;
   expanded.classList.add("hidden");
+  if (aside) aside.classList.add("collapsed");
   if (miniBtn) miniBtn.classList.remove("hidden");
   cancelAnimationFrame(radioState.vizRaf);
   radioState.vizRaf = null;
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
   if (restoreFocus && miniBtn) {
     try {
       miniBtn.focus({ preventScroll: true });
@@ -4637,11 +4648,15 @@ function initCozyRadio() {
 
   const miniBtn = document.getElementById("radio-mini-btn");
   const expanded = document.getElementById("radio-expanded");
+  const aside = document.getElementById("cozy-radio");
   const collapseBtn = document.getElementById("radio-collapse-btn");
 
   miniBtn.addEventListener("click", () => {
+    if (typeof closeWorldChatPopover === "function") closeWorldChatPopover();
+    if (aside) aside.classList.remove("collapsed");
     miniBtn.classList.add("hidden");
     expanded.classList.remove("hidden");
+    if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
     startRadioVisualizer();
     focusInitialOverlayElement(expanded, "#radio-collapse-btn");
   });
@@ -5314,7 +5329,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=39" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=40" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -5688,8 +5703,8 @@ function setupEventListeners() {
     }
   });
 
-  // Desktop Menu Bar Buttons
-  document.getElementById("settings-btn").addEventListener("click", () => openSettingsModal("account"));
+  // Desktop Menu Bar Buttons (inline docked under persistent top header, matching Mobile!)
+  document.getElementById("settings-btn").addEventListener("click", () => openSettingsModal("account", { asPage: true }));
   document.getElementById("acct-settings-subtabs")?.addEventListener("click", (e) => {
     const tab = e.target.closest("[data-settings-tab]");
     if (!tab) return;
@@ -5717,7 +5732,7 @@ function setupEventListeners() {
 
   document.getElementById("add-recipe-btn").addEventListener("click", () => {
     editorContext = { mode: "personal", targetId: null };
-    openEditorModal(null);
+    openEditorModal(null, { asPage: true });
   });
 
   // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Explore | New | Account
@@ -9435,24 +9450,33 @@ function syncFloatingOrbsVisibility() {
   const inExplore = !isNewPage && !isAcctPage && state.activeCategory === "Community";
   const inCookbook = !isNewPage && !isAcctPage && state.activeCategory !== "Community";
 
-  // 1. Cook orb: ONLY visible when there is an active cooking dish!
-  const hasCookSession = Boolean(cookState?.sessions?.length > 0);
-  document.getElementById("floating-cook-btn")?.classList.toggle("is-hidden-ctx", !hasCookSession);
+  const chatOpen = !document.getElementById("worldchat-popover")?.classList.contains("hidden");
+  const radioOpen = !document.getElementById("radio-expanded")?.classList.contains("hidden");
+  const cornerPanelOpen = chatOpen || radioOpen;
 
-  // 2. Chat orb: ALWAYS visible on Explore; on other tabs ONLY when unread messages arrive or popover open!
+  // Hide ALL right-side floating orbs whenever Worldchat or FireRadio is open!
+  document.getElementById("floating-trio")?.classList.toggle("is-panel-open", cornerPanelOpen);
+
+  // 1. Cook orb: ONLY visible when there is an active cooking dish (and no corner panel open)!
+  const hasCookSession = Boolean(cookState?.sessions?.length > 0);
+  document.getElementById("floating-cook-btn")?.classList.toggle("is-hidden-ctx", cornerPanelOpen || !hasCookSession);
+
+  // 2. Chat orb: ALWAYS visible on Explore; on other tabs ONLY when unread messages arrive (and never when Chat/Radio open)!
   const wcBadgeEl = document.getElementById("worldchat-unread-badge");
   const unreadNum = wcBadgeEl && !wcBadgeEl.classList.contains("hidden")
     ? (parseInt(wcBadgeEl.textContent, 10) || 1)
     : 0;
-  const chatOpen = !document.getElementById("worldchat-popover")?.classList.contains("hidden");
-  const showChat = inExplore || unreadNum > 0 || chatOpen;
+  const showChat = !cornerPanelOpen && (inExplore || unreadNum > 0);
   document.getElementById("floating-chat-btn")?.classList.toggle("is-hidden-ctx", !showChat);
 
-  // 3. Search orb (bottom-left): ONLY on Dishes & Favorites (mobile CSS hides on desktop!)
+  // 3. Radio orb: ALWAYS visible except when Chat/Radio panel is open!
+  document.getElementById("radio-mini-btn")?.classList.toggle("is-hidden-ctx", cornerPanelOpen);
+
+  // 4. Search orb (bottom-left): ONLY on Dishes & Favorites (mobile CSS hides on desktop!)
   document.getElementById("floating-search-btn")?.classList.toggle("is-hidden-tab", !inCookbook);
   if (!inCookbook) closeMobileSearchPopover({ restoreFocus: false });
 
-  // 4. Header View dropdown: hidden in Explore, New & Account
+  // 5. Header View dropdown: hidden in Explore, New & Account
   document.getElementById("view-dropdown")?.classList.toggle("hidden", !inCookbook);
 }
 
@@ -9865,13 +9889,17 @@ function renderAdminReviewQueue() {
   // Floating left Cook Assistant button
   document.getElementById("floating-cook-btn")?.addEventListener("click", () => openCookMode(null));
 
-  // Desktop centered sliding nav (Dishes | Favorites | Community)
+  // Desktop centered sliding nav (Dishes | Favorites | Explore)
   document.getElementById("desktop-sliding-nav")?.addEventListener("click", (e) => {
     const tab = e.target.closest("[data-nav-tab]");
     if (!tab) return;
+    if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
+    if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
     state.activeCategory = tab.dataset.navTab;
     renderCategories();
     renderRecipeGrid();
+    if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+    if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
     if (state.activeCategory === "Community" && !communityState.loadedOnce) {
       loadCommunityFeed({ reset: true });
     }
@@ -10762,66 +10790,124 @@ async function getBbcGoodFoodRecipes() {
   return __bbcPromise;
 }
 
-// 2. Openverse Free Zero-Key CORS Image Search (for #photo-url-input + missing Wiki photos!)
+// 2. Culinary-First Free Zero-Key Image Search (TheMealDB → Local → Wikimedia → Food-Strict Openverse!)
+const PHOTO_STRICT_REJECT_RE = /butcher|shop|store|market|supermarket|grocery|canned|tin\b|tins\b|packaging|package|box\b|label|brand|logo|icon|sign|restaurant|storefront|building|truck|van\b|street|factory|warehouse|carcass|slaughter|diagram|chart|map\b|flag\b|portrait|chef|emeril|person|people|face|selfie|author|host|tv\b|book|cover|poster|svg|menu|armour|potted|spam\b/i;
+const PHOTO_FOOD_HINT_RE = /dish|food|meal|recipe|plate|bowl|cooked|grilled|fried|roasted|baked|steak|beef|pork|lamb|chicken|salmon|fish|shrimp|soup|stew|salad|pasta|noodle|rice|curry|burger|taco|pizza|dessert|cake|cookie|bread|sauce|bbq|barbecue|braised|seared|roasted|saute/i;
+
+function mapGenericIngredientQueries(cleanQ) {
+  const low = cleanQ.toLowerCase();
+  if (/^(meat|meats|red meat)$/.test(low)) return ["beef", "pork", "lamb"];
+  if (/^(seafood|fish)$/.test(low)) return ["salmon", "shrimp", "fish"];
+  if (/^(veggie|vegetable|vegetables|vegetarian)$/.test(low)) return ["mushroom", "eggplant", "tofu"];
+  if (/^(noodle|noodles)$/.test(low)) return ["noodles", "pasta", "ramen"];
+  return [cleanQ];
+}
+
 async function searchOpenversePhotos(query, limit = 8) {
   const q = String(query || "").trim();
   if (!q) return [];
-  const cleanQ = q.replace(/\bfood\b/gi, "").trim() || q;
+  const cleanQ = q.replace(/\b(food|recipe|dish|meal|cooked)\b/gi, "").trim() || q;
+  const lowQ = cleanQ.toLowerCase();
+  const stopWords = new Set(["the", "and", "with", "for", "from", "food", "recipe", "dish", "meal", "cooked"]);
+  const kw = lowQ.replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter((w) => w.length > 2 && !stopWords.has(w));
   const results = [];
   const seen = new Set();
   const pushHit = (hit) => {
-    if (!hit?.thumb || !/^https:\/\//i.test(hit.thumb) || seen.has(hit.thumb)) return;
-    seen.add(hit.thumb);
-    results.push(hit);
+    const thumb = String(hit?.thumb || hit?.url || "").trim();
+    if (!thumb || !/^https:\/\//i.test(thumb) || seen.has(thumb)) return;
+    if (/\.svg($|\?)/i.test(thumb)) return;
+    if (PHOTO_STRICT_REJECT_RE.test(thumb)) return;
+    seen.add(thumb);
+    results.push({ title: hit.title || cleanQ, thumb, url: thumb });
+  };
+  const abortAfter = (ms) => {
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
   };
 
-  // 1. Openverse (try with 3.5s timeout so slow/blocked Openverse never hangs!)
+  // 1. TheMealDB curated real plated dish search (fastest & most appetizing!)
   try {
-    const c = new AbortController();
-    const tm = setTimeout(() => c.abort(), 3500);
-    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=${limit}&mature=false`, { signal: c.signal });
-    clearTimeout(tm);
-    if (r.ok) {
-      const d = await r.json();
-      (d.results || []).forEach((it) => pushHit({ title: it.title || cleanQ, thumb: it.thumbnail || it.url || "", url: it.thumbnail || it.url || "" }));
+    const sRes = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(cleanQ)}`, { signal: abortAfter(3500) });
+    if (sRes.ok) {
+      const d = await sRes.json();
+      (d.meals || []).slice(0, limit).forEach((m) => {
+        if (m.strMealThumb) pushHit({ title: m.strMeal || cleanQ, thumb: m.strMealThumb });
+      });
     }
   } catch (_) {}
 
-  // 2. TheMealDB fast real food photo fallback!
+  // 1b. Generic single-word ingredient boost (e.g. "meat" -> beef/pork/lamb plated meals!)
+  if (results.length < limit) {
+    const ingTerms = mapGenericIngredientQueries(cleanQ);
+    await Promise.all(
+      ingTerms.slice(0, 3).map(async (ing) => {
+        try {
+          const r = await fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?i=${encodeURIComponent(ing)}`, { signal: abortAfter(3500) });
+          if (!r.ok) return;
+          const d = await r.json();
+          (d.meals || []).slice(0, 4).forEach((m) => {
+            if (m.strMealThumb) pushHit({ title: m.strMeal || ing, thumb: m.strMealThumb });
+          });
+        } catch (_) {}
+      })
+    );
+  }
+
+  // 2. Local saved/classic FireRecipe photos matching query
+  if (results.length < limit && Array.isArray(state?.recipes)) {
+    state.recipes.forEach((r) => {
+      if (!r?.photo || !/^https:\/\//i.test(r.photo)) return;
+      const hay = `${r.title || ""} ${r.category || ""} ${(r.tags || []).join(" ")}`.toLowerCase();
+      if (hay.includes(lowQ) || (kw.length > 0 && kw.some((w) => hay.includes(w)))) {
+        pushHit({ title: r.title, thumb: r.photo });
+      }
+    });
+  }
+
+  // 3. Wikimedia Commons cooked-dish thumbnail fallback (strictly rejects shops/tins/portraits!)
   if (results.length < limit) {
     try {
-      const d = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(cleanQ)}`).then((r) => r.json());
-      (d.meals || []).slice(0, 6).forEach((m) => {
-        if (m.strMealThumb) pushHit({ title: m.strMeal || cleanQ, thumb: m.strMealThumb, url: m.strMealThumb });
+      const wmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanQ + " cooked dish meal")}&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=500&format=json&origin=*`;
+      const d = await fetch(wmUrl, { signal: abortAfter(3800) }).then((r) => r.json());
+      Object.values(d?.query?.pages || {}).forEach((p) => {
+        const info = p?.imageinfo?.[0];
+        const mime = info?.mime || "";
+        const titleTxt = String(p?.title || "").replace(/^File:/i, "");
+        const tUrl = info?.thumburl || info?.url || "";
+        if (!/^image\/(jpeg|png|webp)$/i.test(mime)) return;
+        if (!tUrl || PHOTO_STRICT_REJECT_RE.test(titleTxt)) return;
+        pushHit({ title: titleTxt, thumb: tUrl });
       });
     } catch (_) {}
   }
 
-  // 3. Wikimedia Commons food-safe thumbnail fallback!
+  // 4. Openverse strictly food-filtered fallback (only if still fewer than limit hits!)
   if (results.length < limit) {
     try {
-      const wmUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanQ + " dish food")}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`;
-      const d = await fetch(wmUrl).then((r) => r.json());
-      const pages = Object.values(d?.query?.pages || {});
-      pages.forEach((p) => {
-        const info = p?.imageinfo?.[0];
-        const tUrl = info?.thumburl || info?.url || "";
-        if (tUrl && !/\.svg($|\?)|portrait|chef|logo|map|flag/i.test(tUrl)) {
-          pushHit({ title: p.title?.replace(/^File:/i, "") || cleanQ, thumb: tUrl, url: tUrl });
-        }
-      });
+      const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(cleanQ + " cooked dish meal")}&page_size=14&mature=false`, { signal: abortAfter(3500) });
+      if (r.ok) {
+        const d = await r.json();
+        (d.results || []).forEach((it) => {
+          const meta = `${it.title || ""} ${(it.tags || []).map((t) => t.name || t).join(" ")}`.toLowerCase();
+          if (PHOTO_STRICT_REJECT_RE.test(meta)) return;
+          if (!PHOTO_FOOD_HINT_RE.test(meta)) return;
+          if (kw.length > 0 && !kw.some((w) => meta.includes(w)) && !/^(meat|seafood|fish|veggie)$/.test(lowQ)) return;
+          pushHit({ title: it.title || cleanQ, thumb: it.thumbnail || it.url || "" });
+        });
+      }
     } catch (_) {}
   }
 
   return results.slice(0, limit);
 }
 
-// Upgrade Wiki photo resolver to try Openverse first (zero Wikimedia 400/429!)
+// Keep Wiki photo resolver on the exact same culinary-first pipeline!
 const __origFetchBestWikiPhotoV27 = fetchBestWikiPhotoForDish;
 fetchBestWikiPhotoForDish = async function (title) {
   const cleanTitle = String(title || "").replace(/\([^)]*\)/g, "").trim();
-  const ov = await searchOpenversePhotos(`${cleanTitle} food`, 4);
-  if (ov.length > 0) return ov[0].thumb;
+  const hits = await searchOpenversePhotos(cleanTitle, 4);
+  if (hits.length > 0) return hits[0].thumb;
   return __origFetchBestWikiPhotoV27(title);
 };
 
@@ -10945,12 +11031,14 @@ function startGlobalWorldChatWatcher() {
 function openWorldChatPopover() {
   const pop = document.getElementById("worldchat-popover");
   if (!pop) return;
+  if (typeof closeRadioExpanded === "function") closeRadioExpanded({ restoreFocus: false });
   __wcPopoverOpen = true;
   __wcUnreadCount = 0;
   updateWcUnreadBadge();
   syncWcAdminButtons();
   syncScheduledAnnouncementUI();
   pop.classList.remove("hidden");
+  if (typeof syncFloatingOrbsVisibility === "function") syncFloatingOrbsVisibility();
   if (syncChatGuestState()) {
     startGlobalWorldChatWatcher();
     if (__socialState.chatMode === "friends") loadFriendsDirectory();
@@ -11125,7 +11213,7 @@ applyRemoteStarterDishesToLibrary = function (starters) {
   document.getElementById("admin-purge-expired-chat-btn")?.addEventListener("click", () => runChatPurge(true));
   document.getElementById("admin-purge-all-chat-btn")?.addEventListener("click", () => runChatPurge(false));
 
-  // Online Photo Search inside #photo-url-input (Openverse free zero-key API!)
+  // Online Photo Search inside #photo-url-input (Culinary-first + dead-image pruning!)
   const runEditorPhotoSearch = async () => {
     const inp = document.getElementById("photo-url-input");
     const box = document.getElementById("photo-search-results");
@@ -11142,10 +11230,10 @@ applyRemoteStarterDishesToLibrary = function (starters) {
       return;
     }
     box.classList.remove("hidden");
-    box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">Searching photos for "${escapeHtml(q)}"...</div>`;
-    const hits = await searchOpenversePhotos(`${q} food`, 8);
+    box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">Searching dish photos for "${escapeHtml(q)}"...</div>`;
+    const hits = await searchOpenversePhotos(q, 8);
     if (!hits.length) {
-      box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">No matching photos found. Try a simpler word!</div>`;
+      box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">No matching dish photos found. Try a simpler word!</div>`;
       return;
     }
     box.innerHTML = hits
@@ -11154,6 +11242,14 @@ applyRemoteStarterDishesToLibrary = function (starters) {
           `<button type="button" class="photo-pick-btn" data-pick-photo="${escapeHtml(h.thumb)}" title="${escapeHtml(h.title)}"><img src="${escapeHtml(h.thumb)}" alt="${escapeHtml(h.title)}" loading="lazy" /></button>`
       )
       .join("");
+    box.querySelectorAll("img").forEach((img) => {
+      img.addEventListener("error", () => {
+        img.closest(".photo-pick-btn")?.remove();
+        if (!box.querySelector(".photo-pick-btn")) {
+          box.innerHTML = `<div class="admin-empty-note" style="grid-column:1/-1;">No loadable dish photos found. Try another dish name!</div>`;
+        }
+      }, { once: true });
+    });
   };
   document.getElementById("photo-search-btn")?.addEventListener("click", runEditorPhotoSearch);
   document.getElementById("photo-url-input")?.addEventListener("keydown", (e) => {
@@ -11524,7 +11620,7 @@ fuzzyMatchWikiItem = function (item, q) {
 };
 
 // 3. Fast & Food-Strict Photo Resolver (3 concurrent workers + rejects chef portraits like Emeril!)
-const PHOTO_REJECT_RE = /chef|emeril|portrait|person|people|face|selfie|author|host|tv|live|show|book|cover|logo|icon|flag|sign|menu|restaurant|building|map|chart|diagram|cut|svg|poster/i;
+const PHOTO_REJECT_RE = /butcher|shop|store|market|supermarket|grocery|canned|tin\b|tins\b|packaging|package|box\b|label|brand|chef|emeril|portrait|person|people|face|selfie|author|host|tv|live|show|book|cover|logo|icon|flag|sign|menu|restaurant|building|truck|factory|map|chart|diagram|cut|svg|poster|armour|potted/i;
 
 fetchBestWikiPhotoForDish = async function (title) {
   const cleanTitle = String(title || "").replace(/\([^)]*\)/g, "").trim();
