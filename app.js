@@ -15,7 +15,7 @@ const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
 const DEFAULT_LIBRARIES = ["themealdb", "unitools", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
-const DEFAULT_COVER = "assets/default-dish.svg?v=40";
+const DEFAULT_COVER = "assets/default-dish.svg?v=41";
 
 function loadActiveLibraries() {
   try {
@@ -5329,7 +5329,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=40" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=41" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -5740,38 +5740,40 @@ function setupEventListeners() {
     const item = e.target.closest("[data-dock]");
     if (!item) return;
     const action = item.dataset.dock;
-    const closeDockedPages = () => {
-      closeMobileSearchPopover();
+    const closeAllTransientOverlays = () => {
+      closeMobileSearchPopover({ restoreFocus: false });
+      closeRecipeModal({ skipHistory: true, restoreFocus: false });
+      if (typeof closeAdminModal === "function") closeAdminModal({ fromPopstate: true });
+      if (typeof closeWorldChatPopover === "function") closeWorldChatPopover();
+      if (typeof closeRadioExpanded === "function") closeRadioExpanded({ restoreFocus: false });
       if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
       if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
     };
 
     if (action === "all") {
-      closeDockedPages();
+      closeAllTransientOverlays();
       state.activeCategory = "All";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "favorites") {
-      closeDockedPages();
+      closeAllTransientOverlays();
       state.activeCategory = "Favorites";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "community") {
-      closeDockedPages();
+      closeAllTransientOverlays();
       state.activeCategory = "Community";
       renderCategories();
       renderRecipeGrid();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (action === "add") {
-      closeMobileSearchPopover();
-      if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
+      closeAllTransientOverlays();
       editorContext = { mode: "personal", targetId: null };
       openEditorModal(null, { asPage: true });
     } else if (action === "account") {
-      closeMobileSearchPopover();
-      if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
+      closeAllTransientOverlays();
       openSettingsModal("account", { asPage: true });
     }
     if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
@@ -9754,7 +9756,7 @@ function renderWikiGrid() {
         ? `<span>${macros.kcal} kcal</span><span>${macros.pro}g protein</span>`
         : "";
       return `
-        <article class="wiki-card liquid-glass" data-wiki-title="${escapeHtml(it.strMeal)}">
+        <article class="wiki-card liquid-glass" data-wiki-idx="${idx}" data-wiki-title="${escapeHtml(it.strMeal)}">
           <div class="wiki-card-cover">
             <span class="wiki-lib-tag">${escapeHtml(libNames[it.source] || "Global")}</span>
             <img src="${escapeHtml(thumb)}" alt="${escapeHtml(it.strMeal)}" ${needsPhoto ? `data-wiki-photo-needed="${escapeHtml(it.strMeal)}"` : ""} loading="lazy" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
@@ -9763,9 +9765,6 @@ function renderWikiGrid() {
             <h3 class="wiki-card-title">${escapeHtml(trDish(it.strMeal))}</h3>
             <div class="wiki-card-meta">${escapeHtml(trDish(it.strArea || "Global"))} • ${escapeHtml(trCat(it.strCategory || "Dish"))}</div>
             <div class="wiki-card-macros">${macrosHtml}<span class="wiki-servings-tag">${defaultServings} ${escapeHtml(t("servingPlural", "servings"))}</span></div>
-            <div class="wiki-card-actions">
-              <button type="button" class="glass-btn glass-btn-sm glass-btn-accent" data-wiki-add-idx="${idx}">${escapeHtml(t("addToNew", "+ Add"))}</button>
-            </div>
           </div>
         </article>
       `;
@@ -9893,6 +9892,10 @@ function renderAdminReviewQueue() {
   document.getElementById("desktop-sliding-nav")?.addEventListener("click", (e) => {
     const tab = e.target.closest("[data-nav-tab]");
     if (!tab) return;
+    closeRecipeModal({ skipHistory: true, restoreFocus: false });
+    if (typeof closeAdminModal === "function") closeAdminModal({ fromPopstate: true });
+    if (typeof closeWorldChatPopover === "function") closeWorldChatPopover();
+    if (typeof closeRadioExpanded === "function") closeRadioExpanded({ restoreFocus: false });
     if (document.body.classList.contains("is-page-new")) closeEditorModal({ fromPopstate: true });
     if (document.body.classList.contains("is-page-account")) closeSettingsModal({ fromPopstate: true });
     state.activeCategory = tab.dataset.navTab;
@@ -9965,25 +9968,9 @@ function renderAdminReviewQueue() {
     if (typeof openWikiSurpriseModal === "function") openWikiSurpriseModal();
   });
   document.getElementById("wiki-grid")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-wiki-add-idx]");
-    if (btn) {
-      e.stopPropagation();
-      const item = wikiState._lastShown?.[Number(btn.dataset.wikiAddIdx)];
-      if (!item) return;
-      closeWikiOverlay();
-      const editorOpen = !document.getElementById("editor-modal")?.classList.contains("hidden");
-      if (!editorOpen) {
-        openEditorModal(null);
-        setTimeout(() => applyWorldMealToEditor(item), 180);
-      } else {
-        applyWorldMealToEditor(item);
-      }
-      return;
-    }
     const card = e.target.closest(".wiki-card");
     if (!card) return;
-    const addInside = card.querySelector("[data-wiki-add-idx]");
-    const item = addInside ? wikiState._lastShown?.[Number(addInside.dataset.wikiAddIdx)] : null;
+    const item = wikiState._lastShown?.[Number(card.dataset.wikiIdx)];
     if (item && typeof openWikiDishPreview === "function") {
       openWikiDishPreview(item);
     }
@@ -13260,6 +13247,8 @@ function setEditorPage(idx) {
     t.classList.toggle("active", act);
     t.setAttribute("aria-selected", String(act));
   });
+  const stepSlider = document.getElementById("editor-step-slider");
+  if (stepSlider) stepSlider.style.transform = `translateX(${clamped * 100}%)`;
   const prevBtn = document.getElementById("editor-prev-btn");
   const nextBtn = document.getElementById("editor-next-btn");
   const saveBtn = document.getElementById("save-recipe-btn");
