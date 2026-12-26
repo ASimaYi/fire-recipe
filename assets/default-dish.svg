@@ -1,45 +1,90 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
   <defs>
-    <radialGradient id="tableBg" cx="50%" cy="45%" r="72%">
-      <stop offset="0%" stop-color="#3A241B" />
-      <stop offset="65%" stop-color="#22140F" />
-      <stop offset="100%" stop-color="#140B08" />
+    <radialGradient id="slateBg" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#2c170f" />
+      <stop offset="55%" stop-color="#190d09" />
+      <stop offset="100%" stop-color="#0d0604" />
     </radialGradient>
-    <radialGradient id="warmSpot" cx="48%" cy="42%" r="48%">
-      <stop offset="0%" stop-color="#E87A3D" stop-opacity="0.34" />
+    <radialGradient id="emberAura" cx="46%" cy="56%" r="44%">
+      <stop offset="0%" stop-color="#ff7a2b" stop-opacity="0.42" />
+      <stop offset="45%" stop-color="#c94414" stop-opacity="0.18" />
       <stop offset="100%" stop-color="#000000" stop-opacity="0" />
     </radialGradient>
-    <linearGradient id="skilletRim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6A5B54" />
-      <stop offset="45%" stop-color="#2A221F" />
-      <stop offset="100%" stop-color="#4B3E38" />
+    <linearGradient id="panRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#241915" />
+      <stop offset="22%" stop-color="#c88352" />
+      <stop offset="48%" stop-color="#2f211c" />
+      <stop offset="78%" stop-color="#f0a870" />
+      <stop offset="100%" stop-color="#1c120e" />
     </linearGradient>
-    <radialGradient id="skilletWell" cx="44%" cy="38%" r="58%">
-      <stop offset="0%" stop-color="#352B27" />
-      <stop offset="75%" stop-color="#1A1412" />
-      <stop offset="100%" stop-color="#100C0B" />
+    <radialGradient id="oilPool" cx="48%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#5a3420" />
+      <stop offset="52%" stop-color="#271712" />
+      <stop offset="100%" stop-color="#130b08" />
     </radialGradient>
-    <linearGradient id="copperAccent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFD0AD" />
-      <stop offset="50%" stop-color="#C85A32" />
-      <stop offset="100%" stop-color="#6E2B13" />
+    <linearGradient id="handleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4e382e" />
+      <stop offset="50%" stop-color="#211714" />
+      <stop offset="100%" stop-color="#130c09" />
     </linearGradient>
+    <linearGradient id="flameGlow" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#ff621c" stop-opacity="0.58" />
+      <stop offset="50%" stop-color="#ffaa3d" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#ffe8a6" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="steamGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#ffe8d4" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#ffe8d4" stop-opacity="0" />
+    </linearGradient>
+    <filter id="softBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" />
+    </filter>
   </defs>
 
-  <rect width="800" height="500" fill="url(#tableBg)" />
-  <rect width="800" height="500" fill="url(#warmSpot)" />
+  <!-- Honed matte slate countertop with warm atmospheric glow -->
+  <rect width="800" height="500" fill="url(#slateBg)" />
+  <rect width="800" height="500" fill="url(#emberAura)" />
 
-  <!-- Cast Iron Handle -->
-  <path d="M525 250 L685 188 C705 180, 718 204, 698 214 L535 278 Z" fill="#1F1816" stroke="#53453F" stroke-width="3" />
-  <circle cx="684" cy="202" r="7" fill="#140B08" />
+  <!-- Soft flame halo licking behind cast-iron skillet -->
+  <g filter="url(#softBlur)">
+    <ellipse cx="320" cy="272" rx="68" ry="86" fill="url(#flameGlow)" />
+    <ellipse cx="428" cy="264" rx="76" ry="96" fill="url(#flameGlow)" />
+    <ellipse cx="378" cy="280" rx="110" ry="62" fill="#ff7324" opacity="0.24" />
+  </g>
 
-  <!-- 3D Cast Iron Skillet Shadow & Body -->
-  <ellipse cx="388" cy="266" rx="176" ry="170" fill="#090403" opacity="0.65" />
-  <circle cx="380" cy="250" r="168" fill="url(#skilletWell)" stroke="url(#skilletRim)" stroke-width="14" />
-  <circle cx="380" cy="250" r="144" fill="none" stroke="#4D3F39" stroke-width="2" opacity="0.55" />
+  <!-- Subtle rising aromatic steam wisps -->
+  <g fill="none" stroke="url(#steamGrad)" stroke-width="10" stroke-linecap="round">
+    <path d="M326 242 C308 192, 344 156, 326 108" />
+    <path d="M384 228 C406 172, 362 134, 386 82" />
+    <path d="M440 246 C422 198, 456 164, 438 118" />
+  </g>
 
-  <!-- Glowing Culinary Copper Ring & Herb Accents -->
-  <circle cx="380" cy="250" r="56" fill="none" stroke="url(#copperAccent)" stroke-width="3.5" opacity="0.65" />
-  <path d="M350 260 C362 232, 398 232, 410 260" fill="none" stroke="#7BA687" stroke-width="6" stroke-linecap="round" />
-  <path d="M362 246 C376 226, 392 228, 402 248" fill="none" stroke="#9CC4A6" stroke-width="4" stroke-linecap="round" />
+  <!-- Grounded skillet drop shadow -->
+  <ellipse cx="386" cy="348" rx="192" ry="38" fill="#060201" opacity="0.82" />
+
+  <!-- Blue-cyan gas burner ring peeking beneath pan -->
+  <ellipse cx="380" cy="336" rx="142" ry="26" fill="none" stroke="#4cb4ff" stroke-width="5" opacity="0.55" />
+
+  <!-- Riveted ergonomic handle extending right-upward -->
+  <path d="M528 294 L688 228 C706 220, 718 242, 698 252 L536 318 Z" fill="url(#handleGrad)" stroke="#9a6846" stroke-width="2" />
+  <circle cx="556" cy="296" r="4.5" fill="#d9a566" />
+  <circle cx="576" cy="288" r="4.5" fill="#d9a566" />
+  <circle cx="684" cy="242" r="6" fill="#0f0806" />
+
+  <!-- Deep 3D cast-iron skillet body -->
+  <path d="M204 282 L222 324 C242 356, 518 356, 538 324 L556 282 Z" fill="#18100d" stroke="#38251e" stroke-width="2" />
+  <!-- Skillet interior rim & glistening oiled sear surface -->
+  <ellipse cx="380" cy="282" rx="176" ry="44" fill="#1c1310" stroke="url(#panRim)" stroke-width="7" />
+  <ellipse cx="380" cy="282" rx="156" ry="34" fill="url(#oilPool)" />
+  <ellipse cx="362" cy="276" rx="88" ry="16" fill="#ffab61" opacity="0.14" />
+
+  <!-- Subtle glowing ember sparks -->
+  <g fill="#ffcf7d">
+    <circle cx="270" cy="212" r="2.8" opacity="0.78" />
+    <circle cx="312" cy="156" r="2.1" opacity="0.65" />
+    <circle cx="468" cy="198" r="3.1" opacity="0.82" />
+    <circle cx="496" cy="146" r="1.9" opacity="0.58" />
+    <circle cx="394" cy="118" r="2.2" opacity="0.7" />
+    <circle cx="242" cy="260" r="1.8" opacity="0.52" />
+  </g>
 </svg>
