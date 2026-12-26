@@ -15,7 +15,7 @@ const SETTINGS_KEY = "fireRecipe_settings_v1";
 const LIBRARIES_KEY = "fireRecipe_libraries_v1";
 const WALKTHROUGH_KEY = "fireRecipe_walkthrough_done_v1";
 const DEFAULT_LIBRARIES = ["themealdb", "unitools", "recipedb", "bbcgoodfood", "dummyjson", "sampleapis", "thecocktaildb", "fireclassics"];
-const DEFAULT_COVER = "assets/default-dish.svg";
+const DEFAULT_COVER = "assets/default-dish.svg?v=38";
 
 function loadActiveLibraries() {
   try {
@@ -3151,10 +3151,23 @@ function closeRecipeModal({ skipHistory = false, restoreFocus = true, fromPopsta
   if (restoreFocus) restoreOverlayFocus("recipe");
 }
 
-function openSettingsModal() {
+function setSettingsModalTab(tab = "account") {
+  const mode = tab === "settings" ? "settings" : "account";
+  document.querySelectorAll("[data-settings-tab]").forEach((b) => {
+    const act = b.dataset.settingsTab === mode;
+    b.classList.toggle("active", act);
+    b.setAttribute("aria-selected", String(act));
+  });
+  document.querySelectorAll("[data-settings-tab-panel]").forEach((p) => {
+    p.classList.toggle("hidden", p.dataset.settingsTabPanel !== mode);
+  });
+}
+
+function openSettingsModal(initialTab = "account") {
   closeViewDropdown();
   captureOverlayFocus("settings");
   syncSettingsControlsUI();
+  setSettingsModalTab(initialTab);
   const modal = document.getElementById("settings-modal");
   modal.classList.remove("hidden");
   document.body.style.overflow = "hidden";
@@ -5277,7 +5290,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=37" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=38" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -5313,7 +5326,7 @@ function closeMobileSearchPopover({ restoreFocus = false } = {}) {
   pop.classList.add("hidden");
   document.getElementById("cozy-radio").classList.remove("hidden-by-search");
   if (restoreFocus) {
-    restoreOverlayFocus("mobileSearch", document.querySelector('[data-dock="search"]'));
+    restoreOverlayFocus("mobileSearch", document.getElementById("floating-search-btn"));
   }
 }
 
@@ -5448,6 +5461,7 @@ function setupEventListeners() {
       mobilePop &&
       !mobilePop.classList.contains("hidden") &&
       !e.target.closest("#mobile-search-popover") &&
+      !e.target.closest("#floating-search-btn") &&
       !e.target.closest('[data-dock="search"]')
     ) {
       closeMobileSearchPopover({ restoreFocus: false });
@@ -5651,13 +5665,38 @@ function setupEventListeners() {
   });
 
   // Desktop Menu Bar Buttons
-  document.getElementById("settings-btn").addEventListener("click", openSettingsModal);
+  document.getElementById("settings-btn").addEventListener("click", () => openSettingsModal("account"));
+  document.getElementById("acct-settings-subtabs")?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-settings-tab]");
+    if (!tab) return;
+    setSettingsModalTab(tab.dataset.settingsTab);
+  });
+
+  // Left-side Floating Search Orb (Dishes & Favorites only!)
+  document.getElementById("floating-search-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = document.getElementById("mobile-search-popover");
+    const radio = document.getElementById("cozy-radio");
+    if (!pop) return;
+    const opening = pop.classList.contains("hidden");
+    if (opening) {
+      captureOverlayFocus("mobileSearch", e.currentTarget);
+      pop.classList.remove("hidden");
+      radio?.classList.add("hidden-by-search");
+      syncMobileSearchClearBtn();
+      if (typeof syncMobileSearchAboveKeyboard === "function") syncMobileSearchAboveKeyboard();
+      document.getElementById("mobile-search-input")?.focus();
+    } else {
+      closeMobileSearchPopover({ restoreFocus: true });
+    }
+  });
+
   document.getElementById("add-recipe-btn").addEventListener("click", () => {
     editorContext = { mode: "personal", targetId: null };
     openEditorModal(null);
   });
 
-  // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Community | Search | New
+  // Mobile 5-Tab Sliding Liquid Glass Dock: Dishes | Favorites | Explore | Account | New
   document.querySelector(".mobile-glass-dock").addEventListener("click", (e) => {
     const item = e.target.closest("[data-dock]");
     if (!item) return;
@@ -5680,23 +5719,10 @@ function setupEventListeners() {
       state.activeCategory = "Community";
       renderCategories();
       renderRecipeGrid();
-      if (!communityState.loadedOnce) loadCommunityFeed({ reset: true });
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (action === "search") {
-      const pop = document.getElementById("mobile-search-popover");
-      const radio = document.getElementById("cozy-radio");
-      const opening = pop.classList.contains("hidden");
-      if (opening) {
-        captureOverlayFocus("mobileSearch", item);
-        pop.classList.remove("hidden");
-        radio.classList.add("hidden-by-search");
-        syncMobileSearchClearBtn();
-        if (typeof syncMobileSearchAboveKeyboard === "function") syncMobileSearchAboveKeyboard();
-        document.getElementById("mobile-search-input").focus();
-      } else {
-        closeMobileSearchPopover({ restoreFocus: true });
-      }
-      if (typeof updateSlidingNavIndicators === "function") updateSlidingNavIndicators();
+    } else if (action === "account") {
+      closeMobileSearchPopover();
+      openSettingsModal("account");
     } else if (action === "add") {
       closeMobileSearchPopover();
       openEditorModal(null);
@@ -9387,25 +9413,31 @@ function updateSlidingNavIndicators() {
     });
   }
 
-  // Mobile 5-tab slider (Dishes=0, Favorites=1, Search=2, Explore=3, New=4)
+  // Mobile 5-tab slider (Dishes=0, Favorites=1, Explore=2, Account=3, New=4)
   const dock = document.getElementById("mobile-glass-dock");
   const dockSlider = document.getElementById("mobile-dock-slider");
   if (dock && dockSlider) {
-    const searchOpen = !document.getElementById("mobile-search-popover")?.classList.contains("hidden");
-    const activeDock = searchOpen
-      ? "search"
+    const settingsOpen = !document.getElementById("settings-modal")?.classList.contains("hidden");
+    const activeDock = settingsOpen
+      ? "account"
       : cat === "Favorites"
       ? "favorites"
       : cat === "Community"
       ? "community"
       : "all";
-    const dockOrder = ["all", "favorites", "search", "community", "add"];
+    const dockOrder = ["all", "favorites", "community", "account", "add"];
     const idx = Math.max(0, dockOrder.indexOf(activeDock));
     dockSlider.style.transform = `translateX(${idx * 100}%)`;
     dock.querySelectorAll(".dock-item").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.dock === activeDock);
     });
   }
+
+  // Toggle Left Floating Search Orb (ONLY Dishes & Favorites!) & Header View Dropdown (hide in Explore!)
+  const inExplore = cat === "Community";
+  document.getElementById("floating-search-btn")?.classList.toggle("is-hidden-tab", inExplore);
+  document.getElementById("view-dropdown")?.classList.toggle("hidden", inExplore);
+  if (inExplore) closeMobileSearchPopover({ restoreFocus: false });
 }
 
 // 4. Mobile Search Popover Keyboard Auto-Lift (visualViewport API)
@@ -10978,7 +11010,7 @@ applyRemoteStarterDishesToLibrary = function (starters) {
   });
   document.getElementById("close-worldchat-btn")?.addEventListener("click", closeWorldChatPopover);
 
-  // Admin inline Announcement Pin inside Worldchat
+  // Admin inline Announcement Pin inside Worldchat (simple 1-24h duration!)
   document.getElementById("wc-admin-pin-toggle")?.addEventListener("click", () => {
     const form = document.getElementById("wc-admin-pin-form");
     if (!form) return;
@@ -10988,19 +11020,20 @@ applyRemoteStarterDishesToLibrary = function (starters) {
   document.getElementById("wc-admin-pin-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = document.getElementById("admin-cfg-announcement-text")?.value.trim() || "";
-    const startVal = document.getElementById("admin-cfg-announcement-start")?.value || "";
-    const endVal = document.getElementById("admin-cfg-announcement-end")?.value || "";
+    const rawHrs = Number(document.getElementById("wc-pin-hours-select")?.value) || 6;
+    const hours = Math.max(1, Math.min(24, rawHrs));
+    const nowMs = Date.now();
     const patch = {
       announcementEnabled: Boolean(text),
       announcement: text,
-      announcementStartAt: startVal ? new Date(startVal).getTime() : null,
-      announcementEndAt: endVal ? new Date(endVal).getTime() : null
+      announcementStartAt: text ? nowMs : null,
+      announcementEndAt: text ? nowMs + hours * 60 * 60 * 1000 : null
     };
     try {
       await window.FireRecipeCloud.updateAppConfig(patch);
       applyGlobalAppConfig(patch);
       document.getElementById("wc-admin-pin-form")?.classList.add("hidden");
-      showToast(text ? "Announcement pinned!" : "Pin cleared.");
+      showToast(text ? `Pinned for ${hours}h!` : "Pin cleared.");
     } catch (err) {
       showToast(err.message || "Could not pin announcement.");
     }
@@ -13357,6 +13390,36 @@ function getCombinedFeedItems() {
   return merged;
 }
 
+let __feedRemoteLimit = 25;
+let __feedLoadingMore = false;
+let __feedLegacyMigratedOnce = false;
+
+function subscribeUnifiedFeed(viewerUid, isAdmin) {
+  if (__feedUnsub) {
+    try { __feedUnsub(); } catch (_) {}
+    __feedUnsub = null;
+  }
+  if (!window.FireRecipeCloud?.subscribeFeedPosts) return;
+  __feedUnsub = window.FireRecipeCloud.subscribeFeedPosts(
+    { viewerUid, isAdmin, limitCount: __feedRemoteLimit },
+    (posts) => {
+      __feedPosts = posts;
+      __feedLoadingMore = false;
+      saveFeedCache(posts);
+      renderFeedList();
+      document.getElementById("feed-loading-pill")?.classList.add("hidden");
+    },
+    (err) => {
+      __feedLoadingMore = false;
+      document.getElementById("feed-loading-pill")?.classList.add("hidden");
+      const list = document.getElementById("feed-list");
+      if (list && !getCombinedFeedItems().length) {
+        list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err || "Feed unlocks after publishing latest firestore.rules.")}</div>`;
+      }
+    }
+  );
+}
+
 function syncFeedPanelUI() {
   const ready = Boolean(authState.user && isUserApproved());
   document.getElementById("feed-guest-gate")?.classList.toggle("hidden", ready);
@@ -13373,32 +13436,36 @@ function syncFeedPanelUI() {
   // Paint instantly from cache while Firestore refreshes in the background!
   loadFeedCache();
 
-  // Silently fetch legacy communityRecipes once so they merge right into Feed
-  if (!communityState.loadedOnce && typeof loadCommunityFeed === "function") {
+  // One-time silent Admin migration of legacy communityRecipes into unified feedPosts!
+  const migKey = "fireRecipe_migratedCommToFeed_v38b";
+  if (
+    ready &&
+    authState.isAdmin &&
+    !__feedLegacyMigratedOnce &&
+    !localStorage.getItem(migKey) &&
+    window.FireRecipeCloud?.migrateLegacyCommunityToFeed
+  ) {
+    __feedLegacyMigratedOnce = true;
+    window.FireRecipeCloud.migrateLegacyCommunityToFeed(authState.user)
+      .then((res) => {
+        localStorage.setItem(migKey, "1");
+        if (res?.migrated > 0) {
+          showToast(`Migrated ${res.migrated} legacy recipe(s) to unified Feed!`);
+        }
+      })
+      .catch(() => {});
+  }
+
+  // Only load legacy communityRecipes once as a safety fallback if Feed has zero recipe posts yet
+  const hasMigratedRecipePost = __feedPosts.some((p) => Boolean(p.recipe?.title));
+  if (!hasMigratedRecipePost && !communityState.loadedOnce && typeof loadCommunityFeed === "function") {
     loadCommunityFeed({ reset: true }).then(() => renderFeedList()).catch(() => {});
   }
 
   const subKey = `${authState.user?.uid || "guest"}:${authState.isAdmin ? "1" : "0"}:${ready ? "1" : "0"}`;
-  if (__feedUnsub && __feedSubscribedKey !== subKey) {
-    __feedUnsub();
-    __feedUnsub = null;
-  }
-  if (!__feedUnsub && window.FireRecipeCloud?.subscribeFeedPosts) {
+  if (!__feedUnsub || __feedSubscribedKey !== subKey) {
     __feedSubscribedKey = subKey;
-    __feedUnsub = window.FireRecipeCloud.subscribeFeedPosts(
-      { viewerUid: ready ? authState.user.uid : "", isAdmin: ready && authState.isAdmin },
-      (posts) => {
-        __feedPosts = posts;
-        saveFeedCache(posts);
-        renderFeedList();
-      },
-      (err) => {
-        const list = document.getElementById("feed-list");
-        if (list && !getCombinedFeedItems().length) {
-          list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err || "Feed unlocks after publishing latest firestore.rules.")}</div>`;
-        }
-      }
-    );
+    subscribeUnifiedFeed(ready ? authState.user.uid : "", ready && authState.isAdmin);
   }
   renderFeedList();
 }
@@ -13882,6 +13949,138 @@ updateAccountUI = function () {
     const res = await window.FireRecipeCloud.purgeExpiredFeedPosts({ onlyExpired: true });
     showToast(`Purged ${res.deleted} expired feed post(s).`);
   });
+
+  // Close Feed Filter popover on outside click
+  document.addEventListener("click", (e) => {
+    const drawer = document.getElementById("feed-filter-drawer");
+    if (drawer && !drawer.classList.contains("hidden") && !e.target.closest("#feed-mini-bar-wrap")) {
+      drawer.classList.add("hidden");
+      document.getElementById("feed-toolbar-toggle-btn")?.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  // Infinite Scroll Sentinel (auto-loads older Feed posts with smooth spinner pill!)
+  const feedSentinel = document.getElementById("feed-scroll-sentinel");
+  if (feedSentinel && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        if (state.activeCategory !== "Community" || window.__exploreSubTab !== "feed") return;
+        const all = getFilteredFeedPosts();
+        const loadingPill = document.getElementById("feed-loading-pill");
+        if (all.length > __feedRenderLimit) {
+          loadingPill?.classList.remove("hidden");
+          setTimeout(() => {
+            __feedRenderLimit += 15;
+            renderFeedList();
+            loadingPill?.classList.add("hidden");
+          }, 260);
+        } else if (!__feedLoadingMore && __feedPosts.length >= __feedRemoteLimit && __feedRemoteLimit < 120) {
+          __feedLoadingMore = true;
+          loadingPill?.classList.remove("hidden");
+          __feedRemoteLimit = Math.min(120, __feedRemoteLimit + 25);
+          const ready = Boolean(authState.user && isUserApproved());
+          subscribeUnifiedFeed(ready ? authState.user.uid : "", ready && authState.isAdmin);
+        }
+      },
+      { rootMargin: "140px" }
+    );
+    io.observe(feedSentinel);
+  }
+
+  // Facebook-style iOS & Android Pull-to-Refresh (ONLY on main pages, NEVER inside modals/drawers!)
+  (function setupPullToRefresh() {
+    const indicator = document.getElementById("ptr-indicator");
+    if (!indicator) return;
+    let startY = 0;
+    let pulling = false;
+    let currentDist = 0;
+    const isAnyOverlayOpen = () => {
+      if (document.body.style.overflow === "hidden") return true;
+      const ids = [
+        "recipe-modal",
+        "editor-modal",
+        "settings-modal",
+        "auth-modal",
+        "admin-modal",
+        "cook-mode-overlay",
+        "worldchat-popover",
+        "chat-image-lightbox",
+        "mobile-search-popover",
+        "favdish-picker-modal",
+        "feed-audience-modal"
+      ];
+      return ids.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+    };
+
+    window.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length !== 1 || window.scrollY > 2 || isAnyOverlayOpen()) {
+          pulling = false;
+          return;
+        }
+        startY = e.touches[0].clientY;
+        currentDist = 0;
+        pulling = true;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchmove",
+      (e) => {
+        if (!pulling || e.touches.length !== 1 || window.scrollY > 2 || isAnyOverlayOpen()) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy <= 6) {
+          currentDist = 0;
+          indicator.classList.add("hidden");
+          return;
+        }
+        currentDist = Math.min(96, dy * 0.55);
+        indicator.classList.remove("hidden", "is-refreshing");
+        indicator.style.transform = `translate(-50%, ${currentDist - 60}px)`;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "touchend",
+      () => {
+        if (!pulling) return;
+        pulling = false;
+        if (currentDist >= 46) {
+          indicator.classList.add("is-refreshing");
+          setTimeout(() => {
+            window.location.reload();
+          }, 420);
+        } else {
+          indicator.style.transform = "translate(-50%, -64px)";
+          setTimeout(() => indicator.classList.add("hidden"), 200);
+        }
+        currentDist = 0;
+      },
+      { passive: true }
+    );
+  })();
+
+  // Sync Account dock dot with header dot
+  const _origSyncHeaderDot = typeof updateAccountUI === "function" ? updateAccountUI : null;
+  if (_origSyncHeaderDot) {
+    updateAccountUI = function () {
+      _origSyncHeaderDot();
+      const hdrDot = document.getElementById("settings-account-dot");
+      const dockDot = document.getElementById("dock-account-dot");
+      if (dockDot) {
+        const show = Boolean(authState.user);
+        dockDot.classList.toggle("hidden", !show);
+        if (hdrDot) dockDot.className = `account-dot ${hdrDot.classList.contains("is-admin") ? "is-admin" : ""} ${show ? "" : "hidden"}`;
+      }
+    };
+  }
 
   document.getElementById("feed-load-more-btn")?.addEventListener("click", () => {
     __feedRenderLimit += 15;
