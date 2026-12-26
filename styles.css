@@ -6719,149 +6719,47 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
-/* 2. Compact 3D Floating Utility Cluster (Bottom-Right: Cook | Worldchat | Mini Radio!) */
+/* 2. Unified Right-Side Floating Orb Stack (Cook | Chat | Radio)
+   ALL 3 orbs live inside #floating-trio flex column — overlap is impossible! */
 .floating-trio {
   position: fixed;
-  right: 16px;
-  bottom: 76px; /* stacked directly above mini 3D FireRadio orb! */
-  z-index: 79;
+  right: 18px;
+  bottom: 22px;
+  z-index: 165;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
 }
 
-.trio-orb {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  display: grid;
-  place-items: center;
-  color: #fff;
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1.32, 0.36, 1), box-shadow 0.2s ease;
-}
-
-.trio-orb:hover {
-  transform: translateY(-2px) scale(1.06);
-}
-
-.trio-orb:active {
-  transform: scale(0.92);
-}
-
-/* Tactile 3D Flame Orb (Cook Assistant) */
-.trio-orb-cook {
-  background: radial-gradient(circle at 30% 22%, #ff9d6a 0%, var(--accent-terracotta, #d45b30) 58%, #7a2610 100%);
-  box-shadow:
-    0 10px 22px rgba(180, 62, 24, 0.42),
-    inset 0 2px 3px rgba(255, 240, 224, 0.52),
-    inset 0 -3px 6px rgba(60, 14, 4, 0.52);
-}
-
-.trio-orb-cook.has-done-timer {
-  animation: cookUrgentPulse 0.85s ease-in-out infinite;
-}
-
-/* Tactile 3D Glass Speech Bubble (Worldchat) */
-.trio-orb-chat {
-  background: radial-gradient(circle at 28% 22%, #58b4e6 0%, #246fa8 60%, #103252 100%);
-  box-shadow:
-    0 10px 22px rgba(24, 96, 152, 0.42),
-    inset 0 2px 3px rgba(220, 246, 255, 0.5),
-    inset 0 -3px 6px rgba(8, 24, 44, 0.54);
-}
-
-.trio-orb .dock-cook-badge,
-.chat-unread-badge {
-  position: absolute;
-  top: -6px;
-  right: -5px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: #ffd166;
-  color: #2c170b;
-  font-size: 0.68rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
-}
-
-.chat-unread-badge {
-  background: #ff453a;
-  color: #fff;
-}
-
-/* Shrink collapsed FireRadio into matching 48x48 3D Mini Retro Dial Orb! */
-.cozy-radio.collapsed {
-  right: 16px !important;
-  bottom: 18px !important;
-}
-
-.cozy-radio.collapsed .radio-mini {
-  width: 48px !important;
-  height: 48px !important;
-  min-width: 48px !important;
-  padding: 0 !important;
-  border-radius: 16px !important;
-  display: grid !important;
-  place-items: center !important;
-  background: radial-gradient(circle at 30% 22%, #9a6642 0%, #4b2b18 62%, #241208 100%) !important;
-  border: 1px solid rgba(255, 224, 186, 0.36) !important;
-  box-shadow:
-    0 10px 22px rgba(24, 12, 6, 0.48),
-    inset 0 2px 3px rgba(255, 232, 200, 0.36),
-    inset 0 -3px 6px rgba(10, 4, 2, 0.62) !important;
-}
-
-.cozy-radio.collapsed .radio-mini-grille,
-.cozy-radio.collapsed .radio-mini-freq {
+.floating-trio.is-panel-open {
   display: none !important;
 }
 
-.cozy-radio.collapsed .radio-mini-body {
-  gap: 0 !important;
-  display: grid !important;
-  place-items: center !important;
+/* Keep #cozy-radio invisible/non-blocking when collapsed (mini orb lives in #floating-trio) */
+.cozy-radio {
+  position: fixed;
+  right: 18px;
+  bottom: 22px;
+  z-index: 180;
 }
 
-.cozy-radio.collapsed .radio-mini-dial {
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 50% !important;
-  padding: 0 !important;
-  display: grid !important;
-  place-items: center !important;
-  background: radial-gradient(circle, #1f120b 55%, #b98249 100%) !important;
-  border: 1.5px solid #d9a466 !important;
+.cozy-radio.collapsed {
+  pointer-events: none;
 }
 
-@media (max-width: 680px) {
-  .floating-trio {
-    right: 12px;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px);
-    gap: 8px;
-  }
-  .cozy-radio.collapsed {
-    right: 12px !important;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px) !important;
-  }
+.cozy-radio .radio-expanded {
+  pointer-events: auto;
 }
 
 /* 3. Floating Worldchat Popover Sheet */
 .worldchat-popover {
   position: fixed;
-  right: 74px;
-  bottom: 24px;
+  right: 18px;
+  bottom: 22px;
   width: min(370px, calc(100vw - 24px));
   max-height: min(520px, calc(100vh - 110px));
-  z-index: 130;
+  z-index: 180;
   border-radius: 22px;
   padding: 12px;
   display: flex;
@@ -6873,8 +6771,8 @@ input[type="search"]::-webkit-search-results-decoration {
 
 @media (min-width: 980px) {
   .worldchat-popover {
-    right: 112px !important;
-    bottom: 24px !important;
+    right: 18px !important;
+    bottom: 22px !important;
   }
 }
 
@@ -7089,31 +6987,32 @@ input[type="search"]::-webkit-search-results-decoration {
   }
 }
 
-/* V39: 54px Circular Smart Floating Orbs (Cook, Chat, Search, FireRadio!) */
+/* V40: Single Authoritative 54px Circular Orb Stack (Cook | Chat | FireRadio) */
 .floating-trio {
   position: fixed;
-  right: 12px;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 158px);
+  right: 18px;
+  bottom: 22px;
   z-index: 165;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
-#cozy-radio.collapsed {
-  right: 12px !important;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px) !important;
+.floating-trio.is-panel-open {
+  display: none !important;
 }
 
-@media (min-width: 681px) {
+@media (max-width: 680px) {
   .floating-trio {
-    bottom: 86px !important;
-    right: 18px !important;
+    right: 12px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px);
+    gap: 10px;
   }
-  #cozy-radio.collapsed {
-    right: 18px !important;
-    bottom: 22px !important;
+  .cozy-radio,
+  .worldchat-popover {
+    right: 12px !important;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px) !important;
   }
 }
 
@@ -7167,20 +7066,83 @@ input[type="search"]::-webkit-search-results-decoration {
   white-space: nowrap;
 }
 
-.glass-fab-pill #radio-led {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-}
-
 #floating-cook-btn.is-hidden-ctx,
-#floating-chat-btn.is-hidden-ctx {
+#floating-chat-btn.is-hidden-ctx,
+#radio-mini-btn.is-hidden-ctx {
   display: none !important;
 }
 
-/* V39: Mobile Bottom Dock stays pinned above docked New & Account pages! */
+/* V40: Unified Home Top Chrome for New & Account Pages (Mobile AND Desktop!) */
+.top-glass-header {
+  z-index: 200;
+}
+
+body.is-page-new main.main-content,
+body.is-page-account main.main-content {
+  display: none !important;
+}
+
+body.is-page-new #editor-modal,
+body.is-page-account #settings-modal {
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+  padding: 16px 20px 116px !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  align-items: stretch !important;
+}
+
+body.is-page-new #editor-modal.hidden,
+body.is-page-account #settings-modal.hidden {
+  display: none !important;
+}
+
+body.is-page-new #editor-modal .modal-card,
+body.is-page-account #settings-modal .modal-card {
+  max-width: 820px !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+  transform: none !important;
+  padding: 0 !important;
+}
+
+body.is-page-new #editor-modal .modal-sheet-header,
+body.is-page-account #settings-modal .modal-sheet-header {
+  display: none !important;
+}
+
+body.is-page-new #editor-modal .editor-content-pad,
+body.is-page-account #settings-modal .settings-content-pad {
+  padding: 0 !important;
+}
+
+body.is-page-new #editor-modal .editor-wizard-footer {
+  position: sticky !important;
+  bottom: 16px !important;
+  z-index: 120 !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--glass-border) !important;
+  padding: 10px 14px !important;
+  margin: 14px 0 0 !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34) !important;
+}
+
 @media (max-width: 680px) {
   #mobile-glass-dock {
     z-index: 220 !important;
@@ -7204,35 +7166,7 @@ input[type="search"]::-webkit-search-results-decoration {
 
   body.is-page-new #editor-modal,
   body.is-page-account #settings-modal {
-    padding: 0 !important;
-    background: var(--bg-page, #1a110d) !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    z-index: 150 !important;
-    align-items: stretch !important;
-  }
-
-  body.is-page-new #editor-modal .modal-card,
-  body.is-page-account #settings-modal .modal-card {
-    max-width: 100% !important;
-    width: 100% !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    border-radius: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px) !important;
-  }
-
-  body.is-page-new #editor-modal .modal-sheet-header,
-  body.is-page-account #settings-modal .modal-sheet-header {
-    display: none !important;
-  }
-
-  body.is-page-new #editor-modal .editor-content-pad,
-  body.is-page-account #settings-modal .settings-content-pad {
-    padding-top: max(16px, env(safe-area-inset-top)) !important;
-    padding-bottom: 72px !important;
+    padding: 12px 14px 176px !important;
   }
 
   body.is-page-new #editor-modal .editor-wizard-footer {
@@ -7241,11 +7175,9 @@ input[type="search"]::-webkit-search-results-decoration {
     right: 14px !important;
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px) !important;
     z-index: 215 !important;
-    border-radius: 18px !important;
-    border: 1px solid var(--glass-border-subtle) !important;
-    padding: 8px 12px !important;
     margin: 0 !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38) !important;
+    padding: 8px 12px !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42) !important;
   }
 }
 
@@ -7292,54 +7224,7 @@ input[type="search"]::-webkit-search-results-decoration {
   color: #fff;
 }
 
-/* Override v27 mini-orb radio styles into matching frosted Liquid-Glass pill with live frequency! */
-.cozy-radio.collapsed {
-  right: 14px !important;
-  bottom: 18px !important;
-}
-
-.cozy-radio.collapsed .radio-mini {
-  width: auto !important;
-  height: 40px !important;
-  min-width: 82px !important;
-  padding: 0 13px !important;
-  border-radius: var(--radius-pill) !important;
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  background: var(--glass-bg-strong) !important;
-  border: 1px solid var(--glass-border) !important;
-  color: var(--text-primary) !important;
-  box-shadow: var(--glass-shadow) !important;
-}
-
-.cozy-radio.collapsed .radio-mini-freq {
-  display: inline !important;
-  font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  color: var(--text-primary) !important;
-  letter-spacing: 0.01em !important;
-}
-
-.cozy-radio.collapsed .radio-led {
-  width: 7px !important;
-  height: 7px !important;
-  flex-shrink: 0 !important;
-}
-
-@media (max-width: 680px) {
-  .floating-trio {
-    right: 12px;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 124px);
-    gap: 7px;
-  }
-  .cozy-radio.collapsed {
-    right: 12px !important;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px) !important;
-  }
-}
+/* Duplicate v27 radio override removed in v40 (unified inside #floating-trio flex column!) */
 
 /* 3. Unified Explore -> Community | Wiki Sub-tabs & Embedded Wiki */
 .explore-subtabs {
