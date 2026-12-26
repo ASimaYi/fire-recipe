@@ -1200,6 +1200,9 @@ function getEffectiveServings(recipe) {
 }
 
 function findRecipeById(recipeId) {
+  if (window.__wikiPreviewRecipe && window.__wikiPreviewRecipe.id === recipeId) {
+    return window.__wikiPreviewRecipe;
+  }
   if (typeof communityState !== "undefined" && communityState.openPost && communityState.openPost.id === recipeId) {
     return communityState.openPost;
   }
@@ -3089,6 +3092,8 @@ function openRecipeModal(recipeId, { communityPost = null } = {}) {
 function closeRecipeModal({ skipHistory = false, restoreFocus = true, fromPopstate = false } = {}) {
   if (!state.openRecipeId && document.getElementById("recipe-modal").classList.contains("hidden")) return;
   state.openRecipeId = null;
+  window.__wikiPreviewRecipe = null;
+  window.__wikiPreviewItem = null;
   if (typeof communityState !== "undefined") communityState.openPost = null;
   document.getElementById("recipe-modal").classList.add("hidden");
   if (!getTopOpenModalEl()) document.body.style.overflow = "";
@@ -3126,9 +3131,13 @@ function closeSettingsModal({ fromPopstate = false } = {}) {
 }
 
 function renderRecipeModal() {
+  const wikiPrev = window.__wikiPreviewRecipe || null;
+  const isWikiView = Boolean(wikiPrev && wikiPrev.id === state.openRecipeId);
   const commPost = typeof communityState !== "undefined" ? communityState.openPost : null;
-  const isCommunityView = Boolean(commPost && commPost.id === state.openRecipeId);
-  const recipe = isCommunityView
+  const isCommunityView = Boolean(!isWikiView && commPost && commPost.id === state.openRecipeId);
+  const recipe = isWikiView
+    ? wikiPrev
+    : isCommunityView
     ? commPost
     : state.recipes.find((r) => r.id === state.openRecipeId);
   if (!recipe) return;
@@ -3204,7 +3213,19 @@ function renderRecipeModal() {
     <div class="modal-content">
       <div class="modal-action-bar">
         ${
-          isCommunityView
+          isWikiView
+            ? `
+          <button type="button" id="wiki-save-open-btn" class="glass-btn glass-btn-accent glass-btn-sm">
+            ${ICONS.bookmark} <span>+ Add to Cookbook</span>
+          </button>
+          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
+            <span>▶ YouTube</span>
+          </button>
+          <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
+            ${ICONS.share} <span>Share Recipe</span>
+          </button>
+        `
+            : isCommunityView
             ? `
           <button type="button" id="comm-save-open-btn" class="glass-btn glass-btn-accent glass-btn-sm">
             ${ICONS.bookmark} <span>Save to My Cookbook</span>
@@ -3212,8 +3233,11 @@ function renderRecipeModal() {
           <button type="button" id="comm-like-open-btn" class="glass-btn glass-btn-sm ${isLiked ? "is-liked" : ""}">
             ${isLiked ? ICONS.heartFilled : ICONS.heartOutline} <span>${recipe.likesCount || 0}</span>
           </button>
+          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
+            <span>▶ YouTube</span>
+          </button>
           <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.share} <span>Share PNG</span>
+            ${ICONS.share} <span>Share Recipe</span>
           </button>
           ${
             isAdminUser
@@ -3237,7 +3261,10 @@ function renderRecipeModal() {
         `
             : `
           <button type="button" id="share-open-recipe-btn" class="glass-btn glass-btn-sm">
-            ${ICONS.share} <span>Share PNG</span>
+            ${ICONS.share} <span>Share Recipe</span>
+          </button>
+          <button type="button" id="yt-open-recipe-btn" class="glass-btn glass-btn-sm">
+            <span>▶ YouTube</span>
           </button>
           <button type="button" id="publish-community-btn" class="glass-btn glass-btn-sm">
             ${ICONS.globe} <span>${alreadyShared ? "Update on Community" : "Share to Community"}</span>
@@ -5201,11 +5228,12 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=13" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=32" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
-        <div class="cook-timer-launch-row" style="justify-content:center;">
-          <button type="button" class="glass-btn" data-cook-action="share">${ICONS.share} <span>Share PNG</span></button>
+        <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="glass-btn glass-btn-accent" data-cook-action="victory-photo">Snap &amp; Share Victory</button>
+          <button type="button" class="glass-btn" data-cook-action="share">${ICONS.share} <span>Share Recipe</span></button>
           <button type="button" class="glass-btn" data-cook-action="restart">Cook Again</button>
         </div>
       </div>
@@ -5463,8 +5491,26 @@ function setupEventListeners() {
     }
 
     if (e.target.closest("#share-open-recipe-btn") && state.openRecipeId) {
-      const rec = findRecipeById(state.openRecipeId);
+      const rec =
+        (window.__wikiPreviewRecipe?.id === state.openRecipeId ? window.__wikiPreviewRecipe : null) ||
+        findRecipeById(state.openRecipeId);
       if (rec) shareRecipeAsPng(rec);
+      return;
+    }
+
+    if (e.target.closest("#yt-open-recipe-btn") && state.openRecipeId) {
+      const rec =
+        (window.__wikiPreviewRecipe?.id === state.openRecipeId ? window.__wikiPreviewRecipe : null) ||
+        findRecipeById(state.openRecipeId);
+      if (rec && typeof openYouTubeTutorialModal === "function") openYouTubeTutorialModal(rec.title);
+      return;
+    }
+
+    if (e.target.closest("#wiki-save-open-btn") && window.__wikiPreviewRecipe) {
+      const item = window.__wikiPreviewItem;
+      closeRecipeModal({ restoreFocus: false });
+      openEditorModal(null);
+      if (item) setTimeout(() => applyWorldMealToEditor(item), 160);
       return;
     }
 
@@ -6045,7 +6091,9 @@ function setupEventListeners() {
     const actionBtn = e.target.closest("[data-cook-action]");
     if (actionBtn) {
       if (actionBtn.dataset.cookAction === "share") shareRecipeAsPng(session.recipe);
-      else if (actionBtn.dataset.cookAction === "restart") {
+      else if (actionBtn.dataset.cookAction === "victory-photo" && typeof openVictoryPhotoModal === "function") {
+        openVictoryPhotoModal(session.recipe);
+      } else if (actionBtn.dataset.cookAction === "restart") {
         session.stepIndex = -1;
         session.prepChecked.clear();
         saveCookState();
@@ -9678,23 +9726,30 @@ function renderAdminReviewQueue() {
   document.getElementById("wiki-surprise-btn")?.addEventListener("click", async () => {
     await ensureWikiCatalogLoaded();
     if (!wikiState.catalog.length) return;
-    const pick = wikiState.catalog[Math.floor(Math.random() * wikiState.catalog.length)];
-    closeWikiOverlay();
-    openEditorModal(null);
-    setTimeout(() => applyWorldMealToEditor(pick), 160);
+    if (typeof openWikiSurpriseModal === "function") openWikiSurpriseModal();
   });
   document.getElementById("wiki-grid")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-wiki-add-idx]");
-    if (!btn) return;
-    const item = wikiState._lastShown?.[Number(btn.dataset.wikiAddIdx)];
-    if (!item) return;
-    closeWikiOverlay();
-    const editorOpen = !document.getElementById("editor-modal")?.classList.contains("hidden");
-    if (!editorOpen) {
-      openEditorModal(null);
-      setTimeout(() => applyWorldMealToEditor(item), 180);
-    } else {
-      applyWorldMealToEditor(item);
+    if (btn) {
+      e.stopPropagation();
+      const item = wikiState._lastShown?.[Number(btn.dataset.wikiAddIdx)];
+      if (!item) return;
+      closeWikiOverlay();
+      const editorOpen = !document.getElementById("editor-modal")?.classList.contains("hidden");
+      if (!editorOpen) {
+        openEditorModal(null);
+        setTimeout(() => applyWorldMealToEditor(item), 180);
+      } else {
+        applyWorldMealToEditor(item);
+      }
+      return;
+    }
+    const card = e.target.closest(".wiki-card");
+    if (!card) return;
+    const addInside = card.querySelector("[data-wiki-add-idx]");
+    const item = addInside ? wikiState._lastShown?.[Number(addInside.dataset.wikiAddIdx)] : null;
+    if (item && typeof openWikiDishPreview === "function") {
+      openWikiDishPreview(item);
     }
   });
 
@@ -11443,24 +11498,45 @@ function renderAvatarSmall(name, photoURL, cls = "wc-avatar", lastActiveAtMs = 0
 
 async function loadFriendsDirectory() {
   if (!authState.user?.uid || !isUserApproved()) return;
-  try {
-    if (authState.isAdmin && !__socialState.backfilledOnce && window.FireRecipeCloud?.backfillPublicProfilesFromUsers) {
-      __socialState.backfilledOnce = true;
-      await window.FireRecipeCloud.backfillPublicProfilesFromUsers();
-    }
-    const [profiles, rels] = await Promise.all([
-      window.FireRecipeCloud.fetchPublicProfiles(),
-      window.FireRecipeCloud.fetchFriendRelationships(authState.user.uid)
-    ]);
-    __socialState.profiles = profiles;
+  const errEl = document.getElementById("friends-error-note");
+  if (errEl) { errEl.classList.add("hidden"); errEl.textContent = ""; }
+  const errors = [];
+  if (authState.isAdmin && !__socialState.backfilledOnce && window.FireRecipeCloud?.backfillPublicProfilesFromUsers) {
+    __socialState.backfilledOnce = true;
+    await window.FireRecipeCloud.backfillPublicProfilesFromUsers().catch(() => {});
+  }
+  const [profRes, relRes] = await Promise.allSettled([
+    window.FireRecipeCloud.fetchPublicProfiles(),
+    window.FireRecipeCloud.fetchFriendRelationships(authState.user.uid)
+  ]);
+  if (profRes.status === "fulfilled") {
+    __socialState.profiles = profRes.value || [];
+    __socialState.loadedProfilesOnce = true;
+  } else {
+    console.warn("[FireRecipe Friends] publicProfiles failed:", profRes.reason);
+    errors.push(
+      /permission/i.test(String(profRes.reason?.message || profRes.reason?.code || ""))
+        ? "Chef list blocked by Firestore rules — publish latest firestore.rules in Firebase Console."
+        : "Could not load chef list."
+    );
+  }
+  if (relRes.status === "fulfilled") {
     __socialState.relationships = new Map();
-    rels.forEach((r) => {
+    (relRes.value || []).forEach((r) => {
       if (r.otherUid) __socialState.relationships.set(r.otherUid, r);
     });
-    __socialState.loadedProfilesOnce = true;
     updateFriendsPendingBadge();
-  } catch (err) {
-    console.warn("[FireRecipe Friends]", err);
+  } else {
+    console.warn("[FireRecipe Friends] friendRequests failed:", relRes.reason);
+    errors.push(
+      /permission/i.test(String(relRes.reason?.message || relRes.reason?.code || ""))
+        ? "Friend requests blocked by Firestore rules — publish latest firestore.rules in Firebase Console."
+        : "Could not load friend requests."
+    );
+  }
+  if (errEl && errors.length) {
+    errEl.textContent = errors.join(" ");
+    errEl.classList.remove("hidden");
   }
   renderFriendsDirectory();
 }
@@ -12075,5 +12151,587 @@ document.getElementById("walkthrough-skip-btn")?.addEventListener("click", () =>
     await window.FireRecipeCloud.deleteFriendChatMessage(btn.dataset.adminDelFcChat, btn.dataset.adminDelFcMsg).catch(() => {});
     showToast("Message deleted.");
     loadAdminChats();
+  });
+})();
+
+/* =========================================================
+   V32 ENGINE: WIKI DISH DETAIL PREVIEW, SURPRISE ME PICKER,
+   YOUTUBE TUTORIAL MODAL PLAYER, VICTORY ACHIEVEMENT FRAME
+   (AUTO-SAVE PNG + WORLDCHAT SHARE) & UNIVERSAL KEYBOARD LIFT
+   ========================================================= */
+
+window.__wikiPreviewRecipe = null;
+window.__wikiPreviewItem = null;
+
+async function buildPreviewFromWikiItem(item) {
+  let meal = { ...item };
+  if (meal.source === "themealdb-lite" && meal.idMeal) {
+    try {
+      const d = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idMeal)}`).then((r) => r.json());
+      if (d.meals && d.meals[0]) {
+        meal = { ...d.meals[0], strMealThumb: sanitizeHttpsImageUrl(d.meals[0].strMealThumb), source: "themealdb" };
+      }
+    } catch (_) {}
+  } else if (meal.source === "thecocktaildb-lite" && meal.idDrink) {
+    try {
+      const d = await fetch(`https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(meal.idDrink)}`).then((r) => r.json());
+      const dr = d.drinks?.[0];
+      if (dr) {
+        meal = {
+          ...dr,
+          source: "thecocktaildb",
+          strMeal: dr.strDrink,
+          strArea: dr.strAlcoholic || "Drink",
+          strCategory: "Drinks",
+          strMealThumb: sanitizeHttpsImageUrl(dr.strDrinkThumb)
+        };
+      }
+    } catch (_) {}
+  }
+
+  const cachedPhoto = typeof getCachedWikiPhoto === "function" ? getCachedWikiPhoto(meal.strMeal) : "";
+  const photo = meal.strMealThumb && meal.strMealThumb !== DEFAULT_COVER ? meal.strMealThumb : cachedPhoto || DEFAULT_COVER;
+  const enText = (v) => (v && typeof v === "object" ? v.en || v.ru || "" : String(v || ""));
+  let ingredients = [];
+  let steps = [];
+  let description = `${meal.strArea || "Global"} ${(meal.strCategory || "dish").toLowerCase()} from the FireRecipe Wiki.`;
+  let prepMinutes = 15;
+  let cookMinutes = 25;
+  let servings = Math.max(1, parseInt(meal.servings || meal.rawUnitools?.baseServings || meal.rawRecipeDb?.servings || meal.rawDummy?.servings || 4, 10) || 4);
+  let nutrition = null;
+
+  if (meal.source === "fireclassics" && Array.isArray(meal.ingredients)) {
+    ingredients = meal.ingredients.map((i) => ({ ...i }));
+    steps = (meal.steps || []).map((s) => (typeof s === "string" ? { text: s, timerMinutes: smartDetectTimerMinutes(s), tip: generateChefTipForStep(s) } : { ...s }));
+    prepMinutes = meal.prepMinutes || 15;
+    cookMinutes = meal.cookMinutes || 20;
+  } else if (meal.source === "unitools" && meal.rawUnitools) {
+    const r = meal.rawUnitools;
+    description = enText(r.summary) || description;
+    prepMinutes = Math.max(0, Number(r.prepMinutes) || 15);
+    cookMinutes = Math.max(0, Number(r.cookMinutes) || 25);
+    servings = Math.max(1, Number(r.baseServings) || 4);
+    ingredients = (Array.isArray(r.ingredients) ? r.ingredients : []).map((ing) => {
+      if (typeof ing === "string") {
+        const m = parseMeasureToMetric(ing, ing);
+        return { amount: m.amount, unit: m.unit, name: ing };
+      }
+      const name = enText(ing?.name || ing?.item || "Ingredient");
+      const m = parseMeasureToMetric(`${ing?.quantity ?? ing?.amount ?? 100} ${ing?.unit || "g"}`, name);
+      return { amount: m.amount, unit: m.unit, name };
+    });
+    const rawSteps = Array.isArray(r.steps)
+      ? r.steps.map((s) => (typeof s === "string" ? s : enText(s.text || s.instruction))).filter(Boolean)
+      : smartBreakDownSteps(enText(r.steps));
+    steps = rawSteps.map((text) => ({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }));
+    if (r.nutritionPerServing?.calories) {
+      const n = r.nutritionPerServing;
+      nutrition = {
+        kcal: Math.round(Number(n.calories) || 0),
+        protein: Math.round(Number(n.proteinG || n.protein) || 0),
+        fat: Math.round(Number(n.fatG || n.fat) || 0),
+        carbs: Math.round(Number(n.carbsG || n.carbs) || 0),
+        sugar: Math.round(Number(n.sugarG || n.sugar) || 0)
+      };
+    }
+  } else if (meal.source === "bbcgoodfood" && meal.rawBbc) {
+    const b = meal.rawBbc;
+    description = b.Description || description;
+    ingredients = (Array.isArray(b.Ingredients) ? b.Ingredients : []).map((line) => {
+      const m = parseMeasureToMetric(line, line);
+      return { amount: m.amount, unit: m.unit, name: line };
+    });
+    const rawSteps = Array.isArray(b.Method) ? b.Method : smartBreakDownSteps(String(b.Method || ""));
+    steps = rawSteps.map((text) => ({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }));
+  } else if (meal.source === "recipedb" && meal.rawRecipeDb) {
+    const r = meal.rawRecipeDb;
+    description = r.description || description;
+    ingredients = (Array.isArray(r.ingredients) ? r.ingredients : []).map((line) => {
+      const m = parseMeasureToMetric(String(line), String(line));
+      return { amount: m.amount, unit: m.unit, name: String(line) };
+    });
+    steps = smartBreakDownSteps(Array.isArray(r.directions) ? r.directions.join("\n") : String(r.directions || "")).map((text) => ({
+      text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text)
+    }));
+    if (r.calories) {
+      nutrition = {
+        kcal: Math.round(Number(r.calories) / servings),
+        protein: Math.round((Number(r.protein) || 0) / servings),
+        fat: Math.round((Number(r.fat) || 0) / servings),
+        carbs: Math.round((Number(r.carbs) || 0) / servings),
+        sugar: 0
+      };
+    }
+  } else if (meal.source === "dummyjson" && meal.rawDummy) {
+    const d = meal.rawDummy;
+    prepMinutes = Number(d.prepTimeMinutes) || 15;
+    cookMinutes = Number(d.cookTimeMinutes) || 20;
+    servings = Math.max(1, Number(d.servings) || 4);
+    ingredients = (d.ingredients || []).map((line) => {
+      const m = parseMeasureToMetric(line, line);
+      return { amount: m.amount, unit: m.unit, name: line };
+    });
+    steps = (d.instructions || []).map((text) => ({ text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text) }));
+  } else if (meal.source === "themealdb" || meal.source === "thecocktaildb") {
+    for (let i = 1; i <= 20; i++) {
+      const name = meal[`strIngredient${i}`]?.trim();
+      const meas = meal[`strMeasure${i}`]?.trim() || "";
+      if (!name) continue;
+      const m = parseMeasureToMetric(meas, name);
+      ingredients.push({ amount: m.amount, unit: m.unit, name });
+    }
+    steps = smartBreakDownSteps(meal.strInstructions || "").map((text) => ({
+      text, timerMinutes: smartDetectTimerMinutes(text), tip: generateChefTipForStep(text)
+    }));
+  }
+
+  if (!ingredients.length) ingredients = [{ amount: 100, unit: "g", name: meal.strMeal || "Main ingredient" }];
+  if (!steps.length) steps = [{ text: `Prepare and cook ${meal.strMeal || "this dish"} to taste.`, timerMinutes: 10, tip: "Taste and season before plating." }];
+
+  return {
+    id: `wiki-prev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    title: meal.strMeal || "World Dish",
+    description,
+    category: mapWorldCategory(meal.strCategory),
+    tags: Array.from(new Set([meal.strArea, meal.strCategory].filter(Boolean))),
+    prepMinutes,
+    cookMinutes,
+    servings,
+    photo,
+    nutrition,
+    ingredients,
+    steps
+  };
+}
+
+async function openWikiDishPreview(item) {
+  if (!item) return;
+  showToast(`Opening ${item.strMeal || "dish"}...`);
+  const previewRecipe = await buildPreviewFromWikiItem(item);
+  window.__wikiPreviewRecipe = previewRecipe;
+  window.__wikiPreviewItem = item;
+  if (typeof communityState !== "undefined") communityState.openPost = null;
+  state.openRecipeId = previewRecipe.id;
+  renderRecipeModal();
+  const modal = document.getElementById("recipe-modal");
+  modal?.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pushOverlayHistory("recipe");
+  focusInitialOverlayElement(modal, "#close-modal-btn");
+}
+
+// 2. Surprise Me Style & Nation Picker
+function openWikiSurpriseModal() {
+  const modal = document.getElementById("wiki-surprise-modal");
+  if (!modal) return;
+  const stSel = document.getElementById("surprise-style-select");
+  const arSel = document.getElementById("surprise-area-select");
+  if (stSel) stSel.value = wikiState.style || "";
+  if (arSel) arSel.value = wikiState.area || "";
+  modal.classList.remove("hidden");
+}
+
+function closeWikiSurpriseModal() {
+  document.getElementById("wiki-surprise-modal")?.classList.add("hidden");
+}
+
+// 3. Dedicated YouTube Recipe Tutorial Video List & Fullscreen Modal Player
+async function openYouTubeTutorialModal(dishTitle) {
+  const modal = document.getElementById("yt-tutorial-modal");
+  const resEl = document.getElementById("yt-tutorial-results");
+  const wrap = document.getElementById("yt-tutorial-player-wrap");
+  const iframe = document.getElementById("yt-tutorial-iframe");
+  const noteEl = document.getElementById("yt-tutorial-query-note");
+  const extLink = document.getElementById("yt-tutorial-ext-link");
+  if (!modal || !resEl) return;
+
+  const query = `${String(dishTitle || "").trim()} tutorial recipe`;
+  if (noteEl) noteEl.textContent = `Searching: "${query}"`;
+  if (extLink) extLink.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+  if (wrap) wrap.classList.add("hidden");
+  if (iframe) iframe.src = "";
+  resEl.innerHTML = `<div class="admin-empty-note">Searching YouTube tutorials...</div>`;
+  modal.classList.remove("hidden");
+
+  let pool = [];
+  try {
+    const cached = sessionStorage.getItem("fireRecipe_ytNode_v1");
+    if (cached) pool.push(JSON.parse(cached));
+  } catch (_) {}
+  try {
+    const c = new AbortController();
+    const tm = setTimeout(() => c.abort(), 2800);
+    const inv = await fetch("https://api.invidious.io/instances.json?sort_by=health", { signal: c.signal }).then((r) => r.json());
+    clearTimeout(tm);
+    if (Array.isArray(inv)) {
+      inv.forEach((entry) => {
+        const info = entry?.[1];
+        if (info && info.api && info.type === "https" && info.uri) {
+          pool.push({ type: "invidious", base: info.uri.replace(/\/$/, "") });
+        }
+      });
+    }
+  } catch (_) {}
+  [
+    { type: "invidious", base: "https://inv.nadeko.net" },
+    { type: "invidious", base: "https://invidious.nerdvpn.de" },
+    { type: "piped", base: "https://pipedapi.kavin.rocks" },
+    { type: "piped", base: "https://pipedapi.adminforge.de" },
+    { type: "piped", base: "https://pipedapi.ducks.party" },
+    { type: "piped", base: "https://api.piped.yt" }
+  ].forEach((n) => pool.push(n));
+  const seen = new Set();
+  pool = pool.filter((n) => {
+    if (!n?.base || seen.has(n.base)) return false;
+    seen.add(n.base);
+    return true;
+  }).slice(0, 8);
+
+  let videos = [];
+  for (const node of pool) {
+    try {
+      const c = new AbortController();
+      const tm = setTimeout(() => c.abort(), 3500);
+      const url =
+        node.type === "invidious"
+          ? `${node.base}/api/v1/search?q=${encodeURIComponent(query)}&type=video`
+          : `${node.base}/search?q=${encodeURIComponent(query)}&filter=videos`;
+      const r = await fetch(url, { signal: c.signal });
+      clearTimeout(tm);
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (node.type === "invidious" && Array.isArray(data)) {
+        videos = data
+          .filter((it) => it && it.videoId)
+          .slice(0, 8)
+          .map((it) => ({
+            id: it.videoId,
+            title: it.title || "Tutorial Video",
+            author: it.author || "YouTube",
+            thumb: it.videoThumbnails?.[0]?.url || `https://i.ytimg.com/vi/${it.videoId}/mqdefault.jpg`
+          }));
+      } else if (Array.isArray(data?.items)) {
+        videos = data.items
+          .map((it) => {
+            const vid = extractYouTubeVideoId(`https://youtube.com${it.url || ""}`);
+            return vid
+              ? { id: vid, title: it.title || "Tutorial Video", author: it.uploaderName || "YouTube", thumb: it.thumbnail || `https://i.ytimg.com/vi/${vid}/mqdefault.jpg` }
+              : null;
+          })
+          .filter(Boolean)
+          .slice(0, 8);
+      }
+      if (videos.length) {
+        try { sessionStorage.setItem("fireRecipe_ytNode_v1", JSON.stringify(node)); } catch (_) {}
+        break;
+      }
+    } catch (_) {}
+  }
+
+  if (!videos.length) {
+    resEl.innerHTML = `<div class="admin-empty-note">Search nodes are busy right now. Tap <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(query)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-terracotta);font-weight:700;">Open YouTube ↗</a> to watch tutorials directly!</div>`;
+    return;
+  }
+  resEl.innerHTML = videos
+    .map(
+      (v) => `
+    <button type="button" class="yt-tut-item" data-yt-tut-id="${escapeHtml(v.id)}">
+      <img src="${escapeHtml(v.thumb)}" alt="" loading="lazy" />
+      <div class="yt-tut-info">
+        <strong>${escapeHtml(v.title)}</strong>
+        <small>${escapeHtml(v.author)}</small>
+      </div>
+    </button>`
+    )
+    .join("");
+}
+
+function closeYouTubeTutorialModal() {
+  const iframe = document.getElementById("yt-tutorial-iframe");
+  if (iframe) iframe.src = "";
+  document.getElementById("yt-tutorial-player-wrap")?.classList.add("hidden");
+  document.getElementById("yt-tutorial-modal")?.classList.add("hidden");
+}
+
+// 4. Dish Complete! Polaroid / Chef-Badge Victory Photo Frame & Achievements
+const VICTORY_COUNT_KEY = "fireRecipe_cookCount_v1";
+const __victoryState = {
+  recipe: null,
+  imgEl: null,
+  achievement: "First Flame Chef"
+};
+
+function computeVictoryAchievement(recipe) {
+  let count = 0;
+  try {
+    count = Number(localStorage.getItem(VICTORY_COUNT_KEY) || "0") || 0;
+  } catch (_) {}
+  const nextCount = count + 1;
+  try { localStorage.setItem(VICTORY_COUNT_KEY, String(nextCount)); } catch (_) {}
+  const hour = new Date().getHours();
+  if (nextCount === 1) return "First Flame Chef";
+  if (hour >= 22 || hour < 5) return "Midnight Chef";
+  if (/dessert|sweet|cake|cookie/i.test(recipe?.category || "")) return "Sweet Artist";
+  if ((recipe?.cookMinutes || 0) <= 20 && (recipe?.prepMinutes || 0) <= 15) return "Quick Fire Pro";
+  if (nextCount >= 10) return "Kitchen Legend";
+  if (nextCount >= 5) return "Skillet Master";
+  if (nextCount >= 3) return "Rising Line Cook";
+  return "Home Chef Star";
+}
+
+function renderVictoryCanvasFrame() {
+  const canvas = document.getElementById("victory-photo-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+  const rec = __victoryState.recipe;
+  const chefName = authState.user?.displayName || "FireRecipe Chef";
+  const nowStr = new Date().toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  // Warm cozy Polaroid background gradient
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#fff8f1");
+  bg.addColorStop(1, "#f3e5d8");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer cute border trim
+  ctx.strokeStyle = "#d45b30";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(22, 22, W - 44, H - 44);
+
+  // Top Header Ribbon (Brand + Date/Time + Achievement)
+  ctx.fillStyle = "#2b1912";
+  ctx.fillRect(54, 54, W - 108, 128);
+  ctx.fillStyle = "#f97316";
+  ctx.font = "bold 40px Georgia, serif";
+  ctx.fillText("FireRecipe", 88, 114);
+  ctx.fillStyle = "#f5e6d8";
+  ctx.font = "600 24px -apple-system, sans-serif";
+  ctx.fillText(nowStr, 88, 152);
+
+  // Right-aligned Achievement Badge Pill inside header
+  const ach = __victoryState.achievement;
+  ctx.font = "bold 25px -apple-system, sans-serif";
+  const badgeW = Math.min(440, ctx.measureText(ach).width + 58);
+  ctx.fillStyle = "#d45b30";
+  ctx.beginPath();
+  ctx.roundRect(W - 88 - badgeW, 84, badgeW, 64, 32);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(ach, W - 88 - badgeW + 28, 125);
+
+  // Dish Photo Window
+  const px = 54, py = 204, pw = W - 108, ph = 820;
+  ctx.fillStyle = "#1c120d";
+  ctx.fillRect(px, py, pw, ph);
+  const img = __victoryState.imgEl;
+  if (img && img.width && img.height) {
+    const scale = Math.max(pw / img.width, ph / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, py, pw, ph);
+    ctx.clip();
+    ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.font = "600 32px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Tap Take Photo or Choose Photo above!", W / 2, py + ph / 2);
+    ctx.textAlign = "left";
+  }
+
+  // Bottom Polaroid Caption Area (auto-scale title font so long names fit cleanly!)
+  ctx.fillStyle = "#24140e";
+  const dishTitle = String(rec?.title || "Homemade Masterpiece");
+  let titleSize = 44;
+  ctx.font = `bold ${titleSize}px Georgia, serif`;
+  while (titleSize > 26 && ctx.measureText(dishTitle).width > W - 128) {
+    titleSize -= 2;
+    ctx.font = `bold ${titleSize}px Georgia, serif`;
+  }
+  ctx.fillText(dishTitle, 64, 1110);
+  ctx.fillStyle = "#7a5340";
+  ctx.font = "600 28px -apple-system, sans-serif";
+  ctx.fillText(`Cooked by ${chefName} • Completed!`, 64, 1165);
+  ctx.fillStyle = "#d45b30";
+  ctx.font = "700 24px -apple-system, sans-serif";
+  ctx.fillText(`Awarded: ${ach}`, 64, 1218);
+  ctx.fillStyle = "#9c7b6a";
+  ctx.font = "500 22px -apple-system, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("asimayi.github.io/fire-recipe", W - 64, 1218);
+  ctx.textAlign = "left";
+}
+
+function openVictoryPhotoModal(recipe) {
+  __victoryState.recipe = recipe || null;
+  __victoryState.imgEl = null;
+  __victoryState.achievement = computeVictoryAchievement(recipe);
+  const pill = document.getElementById("victory-achievement-pill");
+  if (pill) pill.textContent = `🏅 ${__victoryState.achievement}`;
+  document.getElementById("victory-photo-modal")?.classList.remove("hidden");
+  renderVictoryCanvasFrame();
+  // Preload dish's cover photo ONLY if data URI or same-origin (avoids CORS error & tainted PNG canvas!)
+  const pSrc = recipe?.photo || "";
+  if (pSrc && (pSrc.startsWith("data:image/") || pSrc.startsWith("assets/") || pSrc.startsWith(location.origin))) {
+    const im = new Image();
+    im.onload = () => {
+      if (!__victoryState.imgEl) {
+        __victoryState.imgEl = im;
+        renderVictoryCanvasFrame();
+      }
+    };
+    im.src = pSrc;
+  }
+}
+
+function downloadVictoryPng() {
+  const canvas = document.getElementById("victory-photo-canvas");
+  if (!canvas) return;
+  try {
+    const a = document.createElement("a");
+    const slug = String(__victoryState.recipe?.title || "dish").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32);
+    a.download = `firerecipe-${slug}.png`;
+    a.href = canvas.toDataURL("image/png");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Saved Victory PNG to your device!");
+  } catch (_) {
+    showToast("Tap Take Photo or Choose Photo first so your browser allows PNG export!");
+  }
+}
+
+// 5. Universal Mobile Keyboard Auto-Lift (ALL inputs / textareas / modals!)
+(function setupUniversalKeyboardLift() {
+  const updateKbInset = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty("--kb-inset", `${kb}px`);
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", updateKbInset);
+    window.visualViewport.addEventListener("scroll", updateKbInset);
+  }
+  document.addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    if (el.type === "checkbox" || el.type === "radio" || el.type === "range" || el.type === "file") return;
+    const scrollIntoSafeZone = () => {
+      updateKbInset();
+      try {
+        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+      } catch (_) {}
+    };
+    setTimeout(scrollIntoSafeZone, 90);
+    setTimeout(scrollIntoSafeZone, 280);
+  });
+})();
+
+// Wire all V32 Events
+(function setupV32Events() {
+  // Surprise Me picker
+  document.getElementById("close-wiki-surprise-btn")?.addEventListener("click", closeWikiSurpriseModal);
+  document.getElementById("surprise-spin-btn")?.addEventListener("click", async () => {
+    await ensureWikiCatalogLoaded();
+    const st = (document.getElementById("surprise-style-select")?.value || "").toLowerCase();
+    const ar = (document.getElementById("surprise-area-select")?.value || "").toLowerCase();
+    let pool = wikiState.catalog.filter((it) => {
+      const hay = `${it.strMeal || ""} ${it.strCategory || ""} ${it.strTags || ""}`.toLowerCase();
+      const areaOk = !ar || String(it.strArea || "").toLowerCase() === ar;
+      const styleOk = !st || hay.includes(st);
+      return areaOk && styleOk;
+    });
+    if (!pool.length) {
+      pool = wikiState.catalog.filter((it) => !ar || String(it.strArea || "").toLowerCase() === ar);
+    }
+    if (!pool.length) pool = wikiState.catalog;
+    if (!pool.length) return;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    closeWikiSurpriseModal();
+    openWikiDishPreview(pick);
+  });
+
+  // YouTube Tutorial Modal
+  document.getElementById("close-yt-tutorial-btn")?.addEventListener("click", closeYouTubeTutorialModal);
+  document.getElementById("yt-tutorial-results")?.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-yt-tut-id]");
+    if (!item) return;
+    const vid = item.dataset.ytTutId;
+    const wrap = document.getElementById("yt-tutorial-player-wrap");
+    const iframe = document.getElementById("yt-tutorial-iframe");
+    document.querySelectorAll(".yt-tut-item").forEach((b) => b.classList.toggle("active", b === item));
+    if (iframe) iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0`;
+    wrap?.classList.remove("hidden");
+    wrap?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  // Victory Photo Frame Modal
+  document.getElementById("close-victory-photo-btn")?.addEventListener("click", () => {
+    document.getElementById("victory-photo-modal")?.classList.add("hidden");
+  });
+  document.getElementById("victory-take-photo-btn")?.addEventListener("click", () => {
+    document.getElementById("victory-camera-input")?.click();
+  });
+  document.getElementById("victory-choose-photo-btn")?.addEventListener("click", () => {
+    document.getElementById("victory-gallery-input")?.click();
+  });
+  const handleVictoryFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        __victoryState.imgEl = im;
+        renderVictoryCanvasFrame();
+      };
+      im.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+  document.getElementById("victory-camera-input")?.addEventListener("change", handleVictoryFile);
+  document.getElementById("victory-gallery-input")?.addEventListener("change", handleVictoryFile);
+  document.getElementById("victory-save-only-btn")?.addEventListener("click", downloadVictoryPng);
+  document.getElementById("victory-save-share-btn")?.addEventListener("click", async () => {
+    // 1. Always save PNG to device first!
+    downloadVictoryPng();
+    if (!authState.user || !isUserApproved()) {
+      openAuthModal();
+      showToast("Saved PNG! Sign in to share your victory in Worldchat.");
+      return;
+    }
+    // 2. Compress canvas to <= 640px JPEG for Worldchat (free Spark safe!)
+    const srcCanvas = document.getElementById("victory-photo-canvas");
+    if (!srcCanvas) return;
+    try {
+      const thumb = document.createElement("canvas");
+      thumb.width = 560;
+      thumb.height = 684;
+      thumb.getContext("2d").drawImage(srcCanvas, 0, 0, 560, 684);
+      let dataUrl = thumb.toDataURL("image/jpeg", 0.72);
+      if (dataUrl.length > 130000) dataUrl = thumb.toDataURL("image/jpeg", 0.55);
+      const msg = `Just finished cooking "${__victoryState.recipe?.title || "a dish"}" and unlocked ${__victoryState.achievement}!`;
+      await window.FireRecipeCloud.sendWorldChatMessage(authState.user, msg, authState.user.photoURL || "", dataUrl);
+      document.getElementById("victory-photo-modal")?.classList.add("hidden");
+      openWorldChatPopover();
+      setChatPopoverMode("world");
+      showToast("Saved PNG & shared to Worldchat!");
+    } catch (err) {
+      showToast(err?.message || "Saved PNG locally — could not post to Worldchat.");
+    }
   });
 })();
