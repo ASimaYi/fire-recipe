@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=40" />
+  <link rel="manifest" href="manifest.json?v=41" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=40" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=41" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline" data-i18n="brandSlogan">Ignite Every Dish.
 Master Every Step.</p>
@@ -93,7 +93,7 @@ Master Every Step.</p>
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=40" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=41" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -529,7 +529,7 @@ Master Every Step.</p>
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=40" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=41" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -910,12 +910,40 @@ Master Every Step.</p>
       <form id="recipe-form" class="editor-form" novalidate>
         <input type="hidden" id="edit-recipe-id" value="" />
 
-        <!-- 4-Page Wizard Progress Tabs (Click any tab to jump directly!) -->
+        <!-- 4-Page Wizard Sliding Pill Tabs (Matches Bottom Dock & Desktop Nav!) -->
         <div id="editor-step-tabs" class="editor-step-tabs" role="tablist" aria-label="Recipe editor steps">
-          <button type="button" class="editor-step-tab active" data-editor-page="0" role="tab" aria-selected="true">1. Basics</button>
-          <button type="button" class="editor-step-tab" data-editor-page="1" role="tab" aria-selected="false">2. Ingredients</button>
-          <button type="button" class="editor-step-tab" data-editor-page="2" role="tab" aria-selected="false">3. Nutrition</button>
-          <button type="button" class="editor-step-tab" data-editor-page="3" role="tab" aria-selected="false">4. Steps</button>
+          <span id="editor-step-slider" class="editor-step-slider" aria-hidden="true"></span>
+          <button type="button" class="editor-step-tab active" data-editor-page="0" role="tab" aria-selected="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+            </svg>
+            <span>Basics</span>
+          </button>
+          <button type="button" class="editor-step-tab" data-editor-page="1" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+            <span>Ingredients</span>
+          </button>
+          <button type="button" class="editor-step-tab" data-editor-page="2" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span>Nutrition</span>
+          </button>
+          <button type="button" class="editor-step-tab" data-editor-page="3" role="tab" aria-selected="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="10" y1="6" x2="21" y2="6"></line>
+              <line x1="10" y1="12" x2="21" y2="12"></line>
+              <line x1="10" y1="18" x2="21" y2="18"></line>
+              <polyline points="3 6 4 7 6 5"></polyline>
+              <polyline points="3 12 4 13 6 11"></polyline>
+              <polyline points="3 18 4 19 6 17"></polyline>
+            </svg>
+            <span>Steps</span>
+          </button>
         </div>
 
         <!-- PAGE 1: Basics & Photo -->
@@ -1055,7 +1083,7 @@ Master Every Step.</p>
           <div class="setting-group-title">Dish Photo (Optional)</div>
           <div class="photo-editor-grid">
             <div class="photo-preview-frame">
-              <img id="editor-photo-preview" src="assets/default-dish.svg?v=40" alt="Dish photo preview" onerror="this.onerror=null;this.src='assets/default-dish.svg?v=40';" />
+              <img id="editor-photo-preview" src="assets/default-dish.svg?v=41" alt="Dish photo preview" onerror="this.onerror=null;this.src='assets/default-dish.svg?v=41';" />
               <button type="button" id="clear-photo-btn" class="clear-photo-btn hidden" title="Remove photo" aria-label="Remove photo">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -2333,9 +2361,9 @@ Master Every Step.</p>
     </div>
   </div>
 
-  <script src="i18n.js?v=40" defer></script>
-  <script type="module" src="intro-3d.js?v=40"></script>
-  <script type="module" src="firebase-sync.js?v=40"></script>
-  <script src="app.js?v=40" defer></script>
+  <script src="i18n.js?v=41" defer></script>
+  <script type="module" src="intro-3d.js?v=41"></script>
+  <script type="module" src="firebase-sync.js?v=41"></script>
+  <script src="app.js?v=41" defer></script>
 </body>
 </html>
