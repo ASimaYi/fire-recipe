@@ -2547,17 +2547,62 @@ body {
   display: none;
 }
 
+/* V38: Left-Side Floating Search Orb & Search Bubble (Dishes & Favorites only!) */
+#floating-search-btn {
+  display: none !important;
+}
+
 @media (max-width: 680px) {
+  #floating-search-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    position: fixed !important;
+    left: 12px !important;
+    right: auto !important;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px) !important;
+    z-index: 62 !important;
+    padding: 9px 14px;
+    border-radius: 999px;
+    min-height: 40px;
+    color: var(--text-primary);
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(18, 10, 6, 0.34);
+    transition: transform 0.16s ease, opacity 0.18s ease;
+  }
+
+  #floating-search-btn:active {
+    transform: scale(0.95);
+  }
+
+  #floating-search-btn.is-hidden-tab {
+    display: none !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Hide mobile header Account/Settings button — now in bottom dock! */
+  .glass-menubar #settings-btn {
+    display: none !important;
+  }
+
+  .glass-menubar {
+    padding: 7px 12px !important;
+    gap: 10px !important;
+  }
+
+  /* Compact rounded Search Bubble anchored right above bottom-left Search pill! */
   .mobile-search-popover {
     display: block;
     position: fixed;
     left: 12px;
-    right: 12px;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px);
-    z-index: 82;
-    padding: 10px 12px;
+    right: auto;
+    width: min(calc(100vw - 24px), 340px);
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 128px);
+    z-index: 84;
+    padding: 9px 11px;
     border-radius: 22px;
-    transform-origin: 70% bottom;
+    transform-origin: 28px bottom;
     animation: searchPopUp 0.2s cubic-bezier(0.18, 1.28, 0.36, 1);
     transition: bottom 0.16s ease-out;
   }
@@ -2565,7 +2610,7 @@ body {
   .mobile-search-popover::after {
     content: "";
     position: absolute;
-    left: 70%;
+    left: 34px;
     bottom: -7px;
     width: 14px;
     height: 14px;
@@ -7601,11 +7646,19 @@ main.main-content {
   white-space: nowrap;
 }
 
-/* Chat image zoom lightbox */
+/* Centered Chat & Feed Image Zoom Lightbox */
+#chat-image-lightbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
 .chat-lightbox-card {
   position: relative;
+  margin: auto;
   max-width: min(92vw, 720px);
-  max-height: 88vh;
+  max-height: 86vh;
   padding: 12px;
   border-radius: 18px;
   display: flex;
@@ -8328,6 +8381,152 @@ main.main-content {
 }
 
 /* Crisp Feed Delete Pill & Zero Blur on Offscreen Cards */
+/* V38: Account | Settings 2-Tab Modal, View-style Feed Filter Popover,
+   Announcement Duration Picker, Infinite Scroll Pill & Pull-to-Refresh! */
+.acct-settings-subtabs {
+  margin: 0 0 12px;
+}
+
+.settings-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dock-account-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dock-account-icon-wrap .account-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+}
+
+.feed-mini-bar-wrap {
+  position: relative;
+  z-index: 25;
+}
+
+.feed-filter-popover {
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  width: 236px;
+  z-index: 85;
+}
+
+.feed-pop-search {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.feed-pop-search input {
+  font-size: 0.8rem;
+}
+
+.popover-danger-item {
+  color: #d94136;
+}
+
+[data-theme="dark"] .popover-danger-item {
+  color: #ff857b;
+}
+
+#feed-recipe-only-btn[aria-pressed="true"] {
+  background: var(--accent-terracotta-soft);
+  color: var(--accent-terracotta);
+}
+
+.wc-pin-duration-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wc-pin-duration-row select {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 5px 10px;
+}
+
+.feed-scroll-sentinel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 0;
+}
+
+.feed-loading-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border-subtle);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* Facebook-style Pull-to-Refresh Pill (Main pages only!) */
+.ptr-indicator {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -64px);
+  z-index: 290;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 10px 26px rgba(18, 10, 6, 0.34);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.ptr-indicator.is-refreshing {
+  transform: translate(-50%, 8px) !important;
+}
+
+.ptr-spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(var(--accent-rgb, 212, 91, 48), 0.22);
+  border-top-color: var(--accent-terracotta);
+  animation: ptrSpin 0.72s linear infinite;
+}
+
+.ptr-spinner-sm {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+@keyframes ptrSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptr-spinner {
+    animation-duration: 2.2s;
+  }
+}
+
 .explore-subtabs-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
