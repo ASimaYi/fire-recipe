@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=35" />
+  <link rel="manifest" href="manifest.json?v=36" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=36" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,9 +70,10 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=35" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=36" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
-        <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
+        <p class="intro-tagline" data-i18n="brandSlogan">Ignite Every Dish.
+Master Every Step.</p>
       </div>
     </div>
   </div>
@@ -87,15 +88,16 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=35" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=36" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
-            <p class="brand-slogan" data-i18n="brandSlogan">Ignite Every Dish. Master Every Step.</p>
+            <p class="brand-slogan" data-i18n="brandSlogan">Ignite Every Dish.
+Master Every Step.</p>
           </div>
         </div>
 
-        <!-- Center: Sliding Primary Nav (Desktop) + Integrated Search -->
+        <!-- Center: Dishes | Favorites | Search | Explore (matches Mobile Dock order!) -->
         <div class="desktop-center-cluster">
           <nav class="desktop-sliding-nav" id="desktop-sliding-nav" aria-label="Primary navigation">
             <span class="nav-slider-pill" id="desktop-nav-slider" aria-hidden="true"></span>
@@ -278,15 +280,11 @@
         <p id="recipe-count" class="recipe-count">3 dishes</p>
       </div>
 
-      <!-- Explore Sub-Tab Switcher (Feed | Community | Wiki) -->
-      <div id="explore-subtabs" class="theme-segmented explore-subtabs explore-subtabs-3 hidden" role="tablist" aria-label="Explore sections">
+      <!-- Explore Sub-Tab Switcher (Unified Feed | Wiki) -->
+      <div id="explore-subtabs" class="theme-segmented explore-subtabs explore-subtabs-2 hidden" role="tablist" aria-label="Explore sections">
         <button type="button" class="seg-btn active" data-explore-tab="feed" role="tab" aria-selected="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><line x1="7" y1="9" x2="17" y2="9"></line><line x1="7" y1="13" x2="13" y2="13"></line></svg>
           <span data-i18n="feedTab">Feed</span>
-        </button>
-        <button type="button" class="seg-btn" data-explore-tab="community" role="tab" aria-selected="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"></polygon></svg>
-          <span data-i18n="communityTab">Community</span>
         </button>
         <button type="button" class="seg-btn" data-explore-tab="wiki" role="tab" aria-selected="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
@@ -294,28 +292,64 @@
         </button>
       </div>
 
-      <!-- Explore -> FEED Panel (Facebook / X style 72h culinary stream!) -->
+      <!-- Explore -> UNIFIED FEED Panel (72h posts + permanent Recipe posts + Privacy!) -->
       <div id="explore-feed-panel" class="explore-feed-panel hidden" aria-label="Culinary Feed">
-        <div id="feed-guest-gate" class="community-error-box liquid-glass hidden">
-          <h3>Join the FireRecipe Feed</h3>
-          <p>Sign in to see chefs’ 72h kitchen posts, upload photos, react, and comment!</p>
-          <button type="button" id="feed-guest-signin-btn" class="glass-btn glass-btn-accent glass-btn-sm">Sign In / Create Account</button>
+        <div id="feed-guest-gate" class="community-error-box liquid-glass feed-guest-banner hidden">
+          <p><strong>Public Feed (View Only)</strong> — Sign in to share dishes, post photos, react, and comment!</p>
+          <button type="button" id="feed-guest-signin-btn" class="glass-btn glass-btn-accent glass-btn-sm">Sign In</button>
         </div>
 
         <form id="feed-composer-form" class="feed-composer liquid-glass">
           <div class="feed-composer-row">
             <span id="feed-composer-avatar" class="wc-avatar">C</span>
-            <textarea id="feed-composer-text" class="glass-input feed-composer-input" rows="2" maxlength="800" placeholder="What are you cooking today? Share a plate, tip, or craving..."></textarea>
+            <textarea id="feed-composer-text" class="glass-input feed-composer-input" rows="2" maxlength="800" placeholder="What are you cooking today? Share a plate, recipe, or craving..."></textarea>
           </div>
           <div id="feed-photo-preview-bar" class="chat-photo-preview-bar hidden">
             <img id="feed-photo-preview-img" src="" alt="Post preview" />
-            <span class="setting-hint">Compressed photo ready (72h post)</span>
+            <span class="setting-hint">Compressed photo ready</span>
             <button type="button" id="feed-photo-remove-btn" class="glass-btn glass-btn-sm" aria-label="Remove photo">×</button>
           </div>
+          <div id="feed-attached-recipe-bar" class="feed-attached-recipe-bar hidden">
+            <img id="feed-attached-recipe-img" src="assets/default-dish.svg" alt="" />
+            <div class="feed-attached-recipe-meta">
+              <strong id="feed-attached-recipe-title">Dish Recipe</strong>
+              <small>Permanent recipe post • clickable card</small>
+            </div>
+            <button type="button" id="feed-recipe-remove-btn" class="glass-btn glass-btn-sm" aria-label="Remove recipe">×</button>
+          </div>
           <div class="feed-composer-actions">
-            <div class="setting-inline-actions">
-              <button type="button" id="feed-take-photo-btn" class="glass-btn glass-btn-sm">Take Photo</button>
-              <button type="button" id="feed-choose-photo-btn" class="glass-btn glass-btn-sm">Choose Photo</button>
+            <div class="feed-composer-tools">
+              <button type="button" id="feed-take-photo-btn" class="glass-btn glass-btn-sm" title="Take photo" aria-label="Take photo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              </button>
+              <button type="button" id="feed-choose-photo-btn" class="glass-btn glass-btn-sm" title="Choose photo" aria-label="Choose photo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </button>
+              <button type="button" id="feed-attach-recipe-btn" class="glass-btn glass-btn-sm" title="Attach a dish recipe">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                <span>Recipe</span>
+              </button>
+              <div class="feed-privacy-wrap" id="feed-privacy-wrap">
+                <button type="button" id="feed-privacy-btn" class="glass-btn glass-btn-sm feed-privacy-btn" aria-haspopup="menu" aria-expanded="false" title="Who can see this post">
+                  <svg id="feed-privacy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                  <span id="feed-privacy-label">Public</span>
+                  <svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><polyline points="5 7.5 10 12.5 15 7.5"></polyline></svg>
+                </button>
+                <div id="feed-privacy-menu" class="glass-popover feed-privacy-menu hidden" role="menu">
+                  <button type="button" class="popover-item active" data-feed-privacy="public" role="menuitemradio" aria-checked="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    <span class="popover-item-text"><strong>Public</strong><small>Everyone can see</small></span>
+                  </button>
+                  <button type="button" class="popover-item" data-feed-privacy="friends" role="menuitemradio" aria-checked="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    <span class="popover-item-text"><strong>Friends</strong><small>Added friends only</small></span>
+                  </button>
+                  <button type="button" class="popover-item" data-feed-privacy="custom" role="menuitemradio" aria-checked="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span class="popover-item-text"><strong>Select People</strong><small>Pick exact chefs</small></span>
+                  </button>
+                </div>
+              </div>
               <input type="file" id="feed-camera-input" accept="image/*" capture="environment" hidden />
               <input type="file" id="feed-gallery-input" accept="image/*" hidden />
             </div>
@@ -351,6 +385,7 @@
               <button type="button" class="seg-btn" data-feed-sort="oldest" role="tab" aria-selected="false">Oldest</button>
               <button type="button" class="seg-btn" data-feed-sort="popular" role="tab" aria-selected="false">Most Liked</button>
             </div>
+            <button type="button" id="feed-recipe-only-btn" class="glass-btn glass-btn-sm feed-recipe-filter-chip" aria-pressed="false">Has Recipe</button>
           </div>
         </div>
 
@@ -475,7 +510,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=35" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=36" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -723,7 +758,7 @@
 
   <!-- =========================================================
        MOBILE FLOATING 5-TAB SLIDING LIQUID GLASS DOCK
-       Dishes | Favorites | Community | Search | New
+       Dishes | Favorites | Search | Explore | New
        ========================================================= -->
   <nav class="mobile-glass-dock liquid-glass-strong" id="mobile-glass-dock" aria-label="Mobile menu bar">
     <span class="dock-slider-pill" id="mobile-dock-slider" aria-hidden="true"></span>
@@ -746,20 +781,20 @@
       <span class="dock-label" data-i18n="dockFavorites">Favorites</span>
     </button>
 
-    <button type="button" class="dock-item" data-dock="community">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.5"></circle>
-        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-      </svg>
-      <span class="dock-label" data-i18n="exploreTab">Explore</span>
-    </button>
-
     <button type="button" class="dock-item" data-dock="search">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"></circle>
         <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
       </svg>
       <span class="dock-label" data-i18n="dockSearch">Search</span>
+    </button>
+
+    <button type="button" class="dock-item" data-dock="community">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"></circle>
+        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+      </svg>
+      <span class="dock-label" data-i18n="exploreTab">Explore</span>
     </button>
 
     <button type="button" class="dock-item" data-dock="add">
@@ -949,17 +984,17 @@
             </div>
           </div>
 
-          <div class="form-grid-3">
+          <div class="form-grid-3 editor-timing-row">
             <div class="field-group">
-              <label class="field-label" for="recipe-prep-input">Prep (mins)</label>
+              <label class="field-label" for="recipe-prep-input">Prep (m)</label>
               <input type="number" id="recipe-prep-input" class="glass-input" min="0" max="600" value="10" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="recipe-cook-input">Cook (mins)</label>
+              <label class="field-label" for="recipe-cook-input">Cook (m)</label>
               <input type="number" id="recipe-cook-input" class="glass-input" min="0" max="1440" value="20" />
             </div>
             <div class="field-group">
-              <label class="field-label" for="recipe-servings-input">Base Servings</label>
+              <label class="field-label" for="recipe-servings-input">Servings</label>
               <input type="number" id="recipe-servings-input" class="glass-input" min="1" max="40" value="2" />
             </div>
           </div>
@@ -2216,8 +2251,34 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=35" defer></script>
-  <script type="module" src="firebase-sync.js?v=35"></script>
-  <script src="app.js?v=35" defer></script>
+  <!-- Select People Privacy Audience Picker Modal (Feed) -->
+  <div id="feed-audience-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="feed-audience-title">
+    <div class="modal-card liquid-glass-modal favdish-picker-card">
+      <div class="modal-sheet-header">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+        <div class="modal-sheet-nav">
+          <button id="close-feed-audience-btn" class="glass-btn glass-btn-sm modal-back-btn" type="button" aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>Back</span>
+          </button>
+          <button id="feed-audience-done-btn" class="glass-btn glass-btn-accent glass-btn-sm" type="button">Done</button>
+        </div>
+      </div>
+      <div class="auth-content-pad favdish-picker-body">
+        <h2 id="feed-audience-title" class="settings-title">Select People</h2>
+        <p class="settings-subtitle">Choose exactly which chefs can see this post.</p>
+        <div class="search-bar liquid-glass-inset favdish-search-bar">
+          <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+          <input type="search" id="feed-audience-search-input" placeholder="Search chefs..." autocomplete="off" />
+        </div>
+        <div id="feed-audience-list" class="favdish-results-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js?v=36" defer></script>
+  <script type="module" src="intro-3d.js?v=36"></script>
+  <script type="module" src="firebase-sync.js?v=36"></script>
+  <script src="app.js?v=36" defer></script>
 </body>
 </html>
