@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=37";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=38";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -1396,6 +1396,7 @@ function subscribeFeedPosts(optsOrUpdate, maybeUpdate, maybeError) {
   }
   const viewerUid = opts.viewerUid || "";
   const isAdmin = Boolean(opts.isAdmin);
+  const maxPosts = Math.max(15, Math.min(120, Number(opts.limitCount) || 25));
   const unsubs = [];
   let active = true;
   const buckets = new Map();
@@ -1445,13 +1446,13 @@ function subscribeFeedPosts(optsOrUpdate, maybeUpdate, maybeError) {
       };
 
       if (isAdmin) {
-        attach("admin", query(collection(inst.db, "feedPosts"), orderBy("createdAt", "desc"), limit(100)));
+        attach("admin", query(collection(inst.db, "feedPosts"), orderBy("createdAt", "desc"), limit(maxPosts)));
       } else {
         // Always subscribe to public posts (safe for Guests read-only!)
-        attach("public", query(collection(inst.db, "feedPosts"), where("privacy", "==", "public"), limit(80)));
+        attach("public", query(collection(inst.db, "feedPosts"), where("privacy", "==", "public"), limit(maxPosts)));
         if (viewerUid) {
           attach("mine", query(collection(inst.db, "feedPosts"), where("uid", "==", viewerUid), limit(40)));
-          attach("shared", query(collection(inst.db, "feedPosts"), where("allowedUids", "array-contains", viewerUid), limit(60)));
+          attach("shared", query(collection(inst.db, "feedPosts"), where("allowedUids", "array-contains", viewerUid), limit(maxPosts)));
         }
       }
     })
@@ -1627,7 +1628,55 @@ async function deleteFeedComment(postId, commentId) {
   }).catch(() => {});
 }
 
-async function purgeExpiredFeedPosts({ onlyExpired = true } = {}) {
+async function migrateLegacyCommunityToFeed(user) {
+  const inst = await ensureInitialized();
+  if (!inst || !user?.uid) return { migrated: 0 };
+  const { collection, getDocs, addDoc, serverTimestamp } = inst.fsMod;
+  const [commSnap, feedSnap] = await Promise.all([
+    getDocs(collection(inst.db, "communityRecipes")),
+    getDocs(collection(inst.db, "feedPosts"))
+  ]);
+  const existingKeys = new Set();
+  feedSnap.forEach((d) => {
+    const data = d.data() || {};
+    if (data.recipe?.title) {
+      existingKeys.add(`${String(data.authorName || "").toLowerCase()}:${String(data.recipe.title).toLowerCase()}`);
+    }
+  });
+  let migrated = 0;
+  for (const d of commSnap.docs) {
+    const cp = d.data() || {};
+    if (!cp.title) continue;
+    const key = `${String(cp.authorName || "").toLowerCase()}:${String(cp.title).toLowerCase()}`;
+    if (existingKeys.has(key)) continue;
+    const cleanRecipe = sanitizeFeedRecipeSnapshot({ id: d.id, ...cp });
+    if (!cleanRecipe) continue;
+    try {
+      await addDoc(collection(inst.db, "feedPosts"), {
+        uid: user.uid,
+        authorName: String(cp.authorName || user.displayName || "FireRecipe Chef").slice(0, 80),
+        authorPhotoURL: String(cp.authorPhotoURL || "").slice(0, 149000),
+        text: String(cp.description || "").slice(0, 800),
+        imageDataUrl: "",
+        privacy: "public",
+        allowedUids: [],
+        isPermanent: true,
+        recipe: cleanRecipe,
+        reactions: {},
+        commentsCount: 0,
+        createdAt: serverTimestamp(),
+        expiresAt: null
+      });
+      existingKeys.add(key);
+      migrated += 1;
+    } catch (err) {
+      console.warn("Legacy recipe migration skipped:", cp.title, err?.message || err);
+    }
+  }
+  return { migrated };
+}
+
+  async function purgeExpiredFeedPosts({ onlyExpired = true } = {}) {
   const inst = await ensureInitialized();
   if (!inst) return { deleted: 0 };
   const { collection, getDocs } = inst.fsMod;
@@ -1668,6 +1717,7 @@ window.FireRecipeCloud = {
   subscribeFeedPosts,
   createFeedPost,
   updateFeedPost,
+  migrateLegacyCommunityToFeed,
   deleteFeedPost,
   toggleFeedReaction,
   fetchFeedComments,
