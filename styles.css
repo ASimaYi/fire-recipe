@@ -7807,6 +7807,8 @@ main.main-content {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  min-height: 210px;
+  flex-shrink: 0;
   border-radius: 14px;
   overflow: hidden;
   background: #000;
@@ -7875,7 +7877,126 @@ main.main-content {
   color: var(--text-muted);
 }
 
-/* Victory Photo Frame Modal */
+/* =========================================================
+   V33: 4-PAGE EDITOR WIZARD, COMPACT NUTRITION + STATIC SERVINGS,
+   SLIMMER OPEN WIKI CALLOUT
+   ========================================================= */
+
+.editor-wiki-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px !important;
+  margin-bottom: 10px;
+}
+
+.editor-wiki-compact span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.editor-wiki-compact .glass-btn-sm {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.editor-step-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(128, 128, 128, 0.12);
+  margin-bottom: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.editor-step-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 7px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.editor-step-tab.active {
+  background: var(--accent-terracotta);
+  color: #fff;
+}
+
+.editor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-wizard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  padding-top: 10px;
+}
+
+.editor-page-indicator {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Compact view: show nutrition mini-strip + static default servings (hide cramped stepper!) */
+.compact-nutri-row {
+  display: none;
+}
+
+.compact-servings-pill {
+  display: none;
+}
+
+.recipe-grid.view-small .compact-nutri-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent-terracotta);
+  margin: 2px 0 4px;
+}
+
+.recipe-grid.view-small .compact-nutri-row span {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--accent-terracotta-soft);
+}
+
+.recipe-grid.view-small .card-servings-stepper {
+  display: none !important;
+}
+
+.recipe-grid.view-small .compact-servings-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
 .victory-card {
   max-width: 460px;
 }
