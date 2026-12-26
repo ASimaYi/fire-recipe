@@ -293,6 +293,7 @@ body {
   gap: 12px;
   cursor: pointer;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .brand-icon-3d {
@@ -1980,24 +1981,46 @@ body {
 .step-row-editor {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 14px;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
   background: var(--glass-bg-subtle);
   border: 1px solid var(--glass-border-subtle);
 }
 
 .step-row-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 94px 32px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.step-row-top .step-timer-input {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.step-row-editor .step-text-input {
+  min-height: 50px;
+  padding: 6px 9px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.step-row-editor .step-tip-input {
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 9px;
+  font-size: 0.78rem;
 }
 
 .step-row-extras {
   display: grid;
-  grid-template-columns: 130px 1fr;
-  gap: 8px;
+  grid-template-columns: 1fr;
+  gap: 6px;
 }
 
 .remove-row-btn {
@@ -8183,6 +8206,128 @@ main.main-content {
    V34: SOCIAL FEED (72H), CHEF USER CARD, DOTD & UNREAD BADGES
    ========================================================= */
 
+/* =========================================================
+   V37: 60 FPS PHONE SCROLL PERF, FEED DELETE PILL & ADMIN CHAT TABS
+   Keep real Liquid Glass blur strictly on chrome (header, dock,
+   floating pills, modals & popovers); scrolling cards use crisp
+   lightweight translucent fills so phone GPUs stay cool & smooth!
+   ========================================================= */
+.feed-card,
+.recipe-card,
+.wiki-card,
+.admin-list-row {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(255, 250, 245, 0.9);
+  border-color: rgba(120, 82, 58, 0.16);
+}
+
+[data-theme="dark"] .feed-card,
+[data-theme="dark"] .recipe-card,
+[data-theme="dark"] .wiki-card,
+[data-theme="dark"] .admin-list-row {
+  background: rgba(34, 24, 20, 0.88);
+  border-color: rgba(255, 224, 198, 0.12);
+}
+
+.feed-card,
+.wiki-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 260px;
+}
+
+.feed-del-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 65, 54, 0.32);
+  background: rgba(217, 65, 54, 0.1);
+  color: #d94136;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+[data-theme="dark"] .feed-del-btn {
+  color: #ff857b;
+  border-color: rgba(255, 122, 112, 0.34);
+  background: rgba(255, 92, 82, 0.12);
+}
+
+.feed-del-btn:hover {
+  background: rgba(217, 65, 54, 0.22);
+}
+
+.feed-del-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.admin-chat-subtabs {
+  margin-bottom: 10px;
+}
+
+.admin-chat-thread-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-chat-thread-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.admin-chat-thread-title strong {
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.admin-chat-thread-title small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.admin-wc-msg-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--glass-bg-subtle);
+  border: 1px solid var(--glass-border-subtle);
+  font-size: 0.8rem;
+}
+
+.admin-wc-msg-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-wc-msg-body small {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+#feed-load-more-wrap {
+  padding: 8px 0 4px;
+  display: flex;
+  justify-content: center;
+}
+
+/* Crisp Feed Delete Pill & Zero Blur on Offscreen Cards */
 .explore-subtabs-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
