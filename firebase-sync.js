@@ -6,7 +6,7 @@
  * Attaches window.FireRecipeCloud so app.js (defer classic script) can call it
  * cleanly whether or not Firebase has been configured yet.
  */
-import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=35";
+import { FIREBASE_CONFIG, isFirebaseConfigured } from "./firebase-config.js?v=36";
 
 const FIREBASE_VERSION = "10.14.1";
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
@@ -1324,70 +1324,193 @@ function subscribeFriendChatSummaries(uid, onUpdate, onError) {
 }
 
 /* =========================================================
-   V34: SOCIAL FEED (72h auto-expire, compressed photos,
-   reactions, inline comments & Admin purge)
+   V36: UNIFIED SOCIAL FEED (Privacy: public/friends/custom,
+   72h expiring posts + permanent recipe-attached posts,
+   reactions, inline comments & silent Admin full access)
    ========================================================= */
-function subscribeFeedPosts(onUpdate, onError) {
-  let unsub = () => {};
-  ensureInitialized()
-    .then((inst) => {
-      if (!inst) {
-        onError?.("Firebase not connected.");
-        return;
-      }
-      const { collection, query, orderBy, limit, onSnapshot } = inst.fsMod;
-      const q = query(collection(inst.db, "feedPosts"), orderBy("createdAt", "desc"), limit(80));
-      unsub = onSnapshot(
-        q,
-        (snap) => {
-          const now = Date.now();
-          const posts = [];
-          snap.forEach((docSnap) => {
-            const d = docSnap.data() || {};
-            const expMs = toMillis(d.expiresAt);
-            if (expMs && expMs <= now) return;
-            posts.push({
-              id: docSnap.id,
-              uid: d.uid || "",
-              authorName: d.authorName || "Chef",
-              authorPhotoURL: d.authorPhotoURL || "",
-              text: d.text || "",
-              imageDataUrl: d.imageDataUrl || "",
-              reactions: d.reactions && typeof d.reactions === "object" ? d.reactions : {},
-              commentsCount: Number(d.commentsCount) || 0,
-              createdAtMs: toMillis(d.createdAt) || now,
-              expiresAtMs: expMs
-            });
-          });
-          onUpdate?.(posts);
-        },
-        (err) => onError?.(err?.message || "Could not load Feed.")
-      );
-    })
-    .catch((err) => onError?.(err?.message || "Feed unavailable."));
-  return () => unsub();
+function normalizeFeedDoc(docSnap, now) {
+  const d = docSnap.data() || {};
+  const isPermanent = Boolean(d.isPermanent && d.recipe && typeof d.recipe === "object");
+  const expMs = isPermanent ? 0 : toMillis(d.expiresAt);
+  if (!isPermanent && expMs && expMs <= now) return null;
+  return {
+    id: docSnap.id,
+    uid: d.uid || "",
+    authorName: d.authorName || "Chef",
+    authorPhotoURL: d.authorPhotoURL || "",
+    text: d.text || "",
+    imageDataUrl: d.imageDataUrl || "",
+    privacy: d.privacy === "friends" || d.privacy === "custom" ? d.privacy : "public",
+    allowedUids: Array.isArray(d.allowedUids) ? d.allowedUids : [],
+    isPermanent,
+    recipe: d.recipe && typeof d.recipe === "object" ? d.recipe : null,
+    reactions: d.reactions && typeof d.reactions === "object" ? d.reactions : {},
+    commentsCount: Number(d.commentsCount) || 0,
+    createdAtMs: toMillis(d.createdAt) || now,
+    expiresAtMs: expMs
+  };
 }
 
-async function createFeedPost(user, { text = "", imageDataUrl = "", avatarOverride = "" } = {}) {
+function subscribeFeedPosts(optsOrUpdate, maybeUpdate, maybeError) {
+  let opts = {};
+  let onUpdate = optsOrUpdate;
+  let onError = maybeUpdate;
+  if (typeof optsOrUpdate === "object" && optsOrUpdate !== null) {
+    opts = optsOrUpdate;
+    onUpdate = maybeUpdate;
+    onError = maybeError;
+  }
+  const viewerUid = opts.viewerUid || "";
+  const isAdmin = Boolean(opts.isAdmin);
+  const unsubs = [];
+  let active = true;
+  const buckets = new Map();
+
+  const emitMerged = () => {
+    if (!active) return;
+    const byId = new Map();
+    buckets.forEach((list) => {
+      list.forEach((item) => byId.set(item.id, item));
+    });
+    const merged = Array.from(byId.values()).sort((a, b) => b.createdAtMs - a.createdAtMs);
+    onUpdate?.(merged);
+  };
+
+  ensureInitialized()
+    .then((inst) => {
+      if (!inst || !active) {
+        if (!inst) onError?.("Firebase not connected.");
+        return;
+      }
+      const { collection, query, where, orderBy, limit, onSnapshot } = inst.fsMod;
+      const attach = (key, q) => {
+        const u = onSnapshot(
+          q,
+          (snap) => {
+            const now = Date.now();
+            const arr = [];
+            snap.forEach((docSnap) => {
+              const p = normalizeFeedDoc(docSnap, now);
+              if (p) arr.push(p);
+            });
+            buckets.set(key, arr);
+            emitMerged();
+          },
+          (err) => {
+            if (key === "admin" || key === "public") {
+              onError?.(err?.message || "Could not load Feed.");
+            }
+          }
+        );
+        unsubs.push(u);
+      };
+
+      if (isAdmin) {
+        attach("admin", query(collection(inst.db, "feedPosts"), orderBy("createdAt", "desc"), limit(100)));
+      } else {
+        // Always subscribe to public posts (safe for Guests read-only!)
+        attach("public", query(collection(inst.db, "feedPosts"), where("privacy", "==", "public"), limit(80)));
+        if (viewerUid) {
+          attach("mine", query(collection(inst.db, "feedPosts"), where("uid", "==", viewerUid), limit(40)));
+          attach("shared", query(collection(inst.db, "feedPosts"), where("allowedUids", "array-contains", viewerUid), limit(60)));
+        }
+      }
+    })
+    .catch((err) => onError?.(err?.message || "Feed unavailable."));
+
+  return () => {
+    active = false;
+    unsubs.forEach((u) => { try { u(); } catch (_) {} });
+  };
+}
+
+function sanitizeFeedRecipeSnapshot(recipe) {
+  if (!recipe || typeof recipe !== "object" || !recipe.title) return null;
+  const ings = Array.isArray(recipe.ingredients)
+    ? recipe.ingredients.slice(0, 40).map((i) => ({
+        amount: i.amount ?? "",
+        unit: String(i.unit || "g").slice(0, 16),
+        name: String(i.name || "").slice(0, 120)
+      }))
+    : [];
+  const steps = Array.isArray(recipe.steps)
+    ? recipe.steps.slice(0, 30).map((s) => ({
+        text: String(typeof s === "string" ? s : s.text || "").slice(0, 450),
+        timerMinutes: Number(s?.timerMinutes) || 0,
+        tip: String(s?.tip || "").slice(0, 220)
+      }))
+    : [];
+  return {
+    id: String(recipe.id || `feedrec-${Date.now()}`).slice(0, 100),
+    title: String(recipe.title || "Untitled Dish").slice(0, 140),
+    category: String(recipe.category || "Dinner").slice(0, 40),
+    description: String(recipe.description || "").slice(0, 360),
+    prepMinutes: Number(recipe.prepMinutes) || 0,
+    cookMinutes: Number(recipe.cookMinutes) || 0,
+    servings: Math.max(1, Number(recipe.servings) || 2),
+    photo: String(recipe.photo || "").startsWith("data:") ? String(recipe.photo).slice(0, 90000) : String(recipe.photo || "").slice(0, 500),
+    tags: Array.isArray(recipe.tags) ? recipe.tags.slice(0, 8).map((t) => String(t).slice(0, 32)) : [],
+    ingredients: ings,
+    steps,
+    nutrition: recipe.nutrition && typeof recipe.nutrition === "object"
+      ? {
+          calories: Number(recipe.nutrition.calories) || 0,
+          protein: Number(recipe.nutrition.protein) || 0,
+          fat: Number(recipe.nutrition.fat) || 0,
+          carbs: Number(recipe.nutrition.carbs) || 0,
+          sugar: Number(recipe.nutrition.sugar) || 0
+        }
+      : null
+  };
+}
+
+async function createFeedPost(user, { text = "", imageDataUrl = "", avatarOverride = "", privacy = "public", allowedUids = [], recipe = null } = {}) {
   const inst = await ensureInitialized();
   if (!inst) throw new Error("Firebase is not connected.");
   if (!user?.uid) throw new Error("Sign in to post on Feed.");
   const cleanText = String(text || "").trim().slice(0, 800);
   const cleanImg = String(imageDataUrl || "").slice(0, 179000);
-  if (!cleanText && !cleanImg) throw new Error("Write something or attach a photo first.");
+  const cleanRecipe = sanitizeFeedRecipeSnapshot(recipe);
+  if (!cleanText && !cleanImg && !cleanRecipe) {
+    throw new Error("Write something, attach a photo, or attach a dish recipe.");
+  }
+  const cleanPrivacy = privacy === "friends" || privacy === "custom" ? privacy : "public";
+  const cleanAllowed = Array.isArray(allowedUids)
+    ? Array.from(new Set(allowedUids.filter((u) => typeof u === "string" && u.length > 0 && u !== user.uid))).slice(0, 100)
+    : [];
+  const isPermanent = Boolean(cleanRecipe);
   const { collection, addDoc, serverTimestamp, Timestamp } = inst.fsMod;
-  const expiresAt = Timestamp.fromMillis(Date.now() + 72 * 60 * 60 * 1000);
-  await addDoc(collection(inst.db, "feedPosts"), {
+  const expiresAt = isPermanent ? null : Timestamp.fromMillis(Date.now() + 72 * 60 * 60 * 1000);
+  const docPayload = {
     uid: user.uid,
     authorName: String(user.displayName || "Chef").slice(0, 80),
     authorPhotoURL: String(avatarOverride || user.photoURL || "").slice(0, 149000),
     text: cleanText,
     imageDataUrl: cleanImg,
+    privacy: cleanPrivacy,
+    allowedUids: cleanPrivacy === "public" ? [] : cleanAllowed,
+    isPermanent,
     reactions: {},
     commentsCount: 0,
     createdAt: serverTimestamp(),
     expiresAt
-  });
+  };
+  if (cleanRecipe) docPayload.recipe = cleanRecipe;
+  await addDoc(collection(inst.db, "feedPosts"), docPayload);
+}
+
+async function updateFeedPost(postId, patch = {}) {
+  const inst = await ensureInitialized();
+  if (!inst || !postId) return;
+  const { doc, updateDoc } = inst.fsMod;
+  const safe = {};
+  if (typeof patch.text === "string") safe.text = patch.text.trim().slice(0, 800);
+  if (patch.privacy === "public" || patch.privacy === "friends" || patch.privacy === "custom") {
+    safe.privacy = patch.privacy;
+    safe.allowedUids = patch.privacy === "public" ? [] : (Array.isArray(patch.allowedUids) ? patch.allowedUids.slice(0, 100) : []);
+  }
+  if (!Object.keys(safe).length) return;
+  await updateDoc(doc(inst.db, "feedPosts", String(postId)), safe);
 }
 
 async function deleteFeedPost(postId) {
@@ -1472,7 +1595,9 @@ async function purgeExpiredFeedPosts({ onlyExpired = true } = {}) {
   const now = Date.now();
   let deleted = 0;
   for (const d of snap.docs) {
-    const expMs = toMillis(d.data()?.expiresAt);
+    const data = d.data() || {};
+    if (data.isPermanent) continue;
+    const expMs = toMillis(data.expiresAt);
     if (!onlyExpired || (expMs && expMs <= now)) {
       await deleteFeedPost(d.id);
       deleted += 1;
@@ -1502,6 +1627,7 @@ window.FireRecipeCloud = {
   subscribeFriendChatSummaries,
   subscribeFeedPosts,
   createFeedPost,
+  updateFeedPost,
   deleteFeedPost,
   toggleFeedReaction,
   fetchFeedComments,
