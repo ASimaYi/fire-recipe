@@ -140,6 +140,7 @@ rules_version = '2';
 //     - maintenanceMode: bool (optional)
 //     - communityPostingEnabled: bool (optional)
 //     - disabledLibraries: list | null (optional, <= 50 items)
+//     - dishOfTheDay: map | null (optional, <= 12 keys)
 //     - updatedAt: timestamp | number | null (optional)
 //     - (Secret keys such as apiKey, secret, password, privateKey are forbidden)
 //
@@ -165,6 +166,9 @@ rules_version = '2';
 //     - uid: string (required, == {uid} path segment, 1..128 chars)
 //     - displayName: string (required, 1..80 chars)
 //     - photoURL: string | null (optional, <= 150000 chars — supports compressed 160x160 JPEG selfie data URL)
+//     - slogan: string | null (optional, <= 50 chars — chef card tagline)
+//     - moodEmoji: string | null (optional, <= 16 chars — chef mood indicator)
+//     - favoriteDish: map | null (optional, <= 8 keys — chef favorite dish card)
 //     - lastActiveAt: timestamp | number | null (optional — online presence timestamp)
 //     - updatedAt: timestamp | number | null (optional)
 //
@@ -195,6 +199,7 @@ rules_version = '2';
 //   Fields:
 //     - participants: list (required, immutable for non-admin, size 2, distinct strings 1..128 chars)
 //     - lastMessage: string | null (optional, <= 200 chars)
+//     - lastSenderUid: string | null (optional, <= 128 chars — for unread badges & chimes)
 //     - lastAt: timestamp | number (optional)
 //     - expiresAt: timestamp | number (optional)
 //
@@ -221,6 +226,32 @@ rules_version = '2';
 //     - oldName: string (required, <= 120 chars)
 //     - newName: string (required, <= 120 chars)
 //     - read: bool (required, must be false on create)
+//     - createdAt: timestamp | number (required, immutable)
+//
+// Collection: feedPosts/{postId}
+//   72h auto-expiring culinary social Feed (approved signed-in users only).
+//   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
+//   Document ID: auto-generated post ID
+//   Fields:
+//     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, 1..80 chars; mutable only by author)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars; mutable only by author)
+//     - text: string | null (optional, <= 800 chars; non-empty text OR non-empty imageDataUrl required; immutable)
+//     - imageDataUrl: string | null (optional, <= 180000 chars; immutable)
+//     - reactions: map | null (optional, <= 12 keys; mutable by approved users)
+//     - commentsCount: int | null (optional, >= 0; mutable by approved users)
+//     - createdAt: timestamp (required, immutable, within +/- 5m of request.time on create)
+//     - expiresAt: timestamp (required, immutable, > request.time and <= request.time + 73h on create)
+//
+// Subcollection: feedPosts/{postId}/comments/{commentId}
+//   Comments on culinary social Feed posts (approved signed-in users only).
+//   NO PII (email, authorEmail, phone, authorPhone forbidden; strict hasOnly).
+//   Document ID: auto-generated comment ID
+//   Fields:
+//     - uid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
+//     - authorName: string (required, 1..80 chars; mutable only by author)
+//     - authorPhotoURL: string | null (optional, <= 150000 chars; mutable only by author)
+//     - text: string (required, 1..400 chars; immutable)
 //     - createdAt: timestamp | number (required, immutable)
 //
 // ===============================================================
@@ -549,6 +580,7 @@ service cloud.firestore {
         && (!('maintenanceMode' in data) || data.maintenanceMode is bool)
         && (!('communityPostingEnabled' in data) || data.communityPostingEnabled is bool)
         && isOptionalListOrNull(data, 'disabledLibraries', 50)
+        && isOptionalMapOrNull(data, 'dishOfTheDay', 12)
         && isOptionalTimestampOrNumber(data, 'updatedAt');
     }
 
@@ -591,7 +623,16 @@ service cloud.firestore {
 
     function isValidPublicProfile(data, uid) {
       return data.keys().hasAll(['uid', 'displayName'])
-        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'lastActiveAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'photoURL',
+          'lastActiveAt',
+          'updatedAt',
+          'slogan',
+          'moodEmoji',
+          'favoriteDish'
+        ])
         // Privacy hygiene: strictly no PII, roles, or privilege fields
         && !data.keys().hasAny(['email', 'phone', 'role', 'roles', 'isAdmin', 'admin', 'permissions'])
         && data.uid is string
@@ -602,6 +643,9 @@ service cloud.firestore {
         && data.displayName.size() >= 1
         && data.displayName.size() <= 80
         && isOptionalStringOrNull(data, 'photoURL', 150000)
+        && isOptionalStringOrNull(data, 'slogan', 50)
+        && isOptionalStringOrNull(data, 'moodEmoji', 16)
+        && isOptionalMapOrNull(data, 'favoriteDish', 8)
         && isOptionalTimestampOrNumber(data, 'lastActiveAt')
         && isOptionalTimestampOrNumber(data, 'updatedAt');
     }
@@ -646,7 +690,7 @@ service cloud.firestore {
 
     function isValidFriendChat(data) {
       return data.keys().hasAll(['participants'])
-        && data.keys().hasOnly(['participants', 'lastMessage', 'lastAt', 'expiresAt'])
+        && data.keys().hasOnly(['participants', 'lastMessage', 'lastAt', 'expiresAt', 'lastSenderUid'])
         && data.participants is list
         && data.participants.size() == 2
         && data.participants[0] is string
@@ -657,6 +701,7 @@ service cloud.firestore {
         && data.participants[1].size() <= 128
         && data.participants[0] != data.participants[1]
         && isOptionalStringOrNull(data, 'lastMessage', 200)
+        && isOptionalStringOrNull(data, 'lastSenderUid', 128)
         && isOptionalTimestampOrNumber(data, 'lastAt')
         && isOptionalTimestampOrNumber(data, 'expiresAt');
     }
@@ -720,6 +765,72 @@ service cloud.firestore {
         && data.oldName is string && data.oldName.size() <= 120
         && data.newName is string && data.newName.size() <= 120
         && data.read is bool
+        && (data.createdAt is timestamp || data.createdAt is number);
+    }
+
+    function isValidFeedPost(data) {
+      return data.keys().hasAll([
+          'uid',
+          'authorName',
+          'createdAt',
+          'expiresAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'authorName',
+          'authorPhotoURL',
+          'text',
+          'imageDataUrl',
+          'reactions',
+          'commentsCount',
+          'createdAt',
+          'expiresAt'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in feed posts
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp
+        // Optional fields & DoS bounds
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
+        && isOptionalStringOrNull(data, 'text', 800)
+        && isOptionalStringOrNull(data, 'imageDataUrl', 180000)
+        && isOptionalMapOrNull(data, 'reactions', 12)
+        && (!('commentsCount' in data)
+            || data.commentsCount == null
+            || (data.commentsCount is int && data.commentsCount >= 0))
+        // Must contain non-empty text OR non-empty imageDataUrl
+        && ((('text' in data)
+                && data.text is string
+                && data.text.size() > 0)
+            || (('imageDataUrl' in data)
+                && data.imageDataUrl is string
+                && data.imageDataUrl.size() > 0));
+    }
+
+    function isValidFeedComment(data) {
+      return data.keys().hasAll([
+          'uid',
+          'authorName',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'authorName',
+          'authorPhotoURL',
+          'text',
+          'createdAt'
+        ])
+        // Privacy hygiene: never store emails or phone numbers in feed comments
+        && !data.keys().hasAny(['email', 'authorEmail', 'phone', 'authorPhone'])
+        // Required fields & strict types/bounds
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isOptionalStringOrNull(data, 'authorPhotoURL', 150000)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 400
         && (data.createdAt is timestamp || data.createdAt is number);
     }
 
@@ -1055,7 +1166,71 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
-    // 12. Default Deny Catch-All
+    // 12. Feed Posts (72h auto-expiring culinary social Feed — approved users only)
+    // ---------------------------------------------------------------
+    match /feedPosts/{postId} {
+      allow read: if isAdmin() || (isAuthenticated() && isApproved());
+
+      allow create: if isAuthenticated()
+        && isApproved()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt <= request.time + duration.value(5, 'm')
+        && request.resource.data.createdAt > request.time - duration.value(5, 'm')
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(73, 'h')
+        && (!('reactions' in request.resource.data)
+            || request.resource.data.reactions == null
+            || (request.resource.data.reactions is map
+                && request.resource.data.reactions.keys().size() == 0))
+        && (!('commentsCount' in request.resource.data)
+            || request.resource.data.commentsCount == null
+            || request.resource.data.commentsCount == 0)
+        && isValidFeedPost(request.resource.data);
+
+      allow update: if (
+        isAdmin()
+        && areImmutableFieldsUnchanged(['uid', 'createdAt'])
+        && isValidFeedPost(request.resource.data)
+      ) || (
+        isAuthenticated()
+        && isApproved()
+        && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && isValidFeedPost(request.resource.data))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentsCount'])
+            && request.resource.data.commentsCount is int
+            && request.resource.data.commentsCount >= 0
+            && isValidFeedPost(request.resource.data))
+          || (resource.data.get('uid', '') == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+            && isValidFeedPost(request.resource.data))
+        )
+      );
+
+      allow delete: if isAdmin()
+        || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow read: if isAdmin() || (isAuthenticated() && isApproved());
+
+        allow create: if isAuthenticated()
+          && isApproved()
+          && request.resource.data.uid == request.auth.uid
+          && isValidFeedComment(request.resource.data);
+
+        allow update: if isAuthenticated()
+          && isApproved()
+          && resource.data.get('uid', '') == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorPhotoURL'])
+          && isValidFeedComment(request.resource.data);
+
+        allow delete: if isAdmin()
+          || (isAuthenticated() && resource.data.get('uid', '') == request.auth.uid);
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // 13. Default Deny Catch-All
     // ---------------------------------------------------------------
     match /{document=**} {
       allow read, write: if false;
