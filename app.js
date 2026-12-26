@@ -755,7 +755,8 @@ const state = {
   settings: loadSettings(),
   activeCategory: "All",
   searchQuery: "",
-  viewMode: localStorage.getItem(VIEW_MODE_KEY) || "big",
+  viewMode: localStorage.getItem(VIEW_MODE_KEY) || "small",
+  _lastAutoCat: null,
   customServings: {},
   openRecipeId: null,
   wakeLockSentinel: null,
@@ -2915,6 +2916,15 @@ function renderRecipeGrid() {
   const commBar = document.getElementById("community-toolbar");
   const loadMoreWrap = document.getElementById("community-load-more-wrap");
 
+  // Smart default layout per main tab (only fires when switching tabs so manual View choices stick!)
+  const catGroup = state.activeCategory === "Favorites" ? "Favorites" : state.activeCategory === "Community" ? "Community" : "Dishes";
+  if (state._lastAutoCat !== catGroup) {
+    if (state._lastAutoCat !== null) {
+      state.viewMode = catGroup === "Favorites" ? "big" : "small";
+    }
+    state._lastAutoCat = catGroup;
+  }
+
   updateViewModeUI();
 
   if (state.activeCategory === "Community") {
@@ -3027,11 +3037,17 @@ function renderRecipeGrid() {
             <p class="card-desc">${escapeHtml(dispDesc)}</p>
 
             ${nutritionHtml}
+            ${
+              recipe.nutrition?.kcal
+                ? `<div class="compact-nutri-row"><span>${Math.round(recipe.nutrition.kcal)} kcal</span>${recipe.nutrition.protein ? `<span>${Math.round(recipe.nutrition.protein)}g pro</span>` : ""}${recipe.nutrition.fat ? `<span>${Math.round(recipe.nutrition.fat)}g fat</span>` : ""}</div>`
+                : ""
+            }
             ${ingPreviewSection}
 
             <div class="card-meta">
               <div class="meta-left">
                 <span class="meta-chip-inline">${ICONS.clock} ${totalMins}m</span>
+                <span class="compact-servings-pill">${recipe.servings || currentServings} ${escapeHtml(servLbl)}</span>
 
                 <div
                   class="card-servings-stepper ${isScaled ? "is-scaled" : ""}"
@@ -3538,6 +3554,7 @@ function openEditorModal(recipeToEdit = null) {
   closeIngredientPortal();
 
   const isEdit = Boolean(recipeToEdit);
+  if (typeof setEditorPage === "function") setEditorPage(0);
   titleEl.textContent = isEdit ? `Edit "${recipeToEdit.title}"` : "New Recipe";
 
   document.getElementById("edit-recipe-id").value = isEdit ? recipeToEdit.id : "";
@@ -5228,7 +5245,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=32" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=33" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -7681,10 +7698,16 @@ function renderCommunityGrid(gridEl, emptyEl, countEl, loadMoreWrap) {
             <p class="card-desc">${escapeHtml(post.description || "")}</p>
 
             ${nutritionHtml}
+            ${
+              post.nutrition?.kcal
+                ? `<div class="compact-nutri-row"><span>${Math.round(post.nutrition.kcal)} kcal</span>${post.nutrition.protein ? `<span>${Math.round(post.nutrition.protein)}g pro</span>` : ""}${post.nutrition.fat ? `<span>${Math.round(post.nutrition.fat)}g fat</span>` : ""}</div>`
+                : ""
+            }
 
             <div class="card-meta community-card-footer">
               <div class="meta-left">
                 <span class="meta-chip-inline">${ICONS.clock} ${totalMins}m</span>
+                <span class="compact-servings-pill">${post.servings || currentServings} ${(post.servings || currentServings) === 1 ? "serving" : "servings"}</span>
                 <div class="card-servings-stepper ${isScaled ? "is-scaled" : ""}">
                   <button type="button" class="card-step-btn" data-card-scale="-1" data-target-id="${escapeHtml(post.id)}" aria-label="Decrease servings">−</button>
                   <span class="card-servings-text">${currentServings} ${currentServings === 1 ? "serving" : "servings"}</span>
@@ -8779,9 +8802,13 @@ function handleUnifiedSearchClick(e) {
     if (meal) {
       hideUnifiedSearchDropdowns();
       closeMobileSearchPopover({ restoreFocus: false });
-      editorContext = { mode: "personal", targetId: null };
-      openEditorModal(null);
-      setTimeout(() => applyWorldMealToEditor(meal), 60);
+      if (typeof openWikiDishPreview === "function") {
+        openWikiDishPreview(meal);
+      } else {
+        editorContext = { mode: "personal", targetId: null };
+        openEditorModal(null);
+        setTimeout(() => applyWorldMealToEditor(meal), 60);
+      }
     }
   }
 }
@@ -12495,83 +12522,138 @@ function renderVictoryCanvasFrame() {
     minute: "2-digit"
   });
 
-  // Warm cozy Polaroid background gradient
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#fff8f1");
-  bg.addColorStop(1, "#f3e5d8");
+  // Fiery ember-to-obsidian background gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#1c0b06");
+  bg.addColorStop(0.55, "#120705");
+  bg.addColorStop(1, "#2a0e05");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Outer cute border trim
-  ctx.strokeStyle = "#d45b30";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(22, 22, W - 44, H - 44);
+  // Soft radiant hearth glow behind header & bottom flames
+  const topGlow = ctx.createRadialGradient(W / 2, 120, 30, W / 2, 120, 560);
+  topGlow.addColorStop(0, "rgba(255, 130, 35, 0.34)");
+  topGlow.addColorStop(1, "rgba(255, 80, 15, 0)");
+  ctx.fillStyle = topGlow;
+  ctx.fillRect(0, 0, W, 520);
 
-  // Top Header Ribbon (Brand + Date/Time + Achievement)
-  ctx.fillStyle = "#2b1912";
-  ctx.fillRect(54, 54, W - 108, 128);
-  ctx.fillStyle = "#f97316";
-  ctx.font = "bold 40px Georgia, serif";
-  ctx.fillText("FireRecipe", 88, 114);
-  ctx.fillStyle = "#f5e6d8";
+  const botGlow = ctx.createRadialGradient(W / 2, H - 40, 60, W / 2, H - 40, 680);
+  botGlow.addColorStop(0, "rgba(255, 145, 28, 0.42)");
+  botGlow.addColorStop(0.5, "rgba(220, 58, 18, 0.22)");
+  botGlow.addColorStop(1, "rgba(220, 58, 18, 0)");
+  ctx.fillStyle = botGlow;
+  ctx.fillRect(0, H - 560, W, 560);
+
+  // Molten gold -> flame orange -> crimson outer border
+  const borderGrad = ctx.createLinearGradient(0, 0, W, H);
+  borderGrad.addColorStop(0, "#ffb84d");
+  borderGrad.addColorStop(0.5, "#f95c1e");
+  borderGrad.addColorStop(1, "#ff2a2a");
+  ctx.strokeStyle = borderGrad;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
+  ctx.strokeStyle = "rgba(255, 224, 150, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(34, 34, W - 68, H - 68);
+
+  // Stylized decorative vector flame wave along the bottom edge
+  const drawFlameLayer = (baseY, amp, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(24, H - 24);
+    for (let x = 24; x <= W - 24; x += 48) {
+      const peak = baseY - (Math.sin(x * 0.022) * 0.5 + 0.5) * amp - ((x / 48) % 2 === 0 ? amp * 0.35 : 0);
+      ctx.quadraticCurveTo(x + 24, peak, x + 48, baseY);
+    }
+    ctx.lineTo(W - 24, H - 24);
+    ctx.closePath();
+    ctx.fill();
+  };
+  drawFlameLayer(H - 64, 58, "rgba(217, 50, 18, 0.46)");
+  drawFlameLayer(H - 44, 36, "rgba(251, 130, 28, 0.52)");
+  drawFlameLayer(H - 28, 20, "rgba(255, 214, 92, 0.5)");
+
+  // Glowing Header Ribbon (Brand + Date/Time + Achievement)
+  const headGrad = ctx.createLinearGradient(54, 54, W - 54, 182);
+  headGrad.addColorStop(0, "rgba(70, 22, 10, 0.92)");
+  headGrad.addColorStop(1, "rgba(38, 12, 8, 0.92)");
+  ctx.fillStyle = headGrad;
+  ctx.beginPath();
+  ctx.roundRect(54, 54, W - 108, 132, 22);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 160, 72, 0.55)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffaa44";
+  ctx.font = "bold 46px Georgia, serif";
+  ctx.fillText("FireRecipe", 88, 118);
+  ctx.fillStyle = "#ffdcc2";
   ctx.font = "600 24px -apple-system, sans-serif";
-  ctx.fillText(nowStr, 88, 152);
+  ctx.fillText(nowStr, 88, 156);
 
-  // Right-aligned Achievement Badge Pill inside header
+  // Fiery Achievement Badge Pill inside header
   const ach = __victoryState.achievement;
   ctx.font = "bold 25px -apple-system, sans-serif";
-  const badgeW = Math.min(440, ctx.measureText(ach).width + 58);
-  ctx.fillStyle = "#d45b30";
+  const badgeW = Math.min(440, ctx.measureText(ach).width + 62);
+  const badgeGrad = ctx.createLinearGradient(W - 86 - badgeW, 88, W - 86, 152);
+  badgeGrad.addColorStop(0, "#ff7a1a");
+  badgeGrad.addColorStop(1, "#e12d2d");
+  ctx.fillStyle = badgeGrad;
   ctx.beginPath();
-  ctx.roundRect(W - 88 - badgeW, 84, badgeW, 64, 32);
+  ctx.roundRect(W - 86 - badgeW, 88, badgeW, 64, 32);
   ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(ach, W - 88 - badgeW + 28, 125);
+  ctx.fillText(ach, W - 86 - badgeW + 30, 129);
 
-  // Dish Photo Window
-  const px = 54, py = 204, pw = W - 108, ph = 820;
-  ctx.fillStyle = "#1c120d";
-  ctx.fillRect(px, py, pw, ph);
+  // Dish Photo Window with warm glowing frame
+  const px = 54, py = 212, pw = W - 108, ph = 808;
+  ctx.fillStyle = "#0e0604";
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 18);
+  ctx.fill();
   const img = __victoryState.imgEl;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 18);
+  ctx.clip();
   if (img && img.width && img.height) {
     const scale = Math.max(pw / img.width, ph / img.height);
     const dw = img.width * scale;
     const dh = img.height * scale;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(px, py, pw, ph);
-    ctx.clip();
     ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
-    ctx.restore();
   } else {
-    ctx.fillStyle = "rgba(255,255,255,0.65)";
+    ctx.fillStyle = "rgba(255, 224, 194, 0.72)";
     ctx.font = "600 32px -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Tap Take Photo or Choose Photo above!", W / 2, py + ph / 2);
     ctx.textAlign = "left";
   }
+  ctx.restore();
+  ctx.strokeStyle = "rgba(255, 166, 77, 0.65)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(px, py, pw, ph, 18);
+  ctx.stroke();
 
-  // Bottom Polaroid Caption Area (auto-scale title font so long names fit cleanly!)
-  ctx.fillStyle = "#24140e";
+  // Bottom Flame Caption Area (ZERO URL link!)
+  ctx.fillStyle = "#fff4ea";
   const dishTitle = String(rec?.title || "Homemade Masterpiece");
-  let titleSize = 44;
+  let titleSize = 46;
   ctx.font = `bold ${titleSize}px Georgia, serif`;
   while (titleSize > 26 && ctx.measureText(dishTitle).width > W - 128) {
     titleSize -= 2;
     ctx.font = `bold ${titleSize}px Georgia, serif`;
   }
-  ctx.fillText(dishTitle, 64, 1110);
-  ctx.fillStyle = "#7a5340";
+  ctx.fillText(dishTitle, 64, 1102);
+
+  ctx.fillStyle = "#ffcc99";
   ctx.font = "600 28px -apple-system, sans-serif";
-  ctx.fillText(`Cooked by ${chefName} • Completed!`, 64, 1165);
-  ctx.fillStyle = "#d45b30";
-  ctx.font = "700 24px -apple-system, sans-serif";
-  ctx.fillText(`Awarded: ${ach}`, 64, 1218);
-  ctx.fillStyle = "#9c7b6a";
-  ctx.font = "500 22px -apple-system, sans-serif";
-  ctx.textAlign = "right";
-  ctx.fillText("asimayi.github.io/fire-recipe", W - 64, 1218);
-  ctx.textAlign = "left";
+  ctx.fillText(`Cooked by ${chefName} • Dish Complete!`, 64, 1154);
+
+  ctx.fillStyle = "#ff8533";
+  ctx.font = "bold 26px -apple-system, sans-serif";
+  ctx.fillText(`Awarded: ${ach}`, 64, 1208);
 }
 
 function openVictoryPhotoModal(recipe) {
@@ -12675,7 +12757,8 @@ function downloadVictoryPng() {
     document.querySelectorAll(".yt-tut-item").forEach((b) => b.classList.toggle("active", b === item));
     if (iframe) iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0`;
     wrap?.classList.remove("hidden");
-    wrap?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const bodyEl = document.querySelector(".yt-tutorial-body");
+    if (bodyEl) bodyEl.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   // Victory Photo Frame Modal
@@ -12734,4 +12817,53 @@ function downloadVictoryPng() {
       showToast(err?.message || "Saved PNG locally — could not post to Worldchat.");
     }
   });
+})();
+
+/* =========================================================
+   V33 ENGINE: 4-PAGE +NEW RECIPE EDITOR WIZARD CONTROLLER
+   ========================================================= */
+let __editorPageIdx = 0;
+function setEditorPage(idx) {
+  const clamped = Math.max(0, Math.min(3, Number(idx) || 0));
+  __editorPageIdx = clamped;
+  document.querySelectorAll("[data-editor-page-panel]").forEach((p) => {
+    p.classList.toggle("hidden", Number(p.dataset.editorPagePanel) !== clamped);
+  });
+  document.querySelectorAll("[data-editor-page]").forEach((t) => {
+    const act = Number(t.dataset.editorPage) === clamped;
+    t.classList.toggle("active", act);
+    t.setAttribute("aria-selected", String(act));
+  });
+  const prevBtn = document.getElementById("editor-prev-btn");
+  const nextBtn = document.getElementById("editor-next-btn");
+  const saveBtn = document.getElementById("save-recipe-btn");
+  const indEl = document.getElementById("editor-page-indicator");
+  if (prevBtn) prevBtn.disabled = clamped === 0;
+  if (nextBtn) nextBtn.classList.toggle("hidden", clamped === 3);
+  if (saveBtn) saveBtn.classList.toggle("hidden", clamped !== 3);
+  if (indEl) indEl.textContent = `Step ${clamped + 1} of 4`;
+  const card = document.querySelector("#editor-modal .modal-card");
+  if (card) card.scrollTop = 0;
+}
+
+(function setupV33WizardEvents() {
+  document.getElementById("editor-step-tabs")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-editor-page]");
+    if (btn) setEditorPage(btn.dataset.editorPage);
+  });
+  document.getElementById("editor-prev-btn")?.addEventListener("click", () => {
+    if (__editorPageIdx > 0) setEditorPage(__editorPageIdx - 1);
+  });
+  document.getElementById("editor-next-btn")?.addEventListener("click", () => {
+    if (__editorPageIdx < 3) setEditorPage(__editorPageIdx + 1);
+  });
+  // Smart jump to the page containing any missing required field when submitting
+  document.getElementById("save-recipe-btn")?.addEventListener("click", () => {
+    const titleVal = document.getElementById("recipe-title-input")?.value.trim();
+    if (!titleVal) {
+      setEditorPage(0);
+      document.getElementById("recipe-title-input")?.focus();
+    }
+  });
+  setEditorPage(0);
 })();
