@@ -1489,6 +1489,39 @@ function playOneSecondIntro() {
   logoHud.classList.remove("visible");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Prefer real WebGL PBR Three.js intro (with full GPU disposal on exit!)
+  if (window.FireRecipeIntro3D?.play) {
+    let fellBack = false;
+    clearTimeout(introAutoTimer);
+    // Safety fallback cap in case WebGL takes too long to initialize
+    const safetyTimer = setTimeout(() => {
+      if (introActive && !logoHud.classList.contains("visible")) {
+        logoHud.classList.add("visible");
+      }
+    }, 2400);
+    window.FireRecipeIntro3D.play({
+      canvas,
+      logoHud,
+      reducedMotion,
+      isCancelled: () => !introActive,
+      onReveal: () => clearTimeout(safetyTimer),
+      onComplete: () => {
+        clearTimeout(safetyTimer);
+        if (introActive) dismissIntroSplash();
+      }
+    }).then((ok) => {
+      if (!ok && !fellBack && introActive) {
+        fellBack = true;
+        clearTimeout(safetyTimer);
+        runFallbackCanvasIntro();
+      }
+    });
+    return;
+  }
+
+  runFallbackCanvasIntro();
+  function runFallbackCanvasIntro() {
   const ctx = canvas.getContext("2d");
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -1787,6 +1820,7 @@ function playOneSecondIntro() {
 
   clearTimeout(introAutoTimer);
   introAutoTimer = setTimeout(dismissIntroSplash, reducedMotion ? 450 : 1650);
+  }
 }
 
 /* --- Calm Transparent Cozy Hearth Fire Background --- */
@@ -3501,7 +3535,7 @@ function createIngredientRowEl(ing = {}) {
     <div class="ing-name-wrap">
       <input type="text" class="glass-input ing-name-input" placeholder="Search ingredient (e.g., chicken, garlic)..." value="${escapeHtml(ing.name || "")}" autocomplete="off" aria-label="Ingredient name" />
     </div>
-    <button type="button" class="remove-row-btn" data-remove-row aria-label="Remove ingredient">${ICONS.close}</button>
+    <button type="button" class="remove-row-btn" data-remove-row aria-label="Remove ingredient" title="Remove">${ICONS.close}</button>
   `;
   return row;
 }
@@ -5245,7 +5279,7 @@ function renderCookMode() {
 
     body.innerHTML = `
       <div class="cook-stage-card cook-done-card liquid-glass">
-        <img src="assets/logo-3d.svg?v=35" alt="FireRecipe" class="cook-done-logo" />
+        <img src="assets/logo-3d.svg?v=36" alt="FireRecipe" class="cook-done-logo" />
         <h3>Dish Complete!</h3>
         <p class="cook-prep-sub"><strong>${escapeHtml(r.title)}</strong> is ready to plate and enjoy.</p>
         <div class="cook-timer-launch-row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
@@ -5533,7 +5567,12 @@ function setupEventListeners() {
 
     if (e.target.closest("#publish-community-btn") && state.openRecipeId) {
       const rec = state.recipes.find((r) => r.id === state.openRecipeId);
-      if (rec) handlePublishToCommunity(rec);
+      if (rec && typeof openFeedWithRecipe === "function") {
+        closeRecipeModal();
+        openFeedWithRecipe(rec);
+      } else if (rec) {
+        handlePublishToCommunity(rec);
+      }
       return;
     }
 
@@ -9350,7 +9389,7 @@ function updateSlidingNavIndicators() {
     });
   }
 
-  // Mobile 5-tab slider (Dishes=0, Favorites=1, Community=2, Search=3, New=4)
+  // Mobile 5-tab slider (Dishes=0, Favorites=1, Search=2, Explore=3, New=4)
   const dock = document.getElementById("mobile-glass-dock");
   const dockSlider = document.getElementById("mobile-dock-slider");
   if (dock && dockSlider) {
@@ -9362,7 +9401,7 @@ function updateSlidingNavIndicators() {
       : cat === "Community"
       ? "community"
       : "all";
-    const dockOrder = ["all", "favorites", "community", "search", "add"];
+    const dockOrder = ["all", "favorites", "search", "community", "add"];
     const idx = Math.max(0, dockOrder.indexOf(activeDock));
     dockSlider.style.transform = `translateX(${idx * 100}%)`;
     dock.querySelectorAll(".dock-item").forEach((btn) => {
@@ -11097,6 +11136,7 @@ window.__exploreSubTab = window.__exploreSubTab || "feed";
 
 function syncExploreSubtabUI() {
   const inExplore = state.activeCategory === "Community";
+  const catBarRow = document.querySelector(".category-bar-row");
   const subtabs = document.getElementById("explore-subtabs");
   const feedPanel = document.getElementById("explore-feed-panel");
   const toolbar = document.getElementById("community-toolbar");
@@ -11105,6 +11145,8 @@ function syncExploreSubtabUI() {
   const loadMore = document.getElementById("community-load-more-wrap");
   const empty = document.getElementById("empty-state");
 
+  // Hide redundant #category-pills bar inside Explore!
+  if (catBarRow) catBarRow.classList.toggle("hidden", inExplore);
   if (subtabs) subtabs.classList.toggle("hidden", !inExplore);
   if (!inExplore) {
     feedPanel?.classList.add("hidden");
@@ -11113,7 +11155,9 @@ function syncExploreSubtabUI() {
     return;
   }
 
-  const tab = window.__exploreSubTab || "feed";
+  // Unified Explore: map any legacy "community" value to "feed"
+  if (window.__exploreSubTab === "community") window.__exploreSubTab = "feed";
+  const tab = window.__exploreSubTab === "wiki" ? "wiki" : "feed";
   const showFeed = tab === "feed";
   const showWiki = tab === "wiki";
   document.querySelectorAll("[data-explore-tab]").forEach((b) => {
@@ -11122,10 +11166,10 @@ function syncExploreSubtabUI() {
     b.setAttribute("aria-selected", String(act));
   });
   feedPanel?.classList.toggle("hidden", !showFeed);
-  toolbar?.classList.toggle("hidden", showWiki || showFeed);
-  grid?.classList.toggle("hidden", showWiki || showFeed);
-  loadMore?.classList.toggle("hidden", showWiki || showFeed || !communityState.hasMore);
-  if (showWiki || showFeed) empty?.classList.add("hidden");
+  toolbar?.classList.add("hidden");
+  grid?.classList.add("hidden");
+  loadMore?.classList.add("hidden");
+  empty?.classList.add("hidden");
   wikiPanel?.classList.toggle("hidden", !showWiki);
 
   if (showFeed && typeof syncFeedPanelUI === "function") {
@@ -12987,6 +13031,12 @@ let __feedUnsub = null;
 let __feedSort = "newest";
 let __feedCompact = false;
 let __feedPendingPhoto = "";
+let __feedPrivacy = "public";
+let __feedAllowedUids = [];
+let __feedAttachedRecipe = null;
+let __feedRecipeOnly = false;
+let __feedSubscribedKey = "";
+let __favPickerMode = "favdish";
 let __fcSummaryUnsub = null;
 let __fcUnreadMap = {}; // otherUid -> count
 let __fcInitialSummariesDone = false;
@@ -13100,7 +13150,103 @@ openFriendThread = function (peer) {
   }
 };
 
-// Feed UI & Actions (72h auto-expire!)
+// Unified Feed UI & Actions (v36: Privacy + Recipe-Attached Permanent Posts + Legacy Community Merge!)
+function setFeedAttachedRecipe(rec) {
+  __feedAttachedRecipe = rec || null;
+  const bar = document.getElementById("feed-attached-recipe-bar");
+  const img = document.getElementById("feed-attached-recipe-img");
+  const ttl = document.getElementById("feed-attached-recipe-title");
+  if (!bar) return;
+  if (__feedAttachedRecipe?.title) {
+    if (img) img.src = __feedAttachedRecipe.photo || DEFAULT_COVER;
+    if (ttl) ttl.textContent = trDish(__feedAttachedRecipe.title);
+    bar.classList.remove("hidden");
+  } else {
+    bar.classList.add("hidden");
+  }
+}
+
+function setFeedPrivacyUI(mode) {
+  __feedPrivacy = mode === "friends" || mode === "custom" ? mode : "public";
+  const lbl = document.getElementById("feed-privacy-label");
+  if (lbl) {
+    lbl.textContent =
+      __feedPrivacy === "friends"
+        ? "Friends"
+        : __feedPrivacy === "custom"
+        ? `Selected (${__feedAllowedUids.length})`
+        : "Public";
+  }
+  document.querySelectorAll("[data-feed-privacy]").forEach((btn) => {
+    const act = btn.dataset.feedPrivacy === __feedPrivacy;
+    btn.classList.toggle("active", act);
+    btn.setAttribute("aria-checked", String(act));
+  });
+}
+
+function openFeedWithRecipe(rec) {
+  if (!requireRegisteredAccount("post a recipe to Feed", { closeRecipeFirst: false })) return;
+  state.activeCategory = "Community";
+  window.__exploreSubTab = "feed";
+  renderCategories();
+  syncExploreSubtabUI();
+  setFeedAttachedRecipe(rec);
+  const ta = document.getElementById("feed-composer-text");
+  if (ta) {
+    if (!ta.value.trim()) ta.value = `Just cooked ${rec.title}! Check out my recipe below:`;
+    setTimeout(() => ta.focus(), 120);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function getCombinedFeedItems() {
+  const merged = [...__feedPosts];
+  const seenTitles = new Set(
+    merged
+      .filter((p) => p.recipe?.title)
+      .map((p) => `${p.uid}:${String(p.recipe.title).toLowerCase()}`)
+  );
+  // Smoothly include legacy communityRecipes as permanent recipe-attached Feed items!
+  (communityState?.posts || []).forEach((cp) => {
+    const key = `${cp.authorUid || ""}:${String(cp.title || "").toLowerCase()}`;
+    if (!cp.title || seenTitles.has(key)) return;
+    seenTitles.add(key);
+    merged.push({
+      id: `comm_${cp.id}`,
+      isLegacyCommunity: true,
+      legacyPost: cp,
+      uid: cp.authorUid || "",
+      authorName: cp.authorName || "FireRecipe Chef",
+      authorPhotoURL: cp.authorPhotoURL || "",
+      text: cp.description || "",
+      imageDataUrl: "",
+      privacy: "public",
+      allowedUids: [],
+      isPermanent: true,
+      recipe: {
+        id: cp.id,
+        title: cp.title,
+        category: cp.category || "Dinner",
+        description: cp.description || "",
+        prepMinutes: cp.prepMinutes || 0,
+        cookMinutes: cp.cookMinutes || 0,
+        servings: cp.servings || 2,
+        photo: cp.photo || DEFAULT_COVER,
+        ingredients: cp.ingredients || [],
+        steps: cp.steps || [],
+        nutrition: cp.nutrition || null,
+        tags: cp.tags || []
+      },
+      reactions: {},
+      likesCount: Number(cp.likesCount) || 0,
+      commentsCount: 0,
+      createdAtMs: Number(cp.createdAtMs) || Date.now(),
+      expiresAtMs: 0
+    });
+  });
+  return merged;
+}
+
 function syncFeedPanelUI() {
   const ready = Boolean(authState.user && isUserApproved());
   document.getElementById("feed-guest-gate")?.classList.toggle("hidden", ready);
@@ -13113,18 +13259,27 @@ function syncFeedPanelUI() {
       ? `<img id="feed-composer-avatar" class="wc-avatar" src="${escapeHtml(authState.user.photoURL)}" alt="" />`
       : `<span id="feed-composer-avatar" class="wc-avatar">${escapeHtml(init)}</span>`;
   }
-  if (!ready) {
-    if (__feedUnsub) { __feedUnsub(); __feedUnsub = null; }
-    __feedPosts = [];
-    renderFeedList();
-    return;
+
+  // Silently fetch legacy communityRecipes once so they merge right into Feed
+  if (!communityState.loadedOnce && typeof loadCommunityFeed === "function") {
+    loadCommunityFeed({ reset: true }).then(() => renderFeedList()).catch(() => {});
+  }
+
+  const subKey = `${authState.user?.uid || "guest"}:${authState.isAdmin ? "1" : "0"}:${ready ? "1" : "0"}`;
+  if (__feedUnsub && __feedSubscribedKey !== subKey) {
+    __feedUnsub();
+    __feedUnsub = null;
   }
   if (!__feedUnsub && window.FireRecipeCloud?.subscribeFeedPosts) {
+    __feedSubscribedKey = subKey;
     __feedUnsub = window.FireRecipeCloud.subscribeFeedPosts(
+      { viewerUid: ready ? authState.user.uid : "", isAdmin: ready && authState.isAdmin },
       (posts) => { __feedPosts = posts; renderFeedList(); },
       (err) => {
         const list = document.getElementById("feed-list");
-        if (list) list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err || "Feed unlocks after publishing latest firestore.rules.")}</div>`;
+        if (list && !getCombinedFeedItems().length) {
+          list.innerHTML = `<div class="admin-empty-note">${escapeHtml(err || "Feed unlocks after publishing latest firestore.rules.")}</div>`;
+        }
       }
     );
   }
@@ -13133,9 +13288,15 @@ function syncFeedPanelUI() {
 
 function getFilteredFeedPosts() {
   const q = (document.getElementById("feed-search-input")?.value || "").trim().toLowerCase();
-  let arr = __feedPosts.filter((p) => !q || `${p.text} ${p.authorName}`.toLowerCase().includes(q));
+  let arr = getCombinedFeedItems().filter((p) => {
+    if (__feedRecipeOnly && !p.recipe) return false;
+    if (!q) return true;
+    return `${p.text} ${p.authorName} ${p.recipe?.title || ""} ${trDish(p.recipe?.title || "")}`.toLowerCase().includes(q);
+  });
   const countLikes = (p) =>
-    Object.values(p.reactions || {}).reduce((s, list) => s + (Array.isArray(list) ? list.length : 0), 0);
+    p.isLegacyCommunity
+      ? Number(p.likesCount) || 0
+      : Object.values(p.reactions || {}).reduce((s, list) => s + (Array.isArray(list) ? list.length : 0), 0);
   if (__feedSort === "oldest") arr.sort((a, b) => a.createdAtMs - b.createdAtMs);
   else if (__feedSort === "popular") arr.sort((a, b) => countLikes(b) - countLikes(a));
   else arr.sort((a, b) => b.createdAtMs - a.createdAtMs);
@@ -13154,45 +13315,61 @@ function renderFeedList() {
   if (!el) return;
   el.classList.toggle("is-compact", __feedCompact);
   const posts = getFilteredFeedPosts();
-  if (note) note.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"} • 72h`;
-  if (!authState.user || !isUserApproved()) {
-    el.innerHTML = "";
-    return;
-  }
+  if (note) note.textContent = `${posts.length} post${posts.length === 1 ? "" : "s"}`;
   if (!posts.length) {
-    el.innerHTML = `<div class="admin-empty-note">No posts yet. Share what you’re cooking today!</div>`;
+    el.innerHTML = `<div class="admin-empty-note">${__feedRecipeOnly ? "No recipe posts match your filter yet." : "No posts yet. Share what you’re cooking today!"}</div>`;
     return;
   }
   const myUid = authState.user?.uid || "";
   el.innerHTML = posts
     .map((p) => {
-      const canDel = myUid === p.uid || authState.isAdmin;
-      const reacts = FEED_EMOJIS.map((em) => {
-        const users = Array.isArray(p.reactions?.[em]) ? p.reactions[em] : [];
-        const active = myUid && users.includes(myUid);
-        return `<button type="button" class="wc-react-btn ${active ? "is-active" : ""}" data-feed-react="${escapeHtml(em)}" data-feed-id="${escapeHtml(p.id)}">${em}${users.length ? ` <span>${users.length}</span>` : ""}</button>`;
-      }).join("");
+      const canDel = !p.isLegacyCommunity && (myUid === p.uid || authState.isAdmin);
+      const privLabel = p.privacy === "friends" ? "Friends" : p.privacy === "custom" ? "Selected" : "Public";
+      const privPill = `<span class="feed-privacy-badge" title="Audience: ${privLabel}">${privLabel}</span>`;
+      const lifePill = p.isPermanent || p.recipe
+        ? `<span class="feed-ttl-pill feed-recipe-pill">Recipe</span>`
+        : `<span class="feed-ttl-pill">${escapeHtml(formatTtlLeft(p.expiresAtMs))}</span>`;
+      const recipeHtml = p.recipe
+        ? `
+          <button type="button" class="feed-recipe-card" data-open-feed-recipe="${escapeHtml(p.id)}">
+            <img src="${escapeHtml(p.recipe.photo || DEFAULT_COVER)}" alt="${escapeHtml(p.recipe.title)}" onerror="this.onerror=null;this.src='assets/default-dish.svg';" />
+            <div class="feed-recipe-card-body">
+              <strong>${escapeHtml(trDish(p.recipe.title))}</strong>
+              <small>${escapeHtml(p.recipe.category || "Dish")} • ${(Number(p.recipe.prepMinutes) || 0) + (Number(p.recipe.cookMinutes) || 0)}m • ${p.recipe.servings || 2} servings</small>
+              <small style="color:var(--accent-terracotta);font-weight:700;">Open Recipe →</small>
+            </div>
+          </button>
+        `
+        : "";
+      const reacts = p.isLegacyCommunity
+        ? `<span class="feed-privacy-badge">❤️ ${p.likesCount || 0}</span>`
+        : FEED_EMOJIS.map((em) => {
+            const users = Array.isArray(p.reactions?.[em]) ? p.reactions[em] : [];
+            const active = myUid && users.includes(myUid);
+            return `<button type="button" class="wc-react-btn ${active ? "is-active" : ""}" data-feed-react="${escapeHtml(em)}" data-feed-id="${escapeHtml(p.id)}">${em}${users.length ? ` <span>${users.length}</span>` : ""}</button>`;
+          }).join("");
       return `
         <article class="feed-card liquid-glass" data-feed-card="${escapeHtml(p.id)}">
           <div class="feed-card-head">
             <button type="button" class="wc-avatar-btn" data-open-chef-uid="${escapeHtml(p.uid)}" data-open-chef-name="${escapeHtml(p.authorName)}" data-open-chef-photo="${escapeHtml(p.authorPhotoURL || "")}">${renderAvatarSmall(p.authorName, p.authorPhotoURL)}</button>
             <div class="feed-card-author">
               <button type="button" class="wc-author-btn" data-open-chef-uid="${escapeHtml(p.uid)}" data-open-chef-name="${escapeHtml(p.authorName)}" data-open-chef-photo="${escapeHtml(p.authorPhotoURL || "")}">${escapeHtml(p.authorName)}</button>
-              <span class="feed-card-meta">${escapeHtml(formatRelativeTimeShort(p.createdAtMs))}</span>
+              <span class="feed-card-meta">${escapeHtml(formatRelativeTimeShort(p.createdAtMs))} ${privPill}</span>
             </div>
-            <span class="feed-ttl-pill">${escapeHtml(formatTtlLeft(p.expiresAtMs))}</span>
+            ${lifePill}
           </div>
           ${p.text ? `<p class="feed-card-text">${escapeHtml(p.text)}</p>` : ""}
           ${p.imageDataUrl ? `<img class="feed-card-img" src="${escapeHtml(p.imageDataUrl)}" data-lightbox-src="${escapeHtml(p.imageDataUrl)}" alt="Post photo" loading="lazy" />` : ""}
+          ${recipeHtml}
           <div class="feed-card-actions">
             <div class="feed-react-bar">${reacts}</div>
             <div class="setting-inline-actions">
-              <button type="button" class="glass-btn glass-btn-sm" data-feed-comments="${escapeHtml(p.id)}">💬 ${p.commentsCount || 0}</button>
-              <button type="button" class="glass-btn glass-btn-sm" data-feed-save-png="${escapeHtml(p.id)}">Save PNG</button>
+              ${!p.isLegacyCommunity ? `<button type="button" class="glass-btn glass-btn-sm" data-feed-comments="${escapeHtml(p.id)}">💬 ${p.commentsCount || 0}</button>` : ""}
+              ${!p.isLegacyCommunity ? `<button type="button" class="glass-btn glass-btn-sm" data-feed-save-png="${escapeHtml(p.id)}">PNG</button>` : ""}
               ${canDel ? `<button type="button" class="wc-del-icon-btn" data-feed-del="${escapeHtml(p.id)}" title="Delete post">×</button>` : ""}
             </div>
           </div>
-          <div class="feed-comments-drawer hidden" id="feed-comments-${escapeHtml(p.id)}"></div>
+          ${!p.isLegacyCommunity ? `<div class="feed-comments-drawer hidden" id="feed-comments-${escapeHtml(p.id)}"></div>` : ""}
         </article>
       `;
     })
@@ -13348,9 +13525,12 @@ function renderFavDishPickerResults() {
   listEl.__items = sliced;
 }
 
-async function openFavDishPickerModal() {
+async function openFavDishPickerModal(mode = "favdish") {
+  __favPickerMode = mode;
   const modal = document.getElementById("favdish-picker-modal");
+  const titleEl = document.getElementById("favdish-picker-title");
   if (!modal) return;
+  if (titleEl) titleEl.textContent = mode === "feed" ? "Attach Dish Recipe" : "Pick Favorite Dish";
   modal.classList.remove("hidden");
   const inp = document.getElementById("favdish-search-input");
   if (inp) {
@@ -13435,20 +13615,117 @@ updateAccountUI = function () {
     __feedPendingPhoto = "";
     document.getElementById("feed-photo-preview-bar")?.classList.add("hidden");
   });
+  document.getElementById("feed-recipe-remove-btn")?.addEventListener("click", () => setFeedAttachedRecipe(null));
+  document.getElementById("feed-attach-recipe-btn")?.addEventListener("click", () => openFavDishPickerModal("feed"));
+
+  // Feed Privacy Dropdown (Public | Friends | Select People)
+  const closeFeedPrivacyMenu = () => {
+    document.getElementById("feed-privacy-menu")?.classList.add("hidden");
+    document.getElementById("feed-privacy-btn")?.setAttribute("aria-expanded", "false");
+  };
+  document.getElementById("feed-privacy-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById("feed-privacy-menu");
+    if (!menu) return;
+    const isHidden = menu.classList.toggle("hidden");
+    e.currentTarget.setAttribute("aria-expanded", String(!isHidden));
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#feed-privacy-wrap")) closeFeedPrivacyMenu();
+  });
+  const renderFeedAudienceList = () => {
+    const listEl = document.getElementById("feed-audience-list");
+    if (!listEl) return;
+    const q = (document.getElementById("feed-audience-search-input")?.value || "").trim().toLowerCase();
+    const myUid = authState.user?.uid || "";
+    const chefs = (__socialState.profiles || []).filter((p) => {
+      if (!p.uid || p.uid === myUid) return false;
+      if (!q) return true;
+      return String(p.displayName || "").toLowerCase().includes(q);
+    });
+    if (!chefs.length) {
+      listEl.innerHTML = `<div class="admin-empty-note">No chefs found.</div>`;
+      return;
+    }
+    listEl.innerHTML = chefs
+      .map(
+        (c) => `
+        <label class="feed-audience-row">
+          <input type="checkbox" data-aud-uid="${escapeHtml(c.uid)}" ${__feedAllowedUids.includes(c.uid) ? "checked" : ""} />
+          ${renderAvatarSmall(c.displayName || "Chef", c.photoURL || "")}
+          <strong>${escapeHtml(c.displayName || "Chef")}</strong>
+        </label>
+      `
+      )
+      .join("");
+  };
+  document.getElementById("feed-privacy-menu")?.addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-feed-privacy]");
+    if (!opt) return;
+    const mode = opt.dataset.feedPrivacy;
+    closeFeedPrivacyMenu();
+    if (mode === "friends") {
+      __feedAllowedUids = Array.isArray(__socialState.friends) ? __socialState.friends.map((f) => f.uid || f).filter((u) => typeof u === "string") : [];
+      setFeedPrivacyUI("friends");
+    } else if (mode === "custom") {
+      setFeedPrivacyUI("custom");
+      renderFeedAudienceList();
+      document.getElementById("feed-audience-modal")?.classList.remove("hidden");
+    } else {
+      __feedAllowedUids = [];
+      setFeedPrivacyUI("public");
+    }
+  });
+  document.getElementById("feed-audience-search-input")?.addEventListener("input", renderFeedAudienceList);
+  document.getElementById("feed-audience-list")?.addEventListener("change", (e) => {
+    const cb = e.target.closest("[data-aud-uid]");
+    if (!cb) return;
+    const uid = cb.dataset.audUid;
+    if (cb.checked && !__feedAllowedUids.includes(uid)) __feedAllowedUids.push(uid);
+    if (!cb.checked) __feedAllowedUids = __feedAllowedUids.filter((x) => x !== uid);
+    setFeedPrivacyUI("custom");
+  });
+  document.getElementById("close-feed-audience-btn")?.addEventListener("click", () => {
+    document.getElementById("feed-audience-modal")?.classList.add("hidden");
+  });
+  document.getElementById("feed-audience-done-btn")?.addEventListener("click", () => {
+    document.getElementById("feed-audience-modal")?.classList.add("hidden");
+    setFeedPrivacyUI("custom");
+  });
+
+  document.getElementById("feed-recipe-only-btn")?.addEventListener("click", (e) => {
+    __feedRecipeOnly = !__feedRecipeOnly;
+    e.currentTarget.setAttribute("aria-pressed", String(__feedRecipeOnly));
+    renderFeedList();
+  });
+
   document.getElementById("feed-composer-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const ta = document.getElementById("feed-composer-text");
     const text = ta?.value.trim() || "";
-    if (!text && !__feedPendingPhoto) {
-      showToast("Write something or attach a photo!");
+    if (!text && !__feedPendingPhoto && !__feedAttachedRecipe) {
+      showToast("Write something, attach a photo, or attach a recipe!");
       return;
     }
     try {
-      await window.FireRecipeCloud.createFeedPost(authState.user, { text, imageDataUrl: __feedPendingPhoto });
+      let allowed = [];
+      if (__feedPrivacy === "friends") {
+        allowed = Array.isArray(__socialState.friends) ? __socialState.friends.map((f) => f.uid || f).filter((u) => typeof u === "string") : [];
+      } else if (__feedPrivacy === "custom") {
+        allowed = [...__feedAllowedUids];
+      }
+      await window.FireRecipeCloud.createFeedPost(authState.user, {
+        text,
+        imageDataUrl: __feedPendingPhoto,
+        privacy: __feedPrivacy,
+        allowedUids: allowed,
+        recipe: __feedAttachedRecipe
+      });
       if (ta) ta.value = "";
       __feedPendingPhoto = "";
+      setFeedAttachedRecipe(null);
       document.getElementById("feed-photo-preview-bar")?.classList.add("hidden");
-      showToast("Posted to Feed (live for 72h)!");
+      showToast(__feedAttachedRecipe ? "Recipe post published!" : "Posted to Feed!");
     } catch (err) {
       showToast(err?.message || "Could not post right now.");
     }
@@ -13485,12 +13762,42 @@ updateAccountUI = function () {
     showToast(`Purged ${res.deleted} expired feed post(s).`);
   });
 
-  // Feed card actions (reactions, comments drawer, Save PNG, delete, lightbox)
+  // Feed card actions (open recipe card, reactions, comments drawer, Save PNG, delete, lightbox)
   document.getElementById("feed-list")?.addEventListener("click", async (e) => {
+    const recBtn = e.target.closest("[data-open-feed-recipe]");
+    if (recBtn) {
+      const pid = recBtn.dataset.openFeedRecipe;
+      const item = getCombinedFeedItems().find((x) => x.id === pid);
+      if (!item) return;
+      if (item.isLegacyCommunity && item.legacyPost) {
+        if (typeof openCommunityPostModal === "function") openCommunityPostModal(item.legacyPost);
+        return;
+      }
+      if (item.recipe) {
+        const local = state.recipes.find((r) => r.id === item.recipe.id);
+        if (local) { openRecipeModal(local.id); return; }
+        if (typeof openWikiDishPreview === "function") {
+          openWikiDishPreview({
+            strMeal: item.recipe.title,
+            strCategory: item.recipe.category || "Dinner",
+            strMealThumb: item.recipe.photo || DEFAULT_COVER,
+            strArea: (item.recipe.tags && item.recipe.tags[0]) || "Community",
+            prepMinutes: item.recipe.prepMinutes || 0,
+            cookMinutes: item.recipe.cookMinutes || 0,
+            servings: item.recipe.servings || 2,
+            ingredients: item.recipe.ingredients || [],
+            steps: item.recipe.steps || [],
+            nutrition: item.recipe.nutrition || null
+          });
+        }
+      }
+      return;
+    }
     const lbImg = e.target.closest("[data-lightbox-src]");
     if (lbImg) { openChatLightbox(lbImg.dataset.lightboxSrc); return; }
     const reactBtn = e.target.closest("[data-feed-react]");
-    if (reactBtn && authState.user) {
+    if (reactBtn) {
+      if (!requireRegisteredAccount("react to Feed posts")) return;
       await window.FireRecipeCloud.toggleFeedReaction(reactBtn.dataset.feedId, reactBtn.dataset.feedReact, authState.user.uid).catch(() => {});
       return;
     }
@@ -13579,12 +13886,16 @@ updateAccountUI = function () {
 
   // Chef User Card Editor (Settings) + Searchable Favorite Dish Picker (v35)
   document.getElementById("settings-btn")?.addEventListener("click", () => setTimeout(populateDotdAndFavDishPickers, 80));
-  document.getElementById("open-favdish-picker-btn")?.addEventListener("click", openFavDishPickerModal);
+  document.getElementById("open-favdish-picker-btn")?.addEventListener("click", () => openFavDishPickerModal("favdish"));
   document.getElementById("close-favdish-picker-btn")?.addEventListener("click", closeFavDishPickerModal);
   document.getElementById("favdish-search-input")?.addEventListener("input", renderFavDishPickerResults);
   document.getElementById("favdish-clear-btn")?.addEventListener("click", () => {
-    window.__selectedFavDish = null;
-    syncFavDishTriggerUI();
+    if (__favPickerMode === "feed") {
+      setFeedAttachedRecipe(null);
+    } else {
+      window.__selectedFavDish = null;
+      syncFavDishTriggerUI();
+    }
     closeFavDishPickerModal();
   });
   document.getElementById("favdish-results-list")?.addEventListener("click", (e) => {
@@ -13593,6 +13904,53 @@ updateAccountUI = function () {
     if (!row || !listEl?.__items) return;
     const chosen = listEl.__items[Number(row.dataset.favpickIdx)];
     if (!chosen) return;
+    if (__favPickerMode === "feed") {
+      const fullLocal = state.recipes.find((r) => r.id === chosen.recipeId);
+      const fullClassic = !fullLocal && typeof FIRE_CLASSICS !== "undefined"
+        ? FIRE_CLASSICS.find((fc) => (fc.id || fc.strMeal) === chosen.recipeId || fc.strMeal?.toLowerCase() === chosen.title?.toLowerCase())
+        : null;
+      const fullWiki = !fullLocal && !fullClassic && typeof wikiState !== "undefined"
+        ? wikiState.catalog.find((w) => w.strMeal?.toLowerCase() === chosen.title?.toLowerCase())
+        : null;
+      const recObj = fullLocal
+        ? fullLocal
+        : fullClassic
+        ? {
+            id: fullClassic.id || fullClassic.strMeal,
+            title: fullClassic.strMeal,
+            category: fullClassic.strCategory || "Dinner",
+            photo: fullClassic.strMealThumb || DEFAULT_COVER,
+            prepMinutes: fullClassic.prepMinutes || 15,
+            cookMinutes: fullClassic.cookMinutes || 20,
+            servings: fullClassic.servings || 4,
+            ingredients: fullClassic.ingredients || [],
+            steps: fullClassic.steps || []
+          }
+        : fullWiki
+        ? {
+            id: fullWiki.id || fullWiki.strMeal,
+            title: fullWiki.strMeal,
+            category: fullWiki.strCategory || "Dinner",
+            photo: fullWiki.strMealThumb || DEFAULT_COVER,
+            prepMinutes: fullWiki.prepMinutes || 15,
+            cookMinutes: fullWiki.cookMinutes || 20,
+            servings: fullWiki.servings || 4,
+            ingredients: fullWiki.ingredients || [],
+            steps: fullWiki.steps || []
+          }
+        : {
+            id: String(chosen.recipeId || chosen.title),
+            title: chosen.title,
+            category: chosen.category || "Dinner",
+            photo: chosen.photo || DEFAULT_COVER,
+            servings: 2,
+            ingredients: [],
+            steps: []
+          };
+      setFeedAttachedRecipe(recObj);
+      closeFavDishPickerModal();
+      return;
+    }
     window.__selectedFavDish = {
       recipeId: String(chosen.recipeId || chosen.title),
       title: chosen.title,
