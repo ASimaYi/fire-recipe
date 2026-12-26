@@ -35,7 +35,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo-3d.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.json?v=32" />
+  <link rel="manifest" href="manifest.json?v=33" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="FireRecipe" />
   <meta name="theme-color" content="#d45b30" />
@@ -52,7 +52,7 @@
   <meta name="twitter:title" content="FireRecipe" />
   <meta name="twitter:description" content="Personal Cookbook &amp; Guided Kitchen Assistant" />
   <meta name="twitter:image" content="https://asimayi.github.io/fire-recipe/assets/icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body>
   <!-- Ambient Background Color Auras (Lightweight CSS only — Hearth Fire canvas removed for battery!) -->
@@ -70,7 +70,7 @@
 
     <div class="intro-hud">
       <div id="intro-phase-logo" class="intro-phase-logo">
-        <img src="assets/logo-3d.svg?v=32" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
+        <img src="assets/logo-3d.svg?v=33" alt="FireRecipe" class="intro-logo-3d" width="90" height="90" />
         <h1 class="intro-wordmark">FireRecipe</h1>
         <p class="intro-tagline">Ignite Every Dish. Master Every Step.</p>
       </div>
@@ -87,7 +87,7 @@
         <!-- Brand -->
         <div class="brand" id="brand-replay-btn" title="Replay intro">
           <div class="brand-icon-3d">
-            <img src="assets/logo-3d.svg?v=32" alt="FireRecipe emblem" width="44" height="44" />
+            <img src="assets/logo-3d.svg?v=33" alt="FireRecipe emblem" width="44" height="44" />
           </div>
           <div class="brand-text">
             <h1 class="brand-title" data-i18n="brandTitle">FireRecipe</h1>
@@ -401,7 +401,7 @@
       </div>
 
       <div id="empty-state" class="empty-state liquid-glass hidden">
-        <img src="assets/logo-3d.svg?v=32" alt="" class="empty-artwork" width="72" height="72" />
+        <img src="assets/logo-3d.svg?v=33" alt="" class="empty-artwork" width="72" height="72" />
         <h2>No matching dishes found</h2>
         <p>Try clearing your search filter or choosing another category.</p>
         <button id="reset-filters-btn" class="glass-btn" type="button">
@@ -748,6 +748,17 @@
       <form id="recipe-form" class="editor-form" novalidate>
         <input type="hidden" id="edit-recipe-id" value="" />
 
+        <!-- 4-Page Wizard Progress Tabs (Click any tab to jump directly!) -->
+        <div id="editor-step-tabs" class="editor-step-tabs" role="tablist" aria-label="Recipe editor steps">
+          <button type="button" class="editor-step-tab active" data-editor-page="0" role="tab" aria-selected="true">1. Basics</button>
+          <button type="button" class="editor-step-tab" data-editor-page="1" role="tab" aria-selected="false">2. Ingredients</button>
+          <button type="button" class="editor-step-tab" data-editor-page="2" role="tab" aria-selected="false">3. Nutrition</button>
+          <button type="button" class="editor-step-tab" data-editor-page="3" role="tab" aria-selected="false">4. Steps</button>
+        </div>
+
+        <!-- PAGE 1: Basics & Photo -->
+        <div class="editor-page" data-editor-page-panel="0">
+
         <!-- 1. Dish Basics + Multi-Library World Discovery -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
@@ -805,17 +816,12 @@
             </div>
           </div>
 
-          <!-- Quick Launch to Wiki -->
-          <div class="editor-wiki-callout">
-            <div>
-              <strong>Explore All Cookbook Libraries</strong>
-              <small>Browse 3,200+ dishes across 8 libraries (120+ nations) by country, style, steak &amp; grill, seafood, desserts, or servings.</small>
-            </div>
-            <div class="setting-inline-actions">
-              <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
-                Open Wiki →
-              </button>
-            </div>
+          <!-- Compact Quick Launch to Wiki -->
+          <div class="editor-wiki-callout editor-wiki-compact">
+            <span>Browse 3,200+ dishes across 8 libraries</span>
+            <button type="button" id="editor-open-wiki-btn" class="glass-btn glass-btn-accent glass-btn-sm">
+              Open Wiki →
+            </button>
           </div>
 
           <div class="form-grid-2">
@@ -923,6 +929,10 @@
           </div>
         </div>
 
+        </div><!-- /.editor-page 0 -->
+
+        <!-- PAGE 2: Metric Ingredients -->
+        <div class="editor-page hidden" data-editor-page-panel="1">
         <!-- 3. Dynamic Metric Ingredients Builder (With Smart Ingredient Search Dropdown) -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
@@ -940,6 +950,10 @@
           </div>
         </div>
 
+        </div><!-- /.editor-page 1 -->
+
+        <!-- PAGE 3: Auto-Calculated Nutrition -->
+        <div class="editor-page hidden" data-editor-page-panel="2">
         <!-- 4. Auto-Calculated Nutrition Per Serving -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
@@ -976,6 +990,10 @@
           </div>
         </div>
 
+        </div><!-- /.editor-page 2 -->
+
+        <!-- PAGE 4: Cooking Steps & Save -->
+        <div class="editor-page hidden" data-editor-page-panel="3">
         <!-- 5. Dynamic Cooking Steps Builder (with Smart Split & Auto Chef Tips!) -->
         <div class="editor-section liquid-glass">
           <div class="editor-section-head">
@@ -999,16 +1017,21 @@
           </div>
         </div>
 
+        </div><!-- /.editor-page 3 -->
+
         <p id="editor-error-msg" class="editor-error hidden" role="alert"></p>
 
-        <div class="editor-footer">
-          <button type="button" id="cancel-editor-btn" class="glass-btn">Cancel</button>
-          <button type="submit" id="save-recipe-btn" class="glass-btn glass-btn-accent">
+        <div class="editor-footer editor-wizard-footer">
+          <button type="button" id="editor-prev-btn" class="glass-btn">Back</button>
+          <span id="editor-page-indicator" class="editor-page-indicator">Step 1 of 4</span>
+          <button type="button" id="editor-next-btn" class="glass-btn glass-btn-accent">Next →</button>
+          <button type="submit" id="save-recipe-btn" class="glass-btn glass-btn-accent hidden">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
             <span>Save Recipe</span>
           </button>
+          <button type="button" id="cancel-editor-btn" class="hidden" aria-hidden="true">Cancel</button>
         </div>
       </form>
       </div>
@@ -2060,8 +2083,8 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=32" defer></script>
-  <script type="module" src="firebase-sync.js?v=32"></script>
-  <script src="app.js?v=32" defer></script>
+  <script src="i18n.js?v=33" defer></script>
+  <script type="module" src="firebase-sync.js?v=33"></script>
+  <script src="app.js?v=33" defer></script>
 </body>
 </html>
